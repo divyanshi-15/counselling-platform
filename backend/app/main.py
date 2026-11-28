@@ -66,6 +66,7 @@ from backend.app.practice_setup import generate_unique_slug as _generate_unique_
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.rag import index_session_notes
 from backend.app.ratelimit import client_rate_limit, contact_rate_limit
+from backend.app.redis_client import redis_status
 from backend.app.safety import CRISIS_MESSAGE, check_claims, clinical_output_violations, render_prompt_data, risk_scan, validate_ai_output
 from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
@@ -447,7 +448,8 @@ def health() -> dict[str, str]:
         db_status = "connected"
     except Exception:
         db_status = "unavailable"
-    return {"status": "ok", "db": db_status}
+    # Redis is optional for liveness: an outage degrades limits and queues but must not take the API out of rotation.
+    return {"status": "ok", "db": db_status, "redis": redis_status()}
 
 
 SELF_REGISTER_ROLES = {UserRole.client, UserRole.therapist, UserRole.practice_owner}

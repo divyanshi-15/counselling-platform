@@ -1,0 +1,24 @@
+# 0002. Redis and the job queue
+
+Status: accepted (queue library confirmed or revised by the spike in M1-06)
+
+## Context
+Launch runs use FastAPI `BackgroundTasks`, scheduled work uses an in-process APScheduler guarded by a Postgres advisory lock, rate limits are an in-memory deque, and the token budget and LLM cache are local files. None of this survives a second API process, a restart mid-job, or a move to containers on separate hosts. We need shared counters, retryable jobs with a dead-letter state, and visible job status, without adding operational weight a small team cannot run.
+
+## Decision
+Add Redis 7 as the shared store for rate limits, budgets, the LLM response cache (non-clinical agents only) and the job queue. Use **Arq** as the queue library, with a Postgres `jobs` table as the source of truth for status and dead-lettering. Redis is not a system of record: nothing clinical is stored in it, and Postgres remains authoritative.
+
+Redis is optional at runtime. With `REDIS_URL` empty or Redis down, `/health` still returns 200 with `redis: down` or `disabled`; the safety path and manual workflows never call Redis, rate limits fall back to per-process counters, and AI features report "AI unavailable, manual workflow open." rather than failing open on budgets.
+
+## Options considered
+- **Arq:** small, Redis-only, retries and backoff built in, cron support. Async-native, so our synchronous SQLAlchemy code runs in a thread pool. Chosen.
+- **RQ:** synchronous and simple, a natural fit for sync code, but no built-in cron and weaker retry and backoff controls.
+- **Celery:** most features, but a heavy dependency and configuration surface for our needs.
+- **Postgres-only queue (`SKIP LOCKED`):** no new service, but rate limits and budgets still need a fast shared counter, and polling load lands on the primary database.
+- **Keep APScheduler and BackgroundTasks:** cheapest, but loses work on restart and cannot scale past one worker.
+
+## Consequences
+- One more compose service (`redis`, append-only persistence, no published port) and, in AWS, ElastiCache.
+- Dead-lettering and job status are implemented by us on top of Arq, in Postgres.
+- APScheduler is removed in M1-08 once cron moves to Arq.
+- If the M1-06 spike shows the async/sync bridge is a problem, this ADR is superseded by one choosing RQ.

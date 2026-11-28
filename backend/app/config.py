@@ -9,6 +9,8 @@ class Settings:
         "DATABASE_URL",
         "postgresql+psycopg://postgres:postgres@postgres:5432/counselling",
     )
+    # Empty disables Redis; callers must degrade (rate limits per process, budgets fail closed for AI only).
+    redis_url: str = os.getenv("REDIS_URL", "")
     jwt_secret: str = os.getenv("JWT_SECRET", "dev-secret")
     jwt_algorithm: str = os.getenv("JWT_ALGORITHM", "HS256")
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))

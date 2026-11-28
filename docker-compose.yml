@@ -18,6 +18,20 @@ services:
     networks:
       - appnet
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - appnet  # no published port
+
   api:
     build:
       context: .
@@ -28,11 +42,14 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@postgres:5432/counselling}
       TRUST_PROXY: "1"  # only Caddy can reach the api; honour its X-Forwarded-For
       UPLOAD_DIR: /data/uploads
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     volumes:
       - uploads:/data/uploads  # private credential files: api only, never mounted into caddy
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started  # the API degrades without Redis, so it does not wait for health
     expose:
       - "8000"
     restart: unless-stopped
@@ -59,6 +76,7 @@ services:
       - appnet
 
 volumes:
+  redisdata:
   pgdata:
   uploads:
   caddy_data:
