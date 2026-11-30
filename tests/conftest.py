@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 
 os.environ.setdefault("APP_ENV", "test")
+os.environ["LLM_CACHE"] = "0"  # replies are never cached unless a test turns the cache on
 import tempfile
 
 os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="saarthi-test-uploads-"))
@@ -40,8 +41,9 @@ def fake_embedder():
 
 @pytest.fixture(autouse=True)
 def reset_rate_limits():
-	from backend.app import ratelimit
+	from backend.app import llm_cache, ratelimit
 
 	ratelimit.reset()
+	llm_cache.reset()
 	yield
 	ratelimit.reset()

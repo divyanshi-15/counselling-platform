@@ -24,6 +24,7 @@ from backend.app.agents.launch import _budget_exceeded, _cached_model_output, _r
 from backend.app.citations import CitationError, Suggestion, validate_suggestions
 from backend.app.clinical import mood_trend, phq9_item9_positive, scan_client_text
 from backend.app.json_extract import ModelText, extract_json, was_truncated
+from backend.app.llm_budget import llm_scope, practice_of_therapist
 from backend.app.models import (
     AgentRun,
     Assessment,
@@ -135,7 +136,7 @@ def call_model(system: str, blocks: list[tuple[str, bool]], *, max_tokens: int) 
     if not api_key or _budget_exceeded():
         return None
     cache_key = json.dumps({"system": system, "blocks": blocks, "max_tokens": max_tokens})
-    cached = _cached_model_output(MODEL, cache_key)
+    cached = _cached_model_output(MODEL, cache_key, clinical=True)
     if cached is not None and isinstance(cached.get("text"), str) and extract_json(cached["text"]) is not None:
         return ModelText(cached["text"], "end_turn")
     retry = blocks[-1] if blocks and isinstance(blocks[-1], RetryBlock) else None
@@ -158,10 +159,10 @@ def call_model(system: str, blocks: list[tuple[str, bool]], *, max_tokens: int) 
         payload = response.json()
         text = "".join(b.get("text", "") for b in payload.get("content", []) if isinstance(b, dict) and b.get("type") == "text")
         usage = payload.get("usage", {})
-        _record_token_usage(int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0)))
+        _record_token_usage(int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)), model=MODEL)
         reply = ModelText(text, payload.get("stop_reason"))
         if not was_truncated(reply) and extract_json(text) is not None:  # never cache a truncated or unparseable reply
-            _write_cache(MODEL, cache_key, {"text": text})
+            _write_cache(MODEL, cache_key, {"text": text}, clinical=True)
         return reply
     except Exception:
         return None
@@ -339,7 +340,8 @@ def run_copilot_for_client(db: Session, *, therapist_user_id: int, client_id: in
         raise ValueError("max_calls and max_tokens must be positive")
     loop = _Loop(run_id or uuid4().hex, max_calls)
     try:
-        briefing = _run(db, loop, therapist_user_id, client_id, session_starts_at, max_tokens)
+        with llm_scope(practice_id=practice_of_therapist(db, therapist_user_id), user_id=therapist_user_id, agent="copilot"):
+            briefing = _run(db, loop, therapist_user_id, client_id, session_starts_at, max_tokens)
     except CopilotError as exc:
         briefing = Briefing(client_id=client_id, session_starts_at=session_starts_at, status="error",
                             summary=f"Copilot error: {exc}")

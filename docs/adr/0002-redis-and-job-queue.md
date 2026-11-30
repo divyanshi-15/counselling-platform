@@ -10,6 +10,9 @@ Add Redis 7 as the shared store for rate limits, budgets, the LLM response cache
 
 Redis is optional at runtime. With `REDIS_URL` empty or Redis down, `/health` still returns 200 with `redis: down` or `disabled`; the safety path and manual workflows never call Redis, rate limits fall back to per-process counters, and AI features report "AI unavailable, manual workflow open." rather than failing open on budgets.
 
+## Budgets and cache
+Token usage is recorded per day, practice, agent and model in Postgres (`llm_usage`, counts only) and mirrored in Redis counters that are re-seeded from Postgres when missing, so a Redis restart cannot reset a budget. If usage cannot be read, AI is treated as over budget. Replies are cached in Redis only for non-clinical agents; clinical agents' replies contain client material and are cached only when `APP_ENV=development`.
+
 ## Options considered
 - **Arq:** small, Redis-only, retries and backoff built in, cron support. Async-native, so our synchronous SQLAlchemy code runs in a thread pool. Chosen.
 - **RQ:** synchronous and simple, a natural fit for sync code, but no built-in cron and weaker retry and backoff controls.

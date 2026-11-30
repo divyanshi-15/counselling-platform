@@ -16,6 +16,7 @@ from backend.app.auth import require_roles
 from backend.app.clinical import raise_risk_alert, scan_client_text
 from backend.app.db import get_db
 from backend.app.exercises import CRISIS_LINE, NOTICE, with_notice
+from backend.app.llm_budget import llm_scope
 from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, Exercise, PendingAction, TherapistProfile, User, UserRole
 from backend.app.ratelimit import client_rate_limit
 from backend.app.safety import CRISIS_MESSAGE, clinical_output_violations, render_prompt_data
@@ -169,7 +170,8 @@ def submit_brain_dump(payload: BrainDumpIn, idempotency_key: str | None = Header
     if owner is None:
         raise HTTPException(status_code=409, detail="Book a session first so your note has someone to go to")
 
-    outcome, draft = propose_draft(db, payload.text)
+    with llm_scope(practice_id=owner[1], user_id=user.id, agent="braindump"):
+        outcome, draft = propose_draft(db, payload.text)
     db.add(PendingAction(practice_id=owner[1], type="brain_dump", assignee_user_id=owner[0], status="pending",
                          idempotency_key=key,
                          payload={"client_id": user.id, "text": payload.text, "draft": draft, "outcome": outcome}))

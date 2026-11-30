@@ -42,6 +42,7 @@ from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
 from backend.app.launch_flow import apply_launch_plan
 from backend.app.launch_flow import router as launch_router
+from backend.app.llm_budget import llm_scope
 from backend.app.models import (
     AgentRun,
     Alert,
@@ -1177,7 +1178,8 @@ def draft_practice_with_agent(
         "session_type": str(payload.get("session_type", "online")),
     }
     try:
-        result = run_launch_agent(launch_input)
+        with llm_scope(practice_id=practice.id, user_id=current_user.id, agent="launch"):
+            result = run_launch_agent(launch_input)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

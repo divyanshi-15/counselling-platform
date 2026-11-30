@@ -534,3 +534,20 @@ class ReminderLog(Base):
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class LlmUsage(Base):
+    """Daily token usage per practice, agent and model. Counts only: never prompts, replies or user text.
+    practice_id 0 means the call had no practice scope. Source of truth for budgets; Redis counters are a cache of it."""
+    __tablename__ = "llm_usage"
+    __table_args__ = (UniqueConstraint("day", "practice_id", "agent", "model", name="uq_llm_usage_day_practice_agent_model"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    practice_id: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    agent: Mapped[str] = mapped_column(String(32), nullable=False)
+    model: Mapped[str] = mapped_column(String(64), nullable=False)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    tokens_in: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    tokens_out: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)

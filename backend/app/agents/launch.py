@@ -12,15 +12,11 @@ from uuid import uuid4
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from backend.app import fake_llm
+from backend.app import fake_llm, llm_budget, llm_cache
 from backend.app.json_extract import ModelText, extract_json, was_truncated
 from backend.app.safety import redact_reason
 
 MODEL_FAST = os.getenv("MODEL_FAST", "claude-haiku-5-5")
-CACHE_DIR = Path(__file__).resolve().parents[3] / ".ai_cache"
-CACHE_DIR.mkdir(exist_ok=True)
-TOKEN_BUDGET = 50000
-TOKEN_LOG = Path(__file__).resolve().parents[3] / ".ai_token_usage.json"
 
 
 class PracticePage(BaseModel):
@@ -73,48 +69,20 @@ def _hash_value(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def _cache_path(model: str, prompt: str) -> Path:
-    CACHE_DIR.mkdir(exist_ok=True)
-    return CACHE_DIR / f"{model}-{_hash_value(prompt)}.json"
-
-
-def _read_token_usage() -> tuple[int, str]:
-    if not TOKEN_LOG.exists():
-        return 0, datetime.now(timezone.utc).date().isoformat()
-    try:
-        payload = json.loads(TOKEN_LOG.read_text())
-        return int(payload.get("usage", 0)), str(payload.get("date", datetime.now(timezone.utc).date().isoformat()))
-    except Exception:
-        return 0, datetime.now(timezone.utc).date().isoformat()
-
-
-def _record_token_usage(tokens: int) -> None:
-    today = datetime.now(timezone.utc).date().isoformat()
-    usage, date_value = _read_token_usage()
-    if date_value != today:
-        usage = 0
-    usage += max(tokens, 0)
-    TOKEN_LOG.write_text(json.dumps({"date": today, "usage": usage}))
-
-
 def _budget_exceeded() -> bool:
-    usage, _ = _read_token_usage()
-    return usage >= TOKEN_BUDGET
+    return llm_budget.budget_exceeded()
 
 
-def _cached_model_output(model: str, prompt: str) -> dict[str, Any] | None:
-    path = _cache_path(model, prompt)
-    if not path.exists():
-        return None
-    try:
-        return json.loads(path.read_text())
-    except Exception:
-        return None
+def _record_token_usage(tokens_in: int, tokens_out: int = 0, *, model: str = MODEL_FAST) -> None:
+    llm_budget.record_usage(tokens_in, tokens_out, model=model)
 
 
-def _write_cache(model: str, prompt: str, payload: dict[str, Any]) -> None:
-    path = _cache_path(model, prompt)
-    path.write_text(json.dumps(payload))
+def _cached_model_output(model: str, prompt: str, *, clinical: bool = False) -> dict[str, Any] | None:
+    return llm_cache.get(model, prompt, clinical=clinical)
+
+
+def _write_cache(model: str, prompt: str, payload: dict[str, Any], *, clinical: bool = False) -> None:
+    llm_cache.put(model, prompt, payload, clinical=clinical)
 
 
 def _parse_json_payload(text: str | None) -> Any | None:
@@ -157,7 +125,7 @@ def _request_page_json(prompt: str, *, max_tokens: int, prior: tuple[str, str] |
         payload = response.json()
         text = "".join(block.get("text", "") for block in payload.get("content", []) if isinstance(block, dict) and block.get("type") == "text")
         usage = payload.get("usage", {})
-        _record_token_usage(int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0)))
+        _record_token_usage(int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
         reply = ModelText(text, payload.get("stop_reason"))
         if not was_truncated(reply) and _parse_json_payload(text) is not None:  # never cache a truncated or unparseable reply
             _write_cache(MODEL_FAST, cache_key, {"text": text})
@@ -236,9 +204,7 @@ def evaluate_claims_with_model(prompt: str, model: str | None = None) -> dict[st
 
     api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("API_KEY")
     if not api_key or _budget_exceeded():
-        payload = {"status": "unavailable", "passed": True, "message": "AI unavailable, manual workflow open"}
-        _write_cache(current_model, prompt, payload)
-        return payload
+        return {"status": "unavailable", "passed": True, "message": "AI unavailable, manual workflow open"}
 
     try:
         headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
@@ -261,13 +227,12 @@ def evaluate_claims_with_model(prompt: str, model: str | None = None) -> dict[st
             passed = False
             reasons = ["Response was not valid JSON."]
         result = {"status": "ok", "passed": passed, "reasons": reasons}
-        _record_token_usage(32)
+        used = content.get("usage", {}) if isinstance(content.get("usage"), dict) else {}
+        _record_token_usage(int(used.get("input_tokens", 0)), int(used.get("output_tokens", 0)), model=current_model)
         _write_cache(current_model, prompt, result)
         return result
     except Exception:
-        result = {"status": "unavailable", "passed": True, "message": "AI unavailable, manual workflow open"}
-        _write_cache(current_model, prompt, result)
-        return result
+        return {"status": "unavailable", "passed": True, "message": "AI unavailable, manual workflow open"}
 
 
 CLAIM_RE = re.compile(r"(guarantee\w*|100\s?%|100 percent|\bcur(e|es|ed|ing)\b|miracle\w*|instant healing|instant relief|"
@@ -540,7 +505,7 @@ def _launch_llm(system: str, prompt: str, *, max_tokens: int, prior: tuple[str, 
         usage = payload.get("usage", {})
         tin, tout = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
         stop = payload.get("stop_reason")
-        _record_token_usage(tin + tout)
+        _record_token_usage(tin, tout)
         if stop != "max_tokens" and extract_json(text) is not None:  # never cache a truncated or unparseable reply
             _write_cache(MODEL_FAST, cache_key, {"text": text})
         return LlmReply(text, tin, tout, stop)

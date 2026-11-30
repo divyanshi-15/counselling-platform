@@ -16,6 +16,7 @@ from backend.app.auth import require_roles, require_therapist_of_client, therapi
 from backend.app.clinical import scan_client_text
 from backend.app.db import get_db
 from backend.app.exercises import with_notice
+from backend.app.llm_budget import llm_scope
 from backend.app.models import (
     CasePlan,
     Exercise,
@@ -408,8 +409,9 @@ def propose_journey(client_id: int, payload: DraftRequest,
         _validate_draft(db, draft, check_text=True)  # post-check: no diagnoses, no medication or supplement advice
         return draft
 
-    status, draft = copilot.ask_json(SYSTEM_PROMPT, _draft_prompt(db, user.id, client_id, payload, slugs),
-                                     max_tokens=MAX_TOKENS, build=build)
+    with llm_scope(practice_id=profile.practice_id, user_id=user.id, agent="journeys"):
+        status, draft = copilot.ask_json(SYSTEM_PROMPT, _draft_prompt(db, user.id, client_id, payload, slugs),
+                                         max_tokens=MAX_TOKENS, build=build)
     if status == "unavailable":
         return {"status": "ai_unavailable", "message": copilot.AI_UNAVAILABLE}
     if status == "error":

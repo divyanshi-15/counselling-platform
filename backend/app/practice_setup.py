@@ -26,6 +26,7 @@ from backend.app.agents import copilot
 from backend.app.agents.launch import _regex_claim_check
 from backend.app.auth import require_roles
 from backend.app.db import get_db
+from backend.app.llm_budget import llm_scope
 from backend.app.models import AuditLog, Practice, PracticeInvite, TherapistProfile, User, UserRole, VerificationDocument
 from backend.app.ratelimit import PER_PRACTICE, client_rate_limit, rate_limit
 from backend.app.safety import clinical_output_violations
@@ -669,7 +670,8 @@ def generate_page(practice_id: int, payload: GenerateIn, db: Session = Depends(g
     if (practice.page_text or "").strip() and not payload.confirm:
         raise HTTPException(status_code=409, detail="Regenerating replaces your current text. Confirm to continue.")
     inputs = _ai_inputs(practice)
-    page = propose_page(inputs)
+    with llm_scope(practice_id=practice.id, user_id=user.id, agent="practice_page"):
+        page = propose_page(inputs)
     practice.page_tagline, practice.page_text = page.tagline.strip(), page.about.strip()
     practice.page_source, practice.page_inputs, practice.page_updated_at = "ai", inputs, _now()
     _audit(db, user, "practice.page_generate", practice, replaced=bool(payload.confirm))

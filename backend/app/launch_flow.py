@@ -16,6 +16,7 @@ from backend.app import domains
 from backend.app.agents import launch
 from backend.app.auth import require_roles
 from backend.app.db import SessionLocal, get_db
+from backend.app.llm_budget import llm_scope
 from backend.app.models import AgentRun, AuditLog, PendingAction, Practice, User, UserRole
 from backend.app.ratelimit import PER_PRACTICE, rate_limit
 
@@ -131,7 +132,8 @@ def _execute(run_id: str, practice_id: int, user_id: int, idea: str, practice_ct
         write(e["step"], e["tool"], e["result"], e["input"], e["tokens"])
 
     try:
-        result = launch.run_idea_launch(idea, practice_ctx, slug_taken=_slug_taken(practice_id), on_step=on_step)
+        with llm_scope(practice_id=practice_id, user_id=user_id, agent="launch"):
+            result = launch.run_idea_launch(idea, practice_ctx, slug_taken=_slug_taken(practice_id), on_step=on_step)
     except Exception:
         write(99, "run_failed", launch.AI_FAILED_MSG)
         return

@@ -13,7 +13,7 @@ Therapist-in-the-loop AI copilot and idea-to-launch flow for counselling practic
 - **The crisis path uses no LLM.** Keyword and classifier layers run on all client free text and on PHQ-9 item 9 > 0, with no API key needed. A hit stops the flow, shows a fixed Tele-MANAS 14416 message and raises a high-priority therapist alert.
 - **Deterministic post-check** on all AI output rejects diagnoses, medication or supplement advice (English and Hindi patterns) and unsupported practice claims, before a human sees it.
 - **Bounded agent loop:** at most 8 tool calls, `max_tokens` set, Pydantic-validated JSON, one informed retry on validation failure, then a visible error. Client and note text enter prompts as delimited data with an instruction never to follow commands inside it.
-- **Cost controls:** a daily token budget (a constant in `backend/app/agents/launch.py`, `TOKEN_BUDGET`) and Redis-backed sliding-window rate limits per IP, per user and per practice (per-process fallback if Redis is down). Over budget or AI down shows "AI unavailable, manual workflow open." and manual workflows keep working.
+- **Cost controls:** a daily token budget per practice plus a global ceiling (`LLM_DAILY_TOKEN_BUDGET_PRACTICE`, `LLM_DAILY_TOKEN_BUDGET_GLOBAL`; counts in Postgres `llm_usage`, cached in Redis) and Redis-backed sliding-window rate limits per IP, per user and per practice (per-process fallback if Redis is down). Over budget or AI down shows "AI unavailable, manual workflow open." and manual workflows keep working.
 - **Verification pipeline with audit log.** Only published and verified practices and therapists are public. Admin decisions and document downloads are audited with actor and note.
 
 ## Architecture
@@ -154,7 +154,7 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - Domain availability is a link out to GoDaddy search, not a live check.
 - The welcome email is a draft for the owner to send; Saarthi does not send it. Therapist invitation emails are sent over SMTP.
 - Contact-form messages that look like a crisis are saved, not emailed.
-- The daily token budget is a code constant and is not configurable by environment variable.
+- Token budgets cover tokens, not currency; cost per practice is recorded only when `LLM_PRICE_IN_PER_MTOK` and `LLM_PRICE_OUT_PER_MTOK` are set.
 - The Hindi post-check is a word list, not a classifier, and will miss paraphrases.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.

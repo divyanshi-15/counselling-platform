@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.agents.copilot import AI_UNAVAILABLE, ask_json, call_model
 from backend.app.clinical import phq9_item9_positive
+from backend.app.llm_budget import llm_scope
 from backend.app.models import (
     AgentRun,
     Alert,
@@ -226,8 +227,9 @@ def run_overnight_check(db: Session, therapist: User, *, now: datetime | None = 
             awaiting += 1 if open_action is not None else 0
             steps.append(f"Client {client_id}: {', '.join(SHORT[k] for k in findings)}; update already drafted")
         else:
-            text, ai_status = draft_update_text(plan, findings,
-                                                safe_for_model=not _risk_context(db, therapist.id, client_id))
+            with llm_scope(practice_id=profile.practice_id, user_id=therapist.id, agent="monitor"):
+                text, ai_status = draft_update_text(plan, findings,
+                                                    safe_for_model=not _risk_context(db, therapist.id, client_id))
             action = PendingAction(
                 practice_id=profile.practice_id, type="apply_plan_update", assignee_user_id=therapist.id,
                 status="pending", idempotency_key=action_key,

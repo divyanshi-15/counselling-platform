@@ -156,9 +156,9 @@ def test_call_model_disables_thinking_replays_the_previous_reply_and_skips_cachi
     monkeypatch.setenv("FAKE_LLM", "0")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setattr(copilot, "_budget_exceeded", lambda: False)
-    monkeypatch.setattr(copilot, "_cached_model_output", lambda *a: None)
+    monkeypatch.setattr(copilot, "_cached_model_output", lambda *a, **k: None)
     written = []
-    monkeypatch.setattr(copilot, "_write_cache", lambda *a: written.append(a))
+    monkeypatch.setattr(copilot, "_write_cache", lambda *a, **k: written.append(a))
     resp = MagicMock()
     resp.json.return_value = {"content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": '{"a": 1'}],
                               "stop_reason": "max_tokens", "usage": {"input_tokens": 5, "output_tokens": 7}}
