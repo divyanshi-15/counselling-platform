@@ -27,7 +27,7 @@ from backend.app.agents.launch import _regex_claim_check
 from backend.app.auth import require_roles
 from backend.app.db import get_db
 from backend.app.models import AuditLog, Practice, PracticeInvite, TherapistProfile, User, UserRole, VerificationDocument
-from backend.app.ratelimit import client_rate_limit, rate_limit
+from backend.app.ratelimit import PER_PRACTICE, client_rate_limit, rate_limit
 from backend.app.safety import clinical_output_violations
 from backend.app.schemas import PublicPracticePage
 from backend.app.verification import MAX_DOCS_PER_THERAPIST as MAX_DOCS
@@ -37,7 +37,7 @@ router = APIRouter(tags=["practice-setup"])
 owner_only = require_roles(UserRole.practice_owner)
 admin_only = require_roles(UserRole.admin)
 therapist_only = require_roles(UserRole.therapist)
-ai_rate_limit = rate_limit("practice_ai", "RATE_LIMIT_AI_PER_MIN", 10)
+ai_rate_limit = rate_limit("practice_ai", "RATE_LIMIT_AI_PER_MIN", 10, scopes=PER_PRACTICE)
 
 AI_UNAVAILABLE = copilot.AI_UNAVAILABLE
 AI_ERROR = "We could not draft the page this time. Your current text is unchanged; you can write it manually."

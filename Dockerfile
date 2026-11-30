@@ -21,6 +21,6 @@ RUN pip install .[dev]
 
 EXPOSE 8000
 
-# --workers 1 is required: the rate limiter keeps its counters in process memory and the
-# APScheduler nightly job must run exactly once; more workers would split limits and duplicate jobs.
+# --workers 1 is still required until M1-08: the in-process APScheduler nightly job must run exactly once.
+# Rate limits are shared through Redis and no longer depend on this.
 CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

@@ -17,11 +17,11 @@ from backend.app.agents import launch
 from backend.app.auth import require_roles
 from backend.app.db import SessionLocal, get_db
 from backend.app.models import AgentRun, AuditLog, PendingAction, Practice, User, UserRole
-from backend.app.ratelimit import rate_limit
+from backend.app.ratelimit import PER_PRACTICE, rate_limit
 
 router = APIRouter(tags=["launch"])
 owner_only = require_roles(UserRole.practice_owner)
-launch_rate_limit = rate_limit("launch_ai", "RATE_LIMIT_AI_PER_MIN", 10)
+launch_rate_limit = rate_limit("launch_ai", "RATE_LIMIT_AI_PER_MIN", 10, scopes=PER_PRACTICE)
 AGENT = "launch_idea"
 TERMINAL = {"run_complete": "complete", "run_unavailable": "unavailable", "run_failed": "failed"}
 PAGE_EDITABLE = ("draft", "changes_requested", "verified")

@@ -1,13 +1,44 @@
-"""Per-IP sliding-window rate limits (in-memory, single API process; fine for the demo)."""
+"""Sliding-window rate limits shared across API processes through Redis (docs/adr/0002).
+
+A request is counted against every scope the limiter declares: the client IP, the signed-in user (taken from the
+token, no database lookup) and the practice (a `practice_id` path parameter). If any scope is over its limit the
+request gets 429. When Redis is not configured or unreachable the limiter falls back to per-process counters, so an
+outage never blocks a request and never touches the safety path."""
 from __future__ import annotations
 
+import hashlib
+import logging
 import os
 import time
+import uuid
 from collections import defaultdict, deque
 
+import redis
 from fastapi import HTTPException, Request
 
-_hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+from backend.app.redis_client import get_redis
+
+log = logging.getLogger(__name__)
+PREFIX = "rl:"
+
+# Atomic sliding window on a sorted set, timed by the Redis server clock so processes cannot disagree.
+_LUA = """
+local t = redis.call('TIME')
+local now = t[1] * 1000 + math.floor(t[2] / 1000)
+local window = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, now - window)
+if redis.call('ZCARD', KEYS[1]) >= limit then
+  local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+  return {0, tonumber(oldest[2]) + window - now}
+end
+redis.call('ZADD', KEYS[1], now, ARGV[3])
+redis.call('PEXPIRE', KEYS[1], window)
+return {1, 0}
+"""
+
+_local: dict[str, deque[float]] = defaultdict(deque)
+_fallback_logged = False
 
 
 def client_ip(request: Request) -> str:
@@ -19,24 +50,97 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def rate_limit(bucket: str, env_var: str, default: int, window_seconds: int = 60):
+def _user_key(request: Request) -> str | None:
+    """Stable, non-identifying key for the caller's token subject. Invalid or missing tokens have no user scope;
+    the auth dependency rejects them separately."""
+    from backend.app.auth import decode_access_token
+
+    token = request.cookies.get("access_token")
+    if not token and request.headers.get("authorization", "").lower().startswith("bearer "):
+        token = request.headers["authorization"][7:]
+    if not token:
+        return None
+    try:
+        subject = str(decode_access_token(token)["sub"])
+    except Exception:
+        return None
+    return hashlib.sha256(subject.encode()).hexdigest()[:16]
+
+
+def _scopes(request: Request, scopes: dict[str, int]) -> list[tuple[str, str, int]]:
+    out: list[tuple[str, str, int]] = []
+    for scope, multiplier in scopes.items():
+        if scope == "ip":
+            out.append((scope, client_ip(request), multiplier))
+        elif scope == "user" and (u := _user_key(request)):
+            out.append((scope, u, multiplier))
+        elif scope == "practice" and (p := request.path_params.get("practice_id")) is not None:
+            out.append((scope, str(p), multiplier))
+    return out
+
+
+def _hit_redis(client: redis.Redis, key: str, window_ms: int, limit: int) -> int:
+    """0 when allowed, otherwise the milliseconds until a slot frees up."""
+    allowed, retry_ms = client.eval(_LUA, 1, key, window_ms, limit, uuid.uuid4().hex)
+    return 0 if allowed else max(int(retry_ms), 1)
+
+
+def _hit_local(key: str, window_ms: int, limit: int) -> int:
+    now = time.monotonic() * 1000
+    hits = _local[key]
+    while hits and now - hits[0] > window_ms:
+        hits.popleft()
+    if len(hits) >= limit:
+        return max(int(hits[0] + window_ms - now), 1)
+    hits.append(now)
+    return 0
+
+
+def _hit(key: str, window_ms: int, limit: int) -> int:
+    global _fallback_logged
+    client = get_redis()
+    if client is not None:
+        try:
+            result = _hit_redis(client, key, window_ms, limit)
+            _fallback_logged = False
+            return result
+        except redis.RedisError:
+            if not _fallback_logged:
+                log.warning("rate limiter: Redis unavailable, using per-process limits")
+                _fallback_logged = True
+    return _hit_local(key, window_ms, limit)
+
+
+def rate_limit(bucket: str, env_var: str, default: int, window_seconds: int = 60, scopes: dict[str, int] | None = None):
+    """`scopes` maps a scope name (ip, user, practice) to a multiplier of the base limit. Default: per IP only."""
+    declared = scopes or {"ip": 1}
+
     def dependency(request: Request) -> None:
-        limit = int(os.getenv(env_var, str(default)))
-        now = time.monotonic()
-        hits = _hits[(bucket, client_ip(request))]
-        while hits and now - hits[0] > window_seconds:
-            hits.popleft()
-        if len(hits) >= limit:
+        base = int(os.getenv(env_var, str(default)))
+        retry_ms = 0
+        for scope, ident, multiplier in _scopes(request, declared):
+            retry_ms = max(retry_ms, _hit(f"{PREFIX}{bucket}:{scope}:{ident}", window_seconds * 1000, base * multiplier))
+        if retry_ms:
             raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute and try again.",
-                                headers={"Retry-After": str(window_seconds)})
-        hits.append(now)
+                                headers={"Retry-After": str(max(1, -(-retry_ms // 1000)))})
 
     return dependency
 
 
-client_rate_limit = rate_limit("client", "RATE_LIMIT_CLIENT_PER_MIN", 60)
+PER_USER = {"ip": 1, "user": 1}
+PER_PRACTICE = {"ip": 1, "user": 1, "practice": 3}
+
+client_rate_limit = rate_limit("client", "RATE_LIMIT_CLIENT_PER_MIN", 60, scopes=PER_USER)
 contact_rate_limit = rate_limit("contact", "RATE_LIMIT_CONTACT_PER_MIN", 5)
 
 
 def reset() -> None:
-    _hits.clear()
+    """Clear all counters (tests)."""
+    _local.clear()
+    client = get_redis()
+    if client is not None:
+        try:
+            for key in client.scan_iter(match=f"{PREFIX}*", count=500):
+                client.delete(key)
+        except redis.RedisError:
+            pass
