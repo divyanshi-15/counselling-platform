@@ -127,6 +127,17 @@ def rate_limit(bucket: str, env_var: str, default: int, window_seconds: int = 60
     return dependency
 
 
+def within_limit(limiter, request: Request) -> bool:
+    """Apply a limiter dependency without raising: False when it says 429."""
+    try:
+        limiter(request)
+        return True
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            return False
+        raise
+
+
 PER_USER = {"ip": 1, "user": 1}
 PER_PRACTICE = {"ip": 1, "user": 1, "practice": 3}
 

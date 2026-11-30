@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -1126,11 +1126,12 @@ def reject_pending_action(
     return _pending_action_result(action)
 
 
-@app.post("/practices/contact", dependencies=[Depends(contact_rate_limit)])
-def contact_practice(payload: PracticeContact) -> dict[str, str]:
+@app.post("/practices/contact")
+def contact_practice(payload: PracticeContact, request: Request) -> dict[str, str]:
     if scan_client_text({"name": payload.name, "message": payload.message}):
-        # Fixed crisis text; the message is not forwarded. No client/therapist is known here, so no alert row.
+        # Fixed crisis text, never rate limited; the message is not forwarded or saved, so there is nothing to flood.
         return {"status": "crisis", "message": CRISIS_MESSAGE}
+    contact_rate_limit(request)
     smtp_host = os.getenv("SMTP_HOST")
     smtp_user = os.getenv("SMTP_USER")
     smtp_pass = os.getenv("SMTP_PASS")

@@ -10,7 +10,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,12 +19,15 @@ from backend.app.auth import require_roles
 from backend.app.clinical import scan_client_text
 from backend.app.db import get_db
 from backend.app.models import ContactMessage, UserRole
-from backend.app.ratelimit import rate_limit
+from backend.app.ratelimit import rate_limit, within_limit
 from backend.app.safety import crisis_message
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["contact"])
 contact_form_limit = rate_limit("contact_form", "RATE_LIMIT_CONTACT_PER_HOUR", 5, window_seconds=3600)
+# Crisis text is never refused: it gets the fixed message even over the normal limit. This higher cap only stops a flood
+# of fake crisis messages from filling the admin queue; past it the fixed message is still shown but nothing is saved.
+contact_crisis_limit = rate_limit("contact_crisis", "RATE_LIMIT_CONTACT_CRISIS_PER_HOUR", 30, window_seconds=3600)
 admin_only = require_roles(UserRole.admin)
 
 RECEIVED = "Thank you. Your message has been received and we will reply by email."
@@ -96,11 +99,14 @@ def send_contact_email(row: ContactMessage) -> str:
     return "sent"
 
 
-@router.post("/contact", response_model=ContactOut, dependencies=[Depends(contact_form_limit)])
-def submit_contact(payload: ContactIn, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=255),
+@router.post("/contact", response_model=ContactOut)
+def submit_contact(payload: ContactIn, request: Request, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=255),
                    db: Session = Depends(get_db)):
     if not idempotency_key:
         raise HTTPException(status_code=422, detail="An Idempotency-Key header is required")
+    crisis = scan_client_text({"name": _clean(payload.name), "message": payload.message}) is not None
+    if not crisis:
+        contact_form_limit(request)  # 429 for ordinary messages only; never for crisis text
     if payload.website:
         return {"status": "received", "message": RECEIVED}  # honeypot: look successful, save nothing
     existing = db.query(ContactMessage).filter(ContactMessage.idempotency_key == idempotency_key).first()
@@ -110,7 +116,8 @@ def submit_contact(payload: ContactIn, idempotency_key: str | None = Header(defa
     name, email = _clean(payload.name), _clean(payload.email)
     if not name or not _EMAIL.match(email):
         raise HTTPException(status_code=422, detail="Enter your name and a valid email address")
-    crisis = scan_client_text({"name": name, "message": payload.message}) is not None
+    if crisis and not within_limit(contact_crisis_limit, request):
+        return {"status": "crisis", "message": crisis_message(payload.language)}  # fixed text, nothing saved
     row = ContactMessage(name=name, email=email, message=payload.message, idempotency_key=idempotency_key,
                          high_priority=crisis, email_status="skipped" if crisis else "pending")
     db.add(row)

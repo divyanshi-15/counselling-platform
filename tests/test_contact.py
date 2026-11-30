@@ -107,6 +107,36 @@ def test_rate_limit_five_per_hour(smtp):
     assert len(rows()) == 5
 
 
+CRISIS = f"{TAG} I want to kill myself"
+
+
+def test_crisis_text_is_never_rate_limited(smtp):
+    assert [post().status_code for _ in range(5)] == [200] * 5
+    assert post().status_code == 429  # ordinary messages are limited...
+    r = post(message=CRISIS)
+    assert r.status_code == 200 and r.json() == {"status": "crisis", "message": CRISIS_MESSAGE}  # ...a crisis never is
+    assert any(row.high_priority for row in rows())
+    smtp.send_message.assert_called()  # only the five ordinary messages were emailed
+    assert smtp.send_message.call_count == 5
+
+
+def test_crisis_flood_still_shows_the_fixed_message_but_saves_nothing(smtp, monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_CONTACT_CRISIS_PER_HOUR", "2")
+    results = [post(message=CRISIS) for _ in range(4)]
+    assert all(r.status_code == 200 and r.json()["status"] == "crisis" and "14416" in r.json()["message"] for r in results)
+    assert len(rows()) == 2  # over the crisis cap the fixed message is still returned; nothing more is stored
+
+
+def test_practice_contact_crisis_is_not_rate_limited(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_CONTACT_PER_MIN", "1")
+    monkeypatch.delenv("SMTP_HOST", raising=False)  # no SMTP: an accepted message is only queued
+    ok = {"name": "A", "email": "a@example.com", "practice": "P", "message": "Do you have evening slots?"}
+    assert client.post("/practices/contact", json=ok).status_code == 200
+    assert client.post("/practices/contact", json=ok).status_code == 429
+    crisis = client.post("/practices/contact", json=ok | {"message": "I want to end my life"})
+    assert crisis.status_code == 200 and crisis.json()["status"] == "crisis" and "14416" in crisis.json()["message"]
+
+
 def test_header_injection_is_stripped(smtp):
     r = post(name="Eve\r\nBcc: victim@example.com", email="eve@example.com\r\nBcc: victim@example.com")
     assert r.status_code in (200, 422)
