@@ -56,12 +56,12 @@ Editing a licence after verification returns the therapist to review. Verificati
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, APScheduler |
-| Data | PostgreSQL 16 with pgvector |
+| Data | PostgreSQL 16 with pgvector; Redis 7 (rate limits, budgets, reply cache, job queue) |
 | AI | Anthropic SDK (`MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`) |
 | Retrieval and triage | fastembed `multilingual-e5-small`, scikit-learn logistic regression |
 | Frontend | React, TypeScript, Vite, Tailwind, shadcn/ui |
 | Auth | argon2 password hashing, JWT in an httpOnly cookie |
-| Infrastructure | Docker Compose (caddy, api, postgres), automatic HTTPS |
+| Infrastructure | Docker Compose (caddy, api, worker, postgres, redis), automatic HTTPS |
 
 ## Features by role
 

@@ -1,6 +1,6 @@
 # 0002. Redis and the job queue
 
-Status: accepted (queue library confirmed or revised by the spike in M1-06)
+Status: accepted. Arq confirmed in M1-06: synchronous handlers run in a thread via `asyncio.to_thread`, retries and backoff map onto Arq's `Retry`, and a burst-mode worker made the whole queue testable in-process.
 
 ## Context
 Launch runs use FastAPI `BackgroundTasks`, scheduled work uses an in-process APScheduler guarded by a Postgres advisory lock, rate limits are an in-memory deque, and the token budget and LLM cache are local files. None of this survives a second API process, a restart mid-job, or a move to containers on separate hosts. We need shared counters, retryable jobs with a dead-letter state, and visible job status, without adding operational weight a small team cannot run.
@@ -12,6 +12,9 @@ Redis is optional at runtime. With `REDIS_URL` empty or Redis down, `/health` st
 
 ## Budgets and cache
 Token usage is recorded per day, practice, agent and model in Postgres (`llm_usage`, counts only) and mirrored in Redis counters that are re-seeded from Postgres when missing, so a Redis restart cannot reset a budget. If usage cannot be read, AI is treated as over budget. Replies are cached in Redis only for non-clinical agents; clinical agents' replies contain client material and are cached only when `APP_ENV=development`.
+
+## Job model (M1-06)
+Each job is a `jobs` row (kind, status, attempts, max tries, redacted last error, identifiers-only payload); Arq only delivers `run_job(job_id)`. Statuses: queued, running, retrying, succeeded, dead. `dead` is the dead-letter state: admins list and requeue it (audited), and a creator can read only their own jobs. Delivery is at-least-once, so handlers must be idempotent; claiming a job is an atomic `UPDATE ... WHERE status IN (queued, retrying)`, which makes redelivery harmless. If Redis is down at enqueue time the row waits in `queued` and a once-a-minute sweeper in the worker delivers it, and also recovers jobs left `running` by a crashed worker.
 
 ## Options considered
 - **Arq:** small, Redis-only, retries and backoff built in, cron support. Async-native, so our synchronous SQLAlchemy code runs in a thread pool. Chosen.

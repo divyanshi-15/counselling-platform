@@ -19,7 +19,7 @@ STACK (do not substitute)
 - Anthropic SDK; models from env: MODEL_FAST=claude-haiku-5-5 (dev default), MODEL_SMART=claude-sonnet-5-5 (final demo only)
 - fastembed multilingual-e5-small; scikit-learn logistic regression for risk triage
 - Frontend: React + TS + Vite + Tailwind + shadcn/ui, mobile-friendly
-- Compose services: caddy (HTTPS for DOMAIN), api, postgres, redis (worker joins in M1-06). Auth: argon2 + JWT httpOnly cookie. Secrets only in .env.
+- Compose services: caddy (HTTPS for DOMAIN), api, postgres, redis, worker (Arq, runs background jobs). Auth: argon2 + JWT httpOnly cookie. Secrets only in .env.
 
 CONVENTIONS
 - Every table gets an Alembic migration; tests run `alembic upgrade head` against Postgres (no SQLite).

@@ -56,6 +56,33 @@ services:
     networks:
       - appnet
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["arq", "backend.app.worker.WorkerSettings"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@postgres:5432/counselling}
+      UPLOAD_DIR: /data/uploads
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - uploads:/data/uploads
+    healthcheck:
+      test: ["CMD", "arq", "--check", "backend.app.worker.WorkerSettings"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - appnet  # no published port
+
   caddy:
     build:
       context: ./frontend

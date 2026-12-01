@@ -38,6 +38,7 @@ from backend.app.contact import router as contact_router
 from backend.app.db import engine, get_db
 from backend.app.exercises import approved_exercises, template_for, with_notice
 from backend.app.exercises import router as exercises_router
+from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
 from backend.app.launch_flow import apply_launch_plan
@@ -147,6 +148,7 @@ app.include_router(admin_queue_router)
 app.include_router(practice_setup_router)
 app.include_router(launch_router)
 app.include_router(contact_router)
+app.include_router(jobs_router)
 
 
 def _create_publish_action(db: Session, practice: Practice, page: dict[str, object], run_id: str | None = None) -> PendingAction:

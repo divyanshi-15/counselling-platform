@@ -21,6 +21,7 @@ dependencies = [
   "apscheduler>=3.10,<4",
   "python-multipart>=0.0.9",
   "redis>=5.0",
+  "arq>=0.26",
 ]
 
 [project.optional-dependencies]

@@ -27,6 +27,7 @@ PUBLIC = {
 # the generic test below still proves they reject anonymous callers.
 HANDLER_CHECKED = {
     ("GET", "/auth/me"): "own record only",
+    ("GET", "/jobs/{job_id}"): "tests/test_jobs.py (creator or admin; others get 404)",
     ("GET", "/bookings/{booking_id}/intake-form"): "tests/test_therapist_booking_intake.py",
     ("GET", "/bookings/{booking_id}/intake-response"): "tests/test_therapist_booking_intake.py",
     ("PUT", "/bookings/{booking_id}/session-notes"): "tests/test_copilot.py",
