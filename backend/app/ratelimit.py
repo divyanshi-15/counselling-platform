@@ -12,6 +12,7 @@ import os
 import time
 import uuid
 from collections import defaultdict, deque
+from typing import Any
 
 import redis
 from fastapi import HTTPException, Request
@@ -79,7 +80,7 @@ def _scopes(request: Request, scopes: dict[str, int]) -> list[tuple[str, str, in
     return out
 
 
-def _hit_redis(client: redis.Redis, key: str, window_ms: int, limit: int) -> int:
+def _hit_redis(client: Any, key: str, window_ms: int, limit: int) -> int:
     """0 when allowed, otherwise the milliseconds until a slot frees up."""
     allowed, retry_ms = client.eval(_LUA, 1, key, window_ms, limit, uuid.uuid4().hex)
     return 0 if allowed else max(int(retry_ms), 1)

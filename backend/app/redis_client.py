@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 
 import redis
 
@@ -16,7 +17,7 @@ def redis_url() -> str:
     return os.getenv("REDIS_URL", "")
 
 
-def get_redis() -> redis.Redis | None:
+def get_redis() -> Any:  # redis-py's stubs type every reply as "Awaitable | value"; callers here are all synchronous
     """A client for REDIS_URL, or None when Redis is not configured. Short timeouts so an outage cannot stall requests."""
     global _client, _client_url
     url = redis_url()

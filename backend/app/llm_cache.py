@@ -22,7 +22,7 @@ TTL_NON_CLINICAL = 7 * 24 * 3600
 TTL_DEV_CLINICAL = 24 * 3600
 
 
-def _client(clinical: bool) -> redis.Redis | None:
+def _client(clinical: bool) -> Any:
     env = os.getenv("APP_ENV", "development")
     if os.getenv("LLM_CACHE", "1") == "0":
         return None

@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from typing import Any
 
 import redis
 from sqlalchemy import func, select
@@ -79,7 +80,7 @@ def _db_total(day: str, practice_id: int | None) -> int:
         return int(db.scalar(q) or 0)
 
 
-def _used(client: redis.Redis | None, day: str, practice_id: int | None) -> int:
+def _used(client: Any, day: str, practice_id: int | None) -> int:
     if client is not None:
         try:
             key = _key(day, practice_id)
