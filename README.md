@@ -154,6 +154,7 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - Domain availability is a link out to GoDaddy search, not a live check.
 - The welcome email is a draft for the owner to send; Saarthi does not send it. Therapist invitation emails are sent over SMTP.
 - Contact-form messages that look like a crisis are saved, not emailed.
+- Email is delivered at-least-once through a transactional outbox: after a crash in the narrow window between a provider accepting a message and the system recording it, a message can be sent twice.
 - Token budgets cover tokens, not currency; cost per practice is recorded only when `LLM_PRICE_IN_PER_MTOK` and `LLM_PRICE_OUT_PER_MTOK` are set.
 - The Hindi post-check is a word list, not a classifier, and will miss paraphrases.
 - Risk triage is validated on a small synthetic set only; not clinically validated.

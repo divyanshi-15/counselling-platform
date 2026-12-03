@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 
-from backend.app import practice_setup
+from backend.app import outbox, practice_setup
 from backend.app.auth import create_access_token, hash_password
 from backend.app.db import SessionLocal
 from backend.app.main import app
@@ -97,9 +97,15 @@ def _verify(w, pid):
 
 
 def _invite(w, pid, email, key=None, who="owner"):
-    with patch.object(practice_setup, "_send_invite_email", return_value="sent") as send:
+    sent: list[dict] = []
+
+    def fake_email(payload):
+        sent.append(payload)
+        return outbox.Result("sent")
+
+    with patch.dict(outbox.SENDERS, {"email": fake_email}):
         r = client.post(f"/owner/practices/{pid}/invites", headers=w["h"][who] | {"Idempotency-Key": key or uuid4().hex}, json={"email": email})
-    token = send.call_args.args[3].split("token=")[1] if send.called else None
+    token = sent[0]["body"].split("token=")[1].split()[0] if sent else None
     return r, token
 
 

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import domains
+from backend.app import domains, outbox
 from backend.app.agents import launch
 from backend.app.auth import require_roles
 from backend.app.db import SessionLocal, get_db
@@ -267,13 +267,16 @@ def apply_dns(practice_id: int, idempotency_key: str | None = Header(default=Non
     records = plan["records"]
     if not records:
         raise HTTPException(status_code=409, detail=str(plan["note"]))
-    prior = [a for a in db.query(AuditLog).filter(AuditLog.action == "launch.dns_apply", AuditLog.entity_id == practice.id).all()
-             if a.details.get("idempotency_key") == idempotency_key and a.details.get("domain") == practice.custom_domain]
-    if not prior:
-        try:
-            domains.get_provider().apply_records(practice.custom_domain, [domains.DnsRecord(**r) for r in records])
-        except domains.DnsWriteError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+    # One event per (practice, domain, key): a retry with the same key never writes twice, and a failed write can be
+    # retried by the owner. DNS is never retried in the background; the owner confirmed it and sees the result.
+    event = outbox.add(db, "dns", f"dns:{practice.id}:{practice.custom_domain}:{idempotency_key}",
+                       {"domain": practice.custom_domain, "records": records}, auto_retry=False)
+    db.commit()
+    status = outbox.dispatch(event.id, force=True)
+    if status != "sent":
+        raise HTTPException(status_code=502, detail=outbox.last_error(event.id) or "The DNS change could not be applied")
+    if not [a for a in db.query(AuditLog).filter(AuditLog.action == "launch.dns_apply", AuditLog.entity_id == practice.id).all()
+            if a.details.get("idempotency_key") == idempotency_key and a.details.get("domain") == practice.custom_domain]:
         db.add(AuditLog(action="launch.dns_apply", actor_id=user.id, entity_type="practice", entity_id=practice.id,
                         details={"domain": practice.custom_domain, "idempotency_key": idempotency_key}))
         db.commit()

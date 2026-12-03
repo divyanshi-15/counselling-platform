@@ -73,7 +73,7 @@ def test_starttls_mode(smtp, monkeypatch):
 
 def test_smtp_failure_still_saves_and_never_logs_password(smtp):
     smtp.send_message.side_effect = OSError("connection refused")
-    with patch("backend.app.contact.log") as log:
+    with patch("backend.app.outbox.log") as log:
         r = post()
     assert r.status_code == 200 and r.json()["status"] == "received"
     assert rows()[0].email_status == "failed"

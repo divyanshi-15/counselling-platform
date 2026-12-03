@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app import outbox
 from backend.app.agents import copilot
 from backend.app.agents.launch import _regex_claim_check
 from backend.app.auth import require_roles
@@ -473,27 +474,6 @@ def _invite_link(token: str) -> str:
     return f"{base.rstrip('/')}/invitation#token={token}"  # fragment: never sent to a server or written to access logs
 
 
-def _send_invite_email(to: str, owner: User, practice: Practice, link: str) -> str:
-    host, user, password = os.getenv("SMTP_HOST"), os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
-    if not host or not user or not password:
-        return "not_configured"
-    message = EmailMessage()
-    message["Subject"] = f"{practice.name} invited you to join their team on Saarthi"
-    message["From"] = os.getenv("SMTP_FROM", user)
-    message["To"] = to
-    message.set_content(
-        f"{owner.name or 'A practice owner'} invited you to join {practice.name} as a therapist.\n\n"
-        f"Log in or sign up with this email address, then accept the invitation:\n{link}\n\n"
-        f"The link works once and expires in {INVITE_DAYS} days. If you were not expecting this, ignore this email.\n")
-    try:
-        with smtplib.SMTP(host, int(os.getenv("SMTP_PORT", "1025"))) as connection:
-            connection.login(user, password)
-            connection.send_message(message)
-    except (OSError, smtplib.SMTPException):
-        return "failed"
-    return "sent"
-
-
 @router.post("/owner/practices/{practice_id}/invites", response_model=InviteCreateOut, status_code=201)
 def invite_therapist(practice_id: int, payload: InviteIn, response: Response,
                      idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -519,6 +499,12 @@ def invite_therapist(practice_id: int, payload: InviteIn, response: Response,
                          expires_at=now + timedelta(days=INVITE_DAYS), created_by=user.id, idempotency_key=idempotency_key)
     db.add(row)
     _audit(db, user, "practice.invite", practice, email=email)
+    link = _invite_link(token)
+    event = outbox.add(db, "email", f"invite:{practice.id}:{idempotency_key}", {
+        "to": email, "subject": f"{practice.name} invited you to join their team on Saarthi",
+        "body": (f"{user.name or 'A practice owner'} invited you to join {practice.name} as a therapist.\n\n"
+                 f"Log in or sign up with this email address, then accept the invitation:\n{link}\n\n"
+                 f"The link works once and expires in {INVITE_DAYS} days. If you were not expecting this, ignore this email.\n")})
     try:
         db.commit()
     except IntegrityError:  # concurrent replay of the same key
@@ -529,8 +515,7 @@ def invite_therapist(practice_id: int, payload: InviteIn, response: Response,
             raise
         response.status_code = 200
         return _invite_out(prior) | {"email_status": "already_sent"}
-    link = _invite_link(token)
-    return _invite_out(row) | {"email_status": _send_invite_email(email, user, practice, link), "invite_link": link}
+    return _invite_out(row) | {"email_status": outbox.email_status(outbox.dispatch(event.id)), "invite_link": link}
 
 
 @router.post("/owner/practices/{practice_id}/invites/{invite_id}/revoke", response_model=InviteOut)

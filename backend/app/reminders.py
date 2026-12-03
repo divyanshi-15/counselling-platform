@@ -12,6 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app import outbox
+from backend.app.db import SessionLocal
 from backend.app.models import Assignment, MoodCheckin, ReminderLog, ReminderPreference, User
 
 COPY = {
@@ -32,35 +34,32 @@ NUDGE_AFTER_DAYS = 2
 NUDGE_EVERY_DAYS = 3
 
 
-def send_email(to: str, subject: str, body: str) -> str:
-    host, user, password = os.getenv("SMTP_HOST"), os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
-    if not host or not user or not password:
-        return "not_configured"
-    message = EmailMessage()
-    message["Subject"], message["From"], message["To"] = subject, os.getenv("SMTP_FROM", user), to
-    message.set_content(body)
-    try:
-        with smtplib.SMTP(host, int(os.getenv("SMTP_PORT", "1025"))) as connection:
-            connection.login(user, password)
-            connection.send_message(message)
-    except (OSError, smtplib.SMTPException):
-        return "failed"
-    return "sent"
+def _reminder_final(ref_id: int, status: str) -> None:
+    with SessionLocal() as db:
+        log = db.get(ReminderLog, ref_id)
+        if log is not None:
+            log.status = outbox.email_status(status)
+            db.commit()
+
+
+outbox.ON_FINAL["reminder_log"] = _reminder_final
 
 
 def _send_once(db: Session, client: User, kind: str, key: str) -> bool:
-    """Claim the key first, then send: a second run (or a second process) finds the key and does nothing."""
+    """Claim the key and stage the email in one transaction, then send: a second run (or process) finds the key and
+    does nothing, and a crash before sending leaves the email in the outbox for the relay."""
     log = ReminderLog(client_id=client.id, kind=kind, idempotency_key=key, status="pending")
     db.add(log)
     try:
+        db.flush()
+        subject, body = COPY[kind]["hi" if client.language == "hi" else "en"]
+        event = outbox.add(db, "email", f"reminder:{key}", {"to": client.email, "subject": subject, "body": body},
+                           ref_type="reminder_log", ref_id=log.id)
         db.commit()
     except IntegrityError:
         db.rollback()
         return False
-    subject, body = COPY[kind]["hi" if client.language == "hi" else "en"]
-    log.status = send_email(client.email, subject, body)
-    db.commit()
-    return log.status == "sent"
+    return outbox.dispatch(event.id) == "sent"
 
 
 def run_reminders(db: Session, today: date | None = None) -> dict[str, int]:

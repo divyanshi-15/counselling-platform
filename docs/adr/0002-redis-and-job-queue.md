@@ -16,6 +16,9 @@ Token usage is recorded per day, practice, agent and model in Postgres (`llm_usa
 ## Job model (M1-06)
 Each job is a `jobs` row (kind, status, attempts, max tries, redacted last error, identifiers-only payload); Arq only delivers `run_job(job_id)`. Statuses: queued, running, retrying, succeeded, dead. `dead` is the dead-letter state: admins list and requeue it (audited), and a creator can read only their own jobs. Delivery is at-least-once, so handlers must be idempotent; claiming a job is an atomic `UPDATE ... WHERE status IN (queued, retrying)`, which makes redelivery harmless. If Redis is down at enqueue time the row waits in `queued` and a once-a-minute sweeper in the worker delivers it, and also recovers jobs left `running` by a crashed worker.
 
+## Outbox (M1-07)
+Anything that leaves the system goes through a transactional outbox (`outbox_events`): the event is written in the same transaction as the change that caused it, sent right after commit, and retried by a relay in the worker if a crash or an outage got in the way. Email (reminders, invitations, the contact form) retries with backoff and goes `dead` after six tries or when the recipient is refused; DNS writes are recorded and idempotent but never retried in the background, because the owner confirmed them and sees the result. Delivery is at-least-once: a process that dies after the provider accepted a message but before it was recorded will send it again. Message bodies and one-time links are scrubbed from the row once the event is final. Outbound webhooks are not built yet; they will join the outbox when the first one is needed.
+
 ## Options considered
 - **Arq:** small, Redis-only, retries and backoff built in, cron support. Async-native, so our synchronous SQLAlchemy code runs in a thread pool. Chosen.
 - **RQ:** synchronous and simple, a natural fit for sync code, but no built-in cron and weaker retry and backoff controls.

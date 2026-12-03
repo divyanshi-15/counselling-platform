@@ -15,9 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app import outbox
 from backend.app.auth import require_roles
 from backend.app.clinical import scan_client_text
-from backend.app.db import get_db
+from backend.app.db import SessionLocal, get_db
 from backend.app.models import ContactMessage, UserRole
 from backend.app.ratelimit import rate_limit, within_limit
 from backend.app.safety import crisis_message
@@ -65,38 +66,15 @@ def _clean(value: str) -> str:
     return _CONTROL.sub(" ", value).strip()
 
 
-def _transport() -> smtplib.SMTP:
-    host, port = os.getenv("SMTP_HOST", ""), int(os.getenv("SMTP_PORT") or "587")
-    mode = (os.getenv("SMTP_SECURE") or {465: "ssl", 587: "starttls"}.get(port, "none")).lower()
-    if mode == "ssl":
-        return smtplib.SMTP_SSL(host, port, timeout=10)
-    connection = smtplib.SMTP(host, port, timeout=10)
-    if mode == "starttls":
-        connection.starttls()
-    return connection
+def _contact_final(ref_id: int, status: str) -> None:
+    with SessionLocal() as db:
+        row = db.get(ContactMessage, ref_id)
+        if row is not None:
+            row.email_status = outbox.email_status(status)
+            db.commit()
 
 
-def send_contact_email(row: ContactMessage) -> str:
-    """Returns sent | failed | not_configured. The password is never logged."""
-    host, to = os.getenv("SMTP_HOST"), os.getenv("CONTACT_TO")
-    if not host or not to:
-        return "not_configured"
-    user, password = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
-    message = EmailMessage()
-    message["Subject"] = f"[Saarthi contact] {row.name}"[:150]
-    message["From"] = os.getenv("SMTP_FROM") or user or to
-    message["To"] = to
-    message["Reply-To"] = row.email
-    message.set_content(f"Name: {row.name}\nEmail: {row.email}\n\n{row.message}\n")
-    try:
-        with _transport() as connection:
-            if user and password:
-                connection.login(user, password)
-            connection.send_message(message)
-    except Exception as exc:  # delivery must never break the visitor's request
-        log.warning("contact email failed for message %s: %s", row.id, type(exc).__name__)
-        return "failed"
-    return "sent"
+outbox.ON_FINAL["contact_message"] = _contact_final
 
 
 @router.post("/contact", response_model=ContactOut)
@@ -121,15 +99,26 @@ def submit_contact(payload: ContactIn, request: Request, idempotency_key: str | 
     row = ContactMessage(name=name, email=email, message=payload.message, idempotency_key=idempotency_key,
                          high_priority=crisis, email_status="skipped" if crisis else "pending")
     db.add(row)
+    event = None
     try:
+        if not crisis:  # staged with the message in one transaction: no saved message without its email, and the reverse
+            db.flush()
+            event = outbox.add(db, "email", f"contact:{idempotency_key}", {
+                "to": os.getenv("CONTACT_TO"), "reply_to": row.email, "subject": f"[Saarthi contact] {row.name}",
+                "body": f"Name: {row.name}\nEmail: {row.email}\n\n{row.message}\n"}, ref_type="contact_message", ref_id=row.id)
         db.commit()
     except IntegrityError:  # a parallel request with the same key won the race
         db.rollback()
         return {"status": "crisis" if crisis else "received", "message": crisis_message(payload.language) if crisis else RECEIVED}
     if crisis:  # fixed text only; no model, no email
         return {"status": "crisis", "message": crisis_message(payload.language)}
-    row.email_status = send_contact_email(row)
-    db.commit()
+    assert event is not None
+    status = outbox.email_status(outbox.dispatch(event.id))
+    with SessionLocal() as fresh:  # the final-state hook already wrote sent/not_configured; a retrying event shows as failed
+        stored = fresh.get(ContactMessage, row.id)
+        if stored is not None and stored.email_status == "pending":
+            stored.email_status = status
+            fresh.commit()
     return {"status": "received", "message": RECEIVED}
 
 

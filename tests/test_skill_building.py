@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from test_copilot import _h, world  # noqa: F401  (world is a fixture)
 
-from backend.app import reminders
+from backend.app import outbox, reminders
 from backend.app.agents import copilot
 from backend.app.db import SessionLocal
 from backend.app.models import (
@@ -358,7 +358,7 @@ def test_reminders_off_by_default_and_owner_only(world) -> None:
 def test_reminder_sends_are_idempotent_and_opt_in(world, monkeypatch) -> None:
     client, w = world
     sent = []
-    monkeypatch.setattr(reminders, "send_email", lambda to, subject, body: sent.append((to, subject, body)) or "sent")
+    monkeypatch.setitem(outbox.SENDERS, "email", lambda p: sent.append((p["to"], p["subject"], p["body"])) or outbox.Result("sent"))
     mine = lambda: [m for m in sent if m[0] == w["ca"].email]  # noqa: E731  (other tests leave opted-in clients behind)
     day = date(2026, 6, 10)
     with SessionLocal() as db:

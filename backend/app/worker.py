@@ -11,7 +11,7 @@ from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import jobs
+from backend.app import jobs, outbox
 from backend.app.redis_client import redis_url
 
 log = logging.getLogger(__name__)
@@ -48,9 +48,19 @@ async def sweep(ctx: dict[str, Any]) -> int:
     return len(ids)
 
 
+async def relay_outbox(ctx: dict[str, Any]) -> int:
+    """Send outbox events that a crash or an outage left behind."""
+    try:
+        return await asyncio.to_thread(outbox.relay_due)
+    except Exception:
+        log.warning("outbox relay failed; will retry", exc_info=True)
+        return 0
+
+
 class WorkerSettings:
     functions = [run_job]
-    cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True)]  # once a minute
+    cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True),  # once a minute
+                 cron(relay_outbox, second=30, run_at_startup=True, unique=True)]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
     job_timeout = jobs.JOB_TIMEOUT_SECONDS + 30
