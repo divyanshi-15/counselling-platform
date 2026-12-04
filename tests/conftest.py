@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 
 os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("JOBS_INLINE", "1")  # background jobs run in-process so tests see their effects at once
 os.environ["LLM_CACHE"] = "0"  # replies are never cached unless a test turns the cache on
 import tempfile
 

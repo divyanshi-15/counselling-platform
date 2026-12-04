@@ -33,7 +33,7 @@ flowchart LR
     Safety -->|hit| Crisis[Fixed Tele-MANAS 14416 message<br/>+ high-priority therapist alert]
     Apply --> DB
     RAG --> DB
-    Scheduler[APScheduler: overnight check, reminders] --> Agents
+    Worker[Arq worker: jobs, overnight check, reminders, outbox relay] --> Agents
 ```
 
 Trust pipeline:
@@ -55,7 +55,7 @@ Editing a licence after verification returns the therapist to review. Verificati
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, APScheduler |
+| Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Arq (jobs and scheduled work) |
 | Data | PostgreSQL 16 with pgvector; Redis 7 (rate limits, budgets, reply cache, job queue) |
 | AI | Anthropic SDK (`MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`) |
 | Retrieval and triage | fastembed `multilingual-e5-small`, scikit-learn logistic regression |
@@ -116,7 +116,7 @@ Prerequisites: Docker with Compose, GNU make. Node is needed only for `make e2e`
 | `MODEL_FAST` / `MODEL_SMART` | Model IDs for dev and final runs | `claude-haiku-5-5` / `claude-sonnet-5-5` |
 | `DEMO_MODE` | Local demo behaviour; 0 on the hosted site | `1` |
 | `FAKE_LLM` | Canned model output for demos and e2e; the app refuses `1` with `DEMO_MODE=0` and `APP_ENV=production` | `0` |
-| `SCHEDULER_ENABLED` | Reminders and overnight monitor | `0` |
+| `SCHEDULER_ENABLED` | Worker cron for the nightly check and reminders (the queue and outbox relay always run) | `0` |
 | `OVERNIGHT_HOUR_UTC` | Hour of the overnight check | `21` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Outgoing email | local relay |
 | `GODADDY_ALLOW_DNS_WRITE` | Allow DNS writes after owner confirmation | `0` |

@@ -122,7 +122,10 @@ def enqueue(kind: str, payload: dict[str, Any] | None = None, *, practice_id: in
             db.rollback()
             return db.scalars(select(Job).where(Job.idempotency_key == idempotency_key)).one()
         db.refresh(job)
-    deliver(job.id, defer_seconds)
+    if os.getenv("JOBS_INLINE") == "1":  # the test suite: run the job now, in this process, and surface its errors
+        run_inline(job.id)
+    else:
+        deliver(job.id, defer_seconds)
     with SessionLocal() as db:
         return db.get(Job, job.id)  # type: ignore[return-value]
 
@@ -162,6 +165,19 @@ def fail(job_id: int, error: BaseException) -> float | None:
         job.status = "retrying"
         db.commit()
         return backoff_seconds(job.attempts)
+
+
+def run_inline(job_id: int) -> None:
+    """Run a job to completion in this process (JOBS_INLINE=1). No retries: a failure is recorded and raised."""
+    job = claim(job_id)
+    if job is None:
+        return
+    try:
+        HANDLERS[job.kind](dict(job.payload))
+    except Exception as exc:
+        fail(job_id, exc)
+        raise
+    finish(job_id)
 
 
 def requeue(job_id: int) -> Job | None:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -15,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import fake_llm
+from backend.app import fake_llm, job_handlers, jobs  # noqa: F401  (job_handlers registers job kinds)
 from backend.app.admin_queue import router as admin_queue_router
 from backend.app.agents.copilot import CopilotError, prepare_my_day
 from backend.app.agents.launch import run_launch_agent
@@ -66,11 +67,9 @@ from backend.app.models import (
 )
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
-from backend.app.rag import index_session_notes
 from backend.app.ratelimit import client_rate_limit, contact_rate_limit
 from backend.app.redis_client import redis_status
 from backend.app.safety import CRISIS_MESSAGE, check_claims, clinical_output_violations, render_prompt_data, risk_scan, validate_ai_output
-from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
     AdminTherapistsOut,
     AgentRunsOut,
@@ -129,12 +128,7 @@ from backend.app.verification import router as verification_router
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     fake_llm.assert_safe_config()
-    scheduler = start_scheduler()
-    try:
-        yield
-    finally:
-        if scheduler is not None:
-            scheduler.shutdown(wait=False)
+    yield
 
 
 app = FastAPI(title="Counselling Practice Platform", lifespan=lifespan, root_path="/api")
@@ -1272,11 +1266,13 @@ def save_session_notes(
     row.risk_flag = bool(risk)
     db.add(row)
     db.flush()
-    index_session_notes(db, current_user, booking.client_id, row.id, payload.raw_notes)
     if risk:
         raise_risk_alert(db, therapist_user_id=current_user.id, client_id=booking.client_id,
                          source="session_notes", source_id=row.id, match=risk["match"], text=risk["text"])
     db.commit()
+    # Embedding is slow, so it runs as a job after the notes are saved. The job re-reads the notes, so the latest always win.
+    jobs.enqueue("rag.index_session", {"session_id": row.id}, practice_id=profile.practice_id, user_id=current_user.id,
+                 idempotency_key=f"rag-index:{row.id}:{hashlib.sha256(payload.raw_notes.encode()).hexdigest()[:24]}")
     return _session_payload(row) | {"safety": {"flagged": bool(risk), "message": risk["message"] if risk else None}}
 
 

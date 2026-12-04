@@ -1,4 +1,4 @@
-"""Gentle reminders, sent by the existing scheduler. Off by default (a client opts in); every send is idempotent via
+"""Gentle reminders, sent by the worker (one `reminders.run` job a day). Off by default (a client opts in); every send is idempotent via
 reminder_log.idempotency_key. Copy is short, kind, English or Hindi, never about streaks or missed days.
 Email only; no client text is ever included."""
 from __future__ import annotations

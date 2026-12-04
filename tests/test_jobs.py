@@ -18,6 +18,7 @@ needs_redis = pytest.mark.skipif(not os.getenv("REDIS_URL"), reason="REDIS_URL n
 @pytest.fixture(autouse=True)
 def queue(monkeypatch):
     """A private queue so a real worker on the same Redis never sees test jobs."""
+    monkeypatch.delenv("JOBS_INLINE", raising=False)  # these tests exercise the real queue
     monkeypatch.setenv("JOBS_QUEUE", f"arq:test:{uuid4().hex}")
     monkeypatch.setenv("JOBS_BACKOFF_BASE_SECONDS", "0")
     yield

@@ -29,5 +29,6 @@ Anything that leaves the system goes through a transactional outbox (`outbox_eve
 ## Consequences
 - One more compose service (`redis`, append-only persistence, no published port) and, in AWS, ElastiCache.
 - Dead-lettering and job status are implemented by us on top of Arq, in Postgres.
-- APScheduler is removed in M1-08 once cron moves to Arq.
+- APScheduler is gone (M1-08): the worker's cron queues the nightly check (one job per therapist) and reminders, keyed by date, so two workers or a restart cannot run them twice. Cron is on only where `SCHEDULER_ENABLED` is not 0.
+- Launch runs, session-note embedding, the overnight check and reminders are jobs. The API process never embeds or runs an agent for a scheduled or background task; in tests `JOBS_INLINE=1` runs jobs in-process.
 - If the M1-06 spike shows the async/sync bridge is a problem, this ADR is superseded by one choosing RQ.

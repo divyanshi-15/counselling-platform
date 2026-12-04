@@ -7,12 +7,12 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import domains, outbox
+from backend.app import domains, jobs, outbox
 from backend.app.agents import launch
 from backend.app.auth import require_roles
 from backend.app.db import SessionLocal, get_db
@@ -112,7 +112,7 @@ def _step_out(row: AgentRun) -> dict[str, Any]:
     return {"step": row.step, "tool": row.tool, "input": row.input_short, "result": row.summary, "tokens": row.tokens}
 
 
-# ---------- run (background, live steps are polled) ----------
+# ---------- run (a background job; live steps are polled) ----------
 
 def _slug_taken(practice_id: int):
     def taken(slug: str) -> bool:  # our own database only; the practice's current slug counts as free for itself
@@ -146,13 +146,37 @@ def _execute(run_id: str, practice_id: int, user_id: int, idea: str, practice_ct
     write(99, f"run_{result['status']}" if result["status"] != "complete" else "run_complete", result["message"] or "Plan ready for your review.")
 
 
+def execute_run(run_id: str, practice_id: int, user_id: int) -> None:
+    """Job handler. The owner's idea and the practice details are read back from the database (a job carries ids only).
+    A restarted run begins again from the top, after clearing the steps its crashed predecessor wrote."""
+    with SessionLocal() as db:
+        request = db.query(AgentRun).filter(AgentRun.practice_id == practice_id, AgentRun.run_id == run_id,
+                                             AgentRun.agent == AGENT, AgentRun.tool == "run_request").first()
+        practice = db.get(Practice, practice_id)
+        if request is None or practice is None:
+            return
+        rows = db.query(AgentRun).filter(AgentRun.practice_id == practice_id, AgentRun.run_id == run_id, AgentRun.agent == AGENT).all()
+        if any(r.tool in TERMINAL for r in rows):
+            return  # already finished: a redelivered job must not run the agent twice
+        for r in rows:
+            if r.tool != "run_request":
+                db.delete(r)
+        db.commit()
+        idea = request.summary
+        practice_ctx = {"name": practice.name, "city": practice.city, "specialisations": practice.specialisations,
+                        "languages": practice.languages, "session_formats": practice.session_formats}
+    _execute(run_id, practice_id, user_id, idea, practice_ctx)
+
+
 @router.post("/owner/practices/{practice_id}/launch/run", dependencies=[Depends(launch_rate_limit)], response_model=RunOut, status_code=202)
-def start_run(practice_id: int, payload: IdeaIn, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(owner_only)):
+def start_run(practice_id: int, payload: IdeaIn, db: Session = Depends(get_db), user: User = Depends(owner_only)):
     practice = _practice(db, practice_id, user)
     run_id = uuid4().hex
-    ctx = {"name": practice.name, "city": practice.city, "specialisations": practice.specialisations, "languages": practice.languages,
-           "session_formats": practice.session_formats}
-    background.add_task(_execute, run_id, practice.id, user.id, payload.idea, ctx)
+    db.add(AgentRun(practice_id=practice.id, run_id=run_id, step=0, tool="run_request", summary=payload.idea, agent=AGENT,
+                    actor_user_id=user.id))  # the job carries only ids; it reads the idea back from here
+    db.commit()
+    jobs.enqueue("launch.run", {"run_id": run_id, "practice_id": practice.id, "user_id": user.id}, practice_id=practice.id,
+                 user_id=user.id, idempotency_key=f"launch:{run_id}")
     return {"run_id": run_id, "status": "running", "steps": [], "tokens": 0, "message": None, "action": None}
 
 
@@ -162,7 +186,7 @@ def get_run(practice_id: int, run_id: str, db: Session = Depends(get_db), user: 
     rows = (db.query(AgentRun).filter(AgentRun.practice_id == practice_id, AgentRun.run_id == run_id, AgentRun.agent == AGENT)
             .order_by(AgentRun.step.asc()).all())
     terminal = next((r for r in rows if r.tool in TERMINAL), None)
-    steps = [r for r in rows if r.tool not in TERMINAL]
+    steps = [r for r in rows if r.tool not in TERMINAL and r.tool != "run_request"]
     action = None
     if terminal is not None and TERMINAL[terminal.tool] == "complete":
         action = next((a for a in _plan_actions(db, practice_id) if a.payload.get("run_id") == run_id), None)

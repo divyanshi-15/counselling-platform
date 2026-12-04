@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from datetime import timedelta
 from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import jobs, outbox
+from backend.app import job_handlers, jobs, outbox
 from backend.app.redis_client import redis_url
 
 log = logging.getLogger(__name__)
@@ -57,10 +58,27 @@ async def relay_outbox(ctx: dict[str, Any]) -> int:
         return 0
 
 
+async def nightly(ctx: dict[str, Any]) -> int:
+    """Fan the overnight check out into one job per therapist."""
+    return await asyncio.to_thread(job_handlers.enqueue_nightly)
+
+
+async def reminders(ctx: dict[str, Any]) -> None:
+    await asyncio.to_thread(job_handlers.enqueue_reminders)
+
+
+def _scheduled() -> list:
+    """Time-based jobs run only where SCHEDULER_ENABLED is not 0 (off in development, tests and e2e)."""
+    if os.getenv("SCHEDULER_ENABLED", "1") == "0":
+        return []
+    return [cron(nightly, hour={int(os.getenv("OVERNIGHT_HOUR_UTC", "21"))}, minute={0}, unique=True),
+            cron(reminders, hour={int(os.getenv("REMINDER_HOUR_UTC", "4"))}, minute={0}, unique=True)]
+
+
 class WorkerSettings:
     functions = [run_job]
     cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True),  # once a minute
-                 cron(relay_outbox, second=30, run_at_startup=True, unique=True)]
+                 cron(relay_outbox, second=30, run_at_startup=True, unique=True), *_scheduled()]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
     job_timeout = jobs.JOB_TIMEOUT_SECONDS + 30

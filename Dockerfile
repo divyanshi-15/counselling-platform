@@ -21,6 +21,5 @@ RUN pip install .[dev]
 
 EXPOSE 8000
 
-# --workers 1 is still required until M1-08: the in-process APScheduler nightly job must run exactly once.
-# Rate limits are shared through Redis and no longer depend on this.
+# Rate limits, budgets and scheduled work live in Redis and the worker service, so the API can run more workers.
 CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

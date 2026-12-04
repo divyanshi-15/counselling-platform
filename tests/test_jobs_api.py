@@ -15,6 +15,7 @@ client = TestClient(app)
 
 @pytest.fixture
 def people(monkeypatch):
+    monkeypatch.delenv("JOBS_INLINE", raising=False)
     monkeypatch.setenv("REDIS_URL", "")
     monkeypatch.setitem(jobs.HANDLERS, "test.api", lambda p: None)
     with SessionLocal() as db:

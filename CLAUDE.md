@@ -14,7 +14,7 @@ GIT
 - Never commit .env or secrets. If the push fails, report the error and stop; do not force-push.
 
 STACK (do not substitute)
-- Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, APScheduler (replaced by Arq in roadmap M1-08), Redis 7 (see docs/adr/0002)
+- Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Arq on Redis 7 for jobs and scheduled work (see docs/adr/0002)
 - PostgreSQL 16 + pgvector (pgvector/pgvector:pg16) in Docker Compose, no published DB port
 - Anthropic SDK; models from env: MODEL_FAST=claude-haiku-5-5 (dev default), MODEL_SMART=claude-sonnet-5-5 (final demo only)
 - fastembed multilingual-e5-small; scikit-learn logistic regression for risk triage
