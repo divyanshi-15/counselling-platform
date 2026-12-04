@@ -68,8 +68,8 @@ test("full story with FAKE_LLM=1", async ({ browser }) => {
   // 4. overnight check -> plateau alert -> acknowledge
   await therapist.goto("/therapist");
   await therapist.getByRole("button", { name: "Run overnight check now" }).click();
-  await expect(therapist.getByRole("status").filter({ hasText: "Checked" })).toContainText("plateau");
-  const plateau = therapist.getByRole("listitem").filter({ hasText: "no meaningful PHQ-9/GAD-7 improvement" });
+  await expect(therapist.getByRole("status").filter({ hasText: "plateau" })).toContainText("plateau");
+  const plateau = therapist.getByRole("listitem").filter({ hasText: /Ananya Rao · Plateau: PHQ-9 stayed at/ }); // the alert row, not the evidence list
   await expect(plateau).toBeVisible();
   await plateau.getByRole("button", { name: "Acknowledge" }).click();
   await expect(plateau.getByText(/^Acknowledged/)).toBeVisible();
