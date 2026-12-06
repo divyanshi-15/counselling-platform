@@ -9,6 +9,7 @@ Therapist-in-the-loop AI copilot and idea-to-launch flow for counselling practic
 ## Key engineering decisions
 
 - **AI only proposes.** Agent output is stored as a `pending_action` or draft. Publishing, releasing an exercise, applying a plan update and sending email each need an authenticated human action carrying an idempotency key, so retries cannot double-apply or double-send.
+- **Tenancy is explicit.** A practice is the tenant; clinical and therapist-owned rows carry the practice of the treating therapist, set on insert, with a test that fails for any table that is not classified ([ADR 0003](docs/adr/0003-tenancy-model.md)).
 - **Access control is server-side.** Roles are enforced in a FastAPI dependency layer, never in prompts. Every endpoint has tests for cross-client, cross-therapist, owner-to-clinical and cross-client retrieval denial.
 - **The crisis path uses no LLM.** Keyword and classifier layers run on all client free text and on PHQ-9 item 9 > 0, with no API key needed. A hit stops the flow, shows a fixed Tele-MANAS 14416 message and raises a high-priority therapist alert.
 - **Deterministic post-check** on all AI output rejects diagnoses, medication or supplement advice (English and Hindi patterns) and unsupported practice claims, before a human sees it.

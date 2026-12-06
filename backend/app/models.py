@@ -135,6 +135,7 @@ class TherapistEducation(Base):
     __tablename__ = "therapist_education"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_id: Mapped[int] = mapped_column(ForeignKey("therapist_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     degree: Mapped[str] = mapped_column(String(150), nullable=False)
     institution: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -145,6 +146,7 @@ class TherapistLicense(Base):
     __tablename__ = "therapist_licenses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_id: Mapped[int] = mapped_column(ForeignKey("therapist_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     license_type: Mapped[str] = mapped_column(String(100), nullable=False)
     registration_body: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -161,6 +163,7 @@ class VerificationDocument(Base):
     __table_args__ = (Index("ix_verification_documents_owner", "owner_type", "owner_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     owner_type: Mapped[str] = mapped_column(String(32), nullable=False)
     owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
     doc_type: Mapped[str] = mapped_column(String(40), nullable=False)
@@ -176,6 +179,7 @@ class AvailabilitySlot(Base):
     __table_args__ = (UniqueConstraint("therapist_id", "starts_at", "ends_at", name="uq_availability_therapist_time"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_id: Mapped[int] = mapped_column(ForeignKey("therapist_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -185,6 +189,7 @@ class Booking(Base):
     __tablename__ = "bookings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     availability_slot_id: Mapped[int] = mapped_column(
         ForeignKey("availability_slots.id", ondelete="CASCADE"), unique=True, nullable=False
@@ -198,6 +203,7 @@ class IntakeForm(Base):
     __tablename__ = "intake_forms"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_id: Mapped[int] = mapped_column(
         ForeignKey("therapist_profiles.id", ondelete="CASCADE"), unique=True, nullable=False
     )
@@ -209,6 +215,7 @@ class IntakeResponse(Base):
     __tablename__ = "intake_responses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     answers_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
@@ -318,6 +325,7 @@ class CaseMemoryChunk(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     source_type: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -332,6 +340,7 @@ class TherapySession(Base):
     __tablename__ = "sessions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -348,6 +357,7 @@ class CasePlan(Base):
     __table_args__ = (UniqueConstraint("client_id", "therapist_user_id", "version", name="uq_case_plan_version"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -366,6 +376,7 @@ class Assessment(Base):
     __tablename__ = "assessments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     recorded_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     type: Mapped[str] = mapped_column(String(8), nullable=False)
@@ -378,6 +389,7 @@ class Alert(Base):
     __tablename__ = "alerts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     type: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -394,6 +406,7 @@ class CopilotBriefing(Base):
     __tablename__ = "copilot_briefings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     run_id: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -420,6 +433,7 @@ class Assignment(Base):
     __tablename__ = "assignments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id", ondelete="RESTRICT"), nullable=False)
@@ -433,6 +447,7 @@ class Checkin(Base):
     __tablename__ = "checkins"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     assignment_id: Mapped[int] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False, index=True)
     responses_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -445,6 +460,7 @@ class MoodCheckin(Base):
     __table_args__ = (UniqueConstraint("client_id", "entry_date", name="uq_mood_client_day"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     entry_date: Mapped[date] = mapped_column(Date, nullable=False)
     mood: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -460,6 +476,7 @@ class JournalEntry(Base):
     __table_args__ = (UniqueConstraint("client_id", "idempotency_key", name="uq_journal_client_key"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     text: Mapped[str] = mapped_column(String(2000), nullable=False)
     shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
@@ -472,6 +489,7 @@ class Journey(Base):
     __tablename__ = "journeys"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     slug: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     title_en: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -483,6 +501,7 @@ class JourneyStep(Base):
     __tablename__ = "journey_steps"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     journey_id: Mapped[int] = mapped_column(ForeignKey("journeys.id", ondelete="CASCADE"), nullable=False, index=True)
     week: Mapped[int] = mapped_column(Integer, nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -496,6 +515,7 @@ class JourneyAssignment(Base):
     __table_args__ = (UniqueConstraint("client_id", "idempotency_key", name="uq_journey_assignment_key"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     journey_id: Mapped[int] = mapped_column(ForeignKey("journeys.id", ondelete="CASCADE"), nullable=False, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -509,6 +529,7 @@ class JourneyStepProgress(Base):
     __table_args__ = (UniqueConstraint("assignment_id", "step_id", name="uq_journey_progress"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     assignment_id: Mapped[int] = mapped_column(ForeignKey("journey_assignments.id", ondelete="CASCADE"), nullable=False, index=True)
     step_id: Mapped[int] = mapped_column(ForeignKey("journey_steps.id", ondelete="CASCADE"), nullable=False)
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
@@ -596,3 +617,8 @@ class OutboxEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+from backend.app import tenancy  # noqa: E402  (registers the practice_id default on tenant tables)
+
+tenancy.install(Base)
