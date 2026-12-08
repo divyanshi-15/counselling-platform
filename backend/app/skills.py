@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, require_therapist_of_client
 from backend.app.braindump import client_therapist
-from backend.app.clinical import mood_trend, raise_risk_alert, scan_client_text
+from backend.app.clinical import mood_trend, raise_risk_alert, risk_alert_exists, scan_client_text
 from backend.app.db import get_db
 from backend.app.exercises import with_notice
 from backend.app.models import Alert, Assignment, Checkin, JournalEntry, MoodCheckin, ReminderPreference, User, UserRole
@@ -167,10 +167,9 @@ def stop_for_crisis(db: Session, user: User, hit: dict, *, source: str, dedupe: 
     The dedupe key makes a repeated identical submission raise one alert, not several."""
     owner = client_therapist(db, user.id)
     key = f"risk:{source}:{user.id}:{dedupe}"
-    if owner is not None and db.scalar(select(Alert.id).where(Alert.dedupe_key == key)) is None:
-        alert = raise_risk_alert(db, therapist_user_id=owner[0], client_id=user.id, source=source, source_id=None,
-                                 match=hit["match"], text=hit["text"])
-        alert.dedupe_key = key
+    if owner is not None and not risk_alert_exists(db, key):
+        raise_risk_alert(db, therapist_user_id=owner[0], client_id=user.id, source=source, source_id=None,
+                         match=hit["match"], text=hit["text"], dedupe_key=key)
         try:
             db.commit()
         except IntegrityError:

@@ -4,9 +4,10 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import delete, inspect, select, text
+from sqlalchemy import create_engine, delete, inspect, select, text
 
 from backend.app import models  # noqa: F401
+from backend.app.config import settings
 from backend.app.db import Base, SessionLocal, engine
 from backend.app.models import (
     Alert,
@@ -23,6 +24,9 @@ from backend.app.models import (
 )
 from backend.app.tenancy import ALREADY_SCOPED, EXEMPT_TABLES, TENANT_TABLES
 from backend.scripts import seed as seed_mod
+
+# DDL and raw fixture rows need the table owner; the app role cannot (and must not) do either.
+owner_engine = create_engine(settings.owner_database_url)
 
 
 def test_every_table_is_classified() -> None:
@@ -140,7 +144,7 @@ def test_migration_backfills_existing_rows_from_the_treating_therapist() -> None
     tag = uuid4().hex[:8]
     command.downgrade(cfg, "20261203_023")
     try:
-        with engine.begin() as conn:
+        with owner_engine.begin() as conn:
             def one(sql, **p):
                 return conn.execute(text(sql + " RETURNING id"), p).scalar()
             now = datetime.now(timezone.utc)
@@ -156,7 +160,7 @@ def test_migration_backfills_existing_rows_from_the_treating_therapist() -> None
             journal = one("INSERT INTO journal_entries (client_id,text,created_at) VALUES (:c,'hello',:n)", c=cl, n=now)
             assessment = one("INSERT INTO assessments (client_id,recorded_by,type,item_scores,total,taken_at) VALUES (:c,:t,'PHQ9','[0,0,0,0,0,0,0,0,0]',0,:n)", c=cl, t=th, n=now)
         command.upgrade(cfg, "head")
-        with engine.connect() as conn:
+        with owner_engine.connect() as conn:
             def practice_of(table, row_id):
                 return conn.execute(text(f"SELECT practice_id FROM {table} WHERE id = :i"), {"i": row_id}).scalar()
             for table, row_id in (("availability_slots", slot), ("bookings", booking), ("case_plans", plan), ("mood_checkins", mood),
@@ -164,6 +168,6 @@ def test_migration_backfills_existing_rows_from_the_treating_therapist() -> None
                 assert practice_of(table, row_id) == practice, table
     finally:
         command.upgrade(cfg, "head")
-        with engine.begin() as conn:
+        with owner_engine.begin() as conn:
             conn.execute(text("DELETE FROM users WHERE email LIKE :p"), {"p": f"%-{tag}@example.com"})
             conn.execute(text("DELETE FROM practices WHERE slug = :s"), {"s": f"p-{tag}"})

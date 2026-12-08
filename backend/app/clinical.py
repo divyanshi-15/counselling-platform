@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.db import system_privileges
 from backend.app.models import Alert, MoodCheckin
 from backend.app.safety import free_text_values, risk_scan
 
@@ -22,15 +23,23 @@ def scan_client_text(value: object) -> dict | None:
 
 
 def raise_risk_alert(db: Session, *, therapist_user_id: int, client_id: int, source: str,
-                     source_id: int | None, match: str | None, text: str | None = None) -> Alert:
+                     source_id: int | None, match: str | None, text: str | None = None, dedupe_key: str | None = None) -> Alert:
     # payload["text"] (the triggering words) is shown only to the assigned therapist via /therapists/me/alerts;
     # it must never be logged or put into emails/notifications.
     payload = {"source": source, "source_id": source_id, "match": match}
     if text:
         payload["text"] = text
-    alert = Alert(therapist_user_id=therapist_user_id, client_id=client_id, type="risk", priority="high", payload=payload)
-    db.add(alert)
+    alert = Alert(therapist_user_id=therapist_user_id, client_id=client_id, type="risk", priority="high", payload=payload,
+                  dedupe_key=dedupe_key)
+    with system_privileges(db):  # a client's words raise a record only their therapist may read
+        db.add(alert)
+        db.flush()
     return alert
+
+
+def risk_alert_exists(db: Session, dedupe_key: str) -> bool:
+    with system_privileges(db):
+        return db.scalar(select(Alert.id).where(Alert.dedupe_key == dedupe_key)) is not None
 
 
 def assessment_total(kind: str, item_scores: list[int]) -> int:

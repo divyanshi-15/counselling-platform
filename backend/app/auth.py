@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.config import settings
-from backend.app.db import get_db
-from backend.app.models import AvailabilitySlot, Booking, CasePlan, TherapistProfile, User, UserRole
+from backend.app.db import get_db, set_rls_context
+from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, TherapistProfile, User, UserRole
 
 pwd_context = PasswordHasher()
 security = HTTPBearer(auto_error=False)
@@ -47,6 +47,18 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication") from exc
 
 
+def rls_context_for(db: Session, user: User) -> dict[str, Any]:
+    """Who the database should treat this request as: the role, the user, and the practices they belong to."""
+    role = str(getattr(user.role, "value", user.role))
+    practice_ids: list[int] = []
+    if role == "therapist":
+        practice_ids = [p for (p,) in db.execute(select(TherapistProfile.practice_id).where(
+            TherapistProfile.user_id == user.id, TherapistProfile.practice_id.is_not(None)))]
+    elif role == "practice_owner":
+        practice_ids = [p for (p,) in db.execute(select(Practice.id).where(Practice.owner_id == user.id))]
+    return {"role": role, "user_id": user.id, "practice_ids": practice_ids}
+
+
 def get_current_user(
     request: Request,
     db: Annotated[Session, Depends(get_db)],
@@ -64,6 +76,7 @@ def get_current_user(
     user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    set_rls_context(db, rls_context_for(db, user))
     return user
 
 
@@ -84,6 +97,7 @@ def get_optional_current_user(
     user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    set_rls_context(db, rls_context_for(db, user))
     return user
 
 

@@ -23,6 +23,7 @@ STACK (do not substitute)
 
 CONVENTIONS
 - Every table gets an Alembic migration; tests run `alembic upgrade head` against Postgres (no SQLite).
+- Row-level security: the app runs as `app_user`; `make test-rls` must pass too. A new tenant table needs a policy in a migration and an entry in `backend/app/tenancy.py`.
 - Every endpoint gets access-control tests (cross-client, cross-therapist, owner→clinical, cross-client retrieval must all fail).
 - Mock the LLM in tests. One command: `make test`.
 

@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.agents import copilot
 from backend.app.auth import require_roles
-from backend.app.clinical import raise_risk_alert, scan_client_text
-from backend.app.db import get_db
+from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text
+from backend.app.db import get_db, system_privileges
 from backend.app.exercises import CRISIS_LINE, NOTICE, with_notice
 from backend.app.llm_budget import llm_scope
 from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, Exercise, PendingAction, TherapistProfile, User, UserRole
@@ -97,17 +97,19 @@ def allowed_exercises(db: Session) -> dict[str, str]:
 
 
 def client_therapist(db: Session, client_id: int) -> tuple[int, int] | None:
-    """(therapist user id, practice id) for the client's latest case plan or booking."""
-    plan = db.scalars(select(CasePlan).where(CasePlan.client_id == client_id).order_by(CasePlan.id.desc())).first()
-    if plan is not None:
-        profile = db.scalar(select(TherapistProfile).where(TherapistProfile.user_id == plan.therapist_user_id))
-        if profile is not None:
-            return profile.user_id, profile.practice_id
-    profile = db.scalars(
-        select(TherapistProfile).join(AvailabilitySlot, AvailabilitySlot.therapist_id == TherapistProfile.id)
-        .join(Booking, Booking.availability_slot_id == AvailabilitySlot.id)
-        .where(Booking.client_id == client_id).order_by(Booking.id.desc())).first()
-    return (profile.user_id, profile.practice_id) if profile else None
+    """(therapist user id, practice id) for the client's latest case plan or booking. Ids only, so it reads past the
+    client's own row-level view (a client cannot see their case plan)."""
+    with system_privileges(db):
+        plan = db.scalars(select(CasePlan).where(CasePlan.client_id == client_id).order_by(CasePlan.id.desc())).first()
+        if plan is not None:
+            profile = db.scalar(select(TherapistProfile).where(TherapistProfile.user_id == plan.therapist_user_id))
+            if profile is not None:
+                return profile.user_id, profile.practice_id
+        profile = db.scalars(
+            select(TherapistProfile).join(AvailabilitySlot, AvailabilitySlot.therapist_id == TherapistProfile.id)
+            .join(Booking, Booking.availability_slot_id == AvailabilitySlot.id)
+            .where(Booking.client_id == client_id).order_by(Booking.id.desc())).first()
+        return (profile.user_id, profile.practice_id) if profile else None
 
 
 def _prompt(text: str, allowed: list[str]) -> list[tuple[str, bool]]:
@@ -152,16 +154,15 @@ def submit_brain_dump(payload: BrainDumpIn, idempotency_key: str | None = Header
     prior = db.scalar(select(PendingAction).where(PendingAction.idempotency_key == key))
     if prior is not None:
         return _out(prior.payload.get("outcome", "ok"))
-    if db.scalar(select(Alert.id).where(Alert.dedupe_key == key)) is not None:
+    if risk_alert_exists(db, key):
         return _out("crisis")
 
     owner = client_therapist(db, user.id)
     hit = scan_client_text(payload.text)  # layers 1 and 2, before anything else; no model, no model text stored
     if hit:
         if owner is not None:
-            alert = raise_risk_alert(db, therapist_user_id=owner[0], client_id=user.id, source="brain_dump",
-                                     source_id=None, match=hit["match"], text=hit["text"])
-            alert.dedupe_key = key
+            raise_risk_alert(db, therapist_user_id=owner[0], client_id=user.id, source="brain_dump",
+                             source_id=None, match=hit["match"], text=hit["text"], dedupe_key=key)
         try:
             db.commit()
         except IntegrityError:

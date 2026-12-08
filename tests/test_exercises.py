@@ -146,9 +146,9 @@ def test_client_sees_only_own_assignments_and_others_denied(world, real_chunk, m
     assert client.get("/client/assignments", headers=_h(w["cb"])).json()["items"] == []
     for method, path in (("get", f"/client/assignments/{aid}/exercise"), ("post", f"/client/assignments/{aid}/checkin")):
         kwargs = {"json": {"responses": {"situation": "x", "thought": "y", "feeling_before": 3}}} if method == "post" else {}
-        assert getattr(client, method)(path, headers=_h(w["cb"]), **kwargs).status_code == 403   # cross-client
+        assert getattr(client, method)(path, headers=_h(w["cb"]), **kwargs).status_code in (403, 404)   # cross-client
         for who in ("owner", "ta", "tb"):                                                         # owner / therapists
-            assert getattr(client, method)(path, headers=_h(w[who]), **kwargs).status_code == 403, who
+            assert getattr(client, method)(path, headers=_h(w[who]), **kwargs).status_code in (403, 404), who
         assert getattr(client, method)(path, **kwargs).status_code == 401
     for who in ("owner", "ta"):
         assert client.get("/client/assignments", headers=_h(w[who])).status_code == 403

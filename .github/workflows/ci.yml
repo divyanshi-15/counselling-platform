@@ -47,11 +47,17 @@ jobs:
       - run: mypy backend
       - run: pytest -q -ra --tb=short 2>&1 | tee pytest.log; exit ${PIPESTATUS[0]}
         shell: bash
+      - name: pytest as the restricted app_user (row-level security enforced)
+        run: pytest -q -ra --tb=short 2>&1 | tee pytest-rls.log; exit ${PIPESTATUS[0]}
+        shell: bash
+        env:
+          DATABASE_URL: postgresql+psycopg://app_user:app_user@localhost:5432/counselling_test
+          OWNER_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/counselling_test
       - name: Surface failures as annotations
         if: failure()
         shell: bash
         run: |
-          grep -E '^(FAILED|ERROR)|^E ' pytest.log | head -15 | while read -r line; do echo "::error::${line:0:500}"; done
+          grep -E '^(FAILED|ERROR)|^E ' pytest.log pytest-rls.log 2>/dev/null | head -15 | while read -r line; do echo "::error::${line:0:500}"; done
 
   frontend:
     runs-on: ubuntu-latest

@@ -207,7 +207,7 @@ def test_practice_document_access(world) -> None:
     assert client.get(url, headers=world["h"]["admin"]).status_code == 200
     assert client.get(url, headers=world["h"]["owner_b"]).status_code == 404
     for who in ("ther", "other_ther", "invitee", "client"):
-        assert client.get(url, headers=world["h"][who]).status_code == 403, who
+        assert client.get(url, headers=world["h"][who]).status_code in (403, 404), who
     assert client.get(url).status_code == 401
     assert client.delete(f"/owner/practices/{world['other_practice']}/documents/{doc_id}", headers=world["h"]["owner"]).status_code == 404
 
@@ -218,7 +218,7 @@ def test_owner_cannot_download_therapist_documents(world) -> None:
         db.commit()
         doc_id = doc.id
     for who in ("owner", "owner_b"):
-        assert client.get(f"/verification-documents/{doc_id}/download", headers=world["h"][who]).status_code == 403
+        assert client.get(f"/verification-documents/{doc_id}/download", headers=world["h"][who]).status_code in (403, 404)
     assert client.get(f"/verification-documents/{doc_id}/download", headers=world["h"]["other_ther"]).status_code == 200
     with SessionLocal() as db:
         db.execute(delete(VerificationDocument).where(VerificationDocument.id == doc_id))

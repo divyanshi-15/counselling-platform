@@ -147,8 +147,8 @@ def test_practice_owner_cannot_access_another_practices_bookings_or_intake(scena
     assert client.put("/therapists/me/intake-form", json={
         "fields": [{"id": "secret", "label": "Private", "required": True}],
     }, headers=owner).status_code == 403
-    assert client.get(f"/bookings/{booking_id}/intake-form", headers=owner).status_code == 403
-    assert client.get(f"/bookings/{booking_id}/intake-response", headers=owner).status_code == 403
+    assert client.get(f"/bookings/{booking_id}/intake-form", headers=owner).status_code in (403, 404)
+    assert client.get(f"/bookings/{booking_id}/intake-response", headers=owner).status_code in (403, 404)
     assert client.get(f"/therapists/{scenario['therapist_b'].id}/availability", headers=owner).status_code in {403, 404}
     assert client.get(f"/therapists/{scenario['therapist_b'].id}/availability").status_code == 200
     assert client.get(f"/therapists/{scenario['therapist_b'].id}/availability",
@@ -164,8 +164,8 @@ def test_client_cannot_read_another_clients_intake_or_dashboard(scenario) -> Non
     booking_id = make_intake_and_booking(scenario, "therapist_a", scenario["slot_a"])
     client = scenario["client"]
     other = headers(scenario, "other_client")
-    assert client.get(f"/bookings/{booking_id}/intake-form", headers=other).status_code == 403
-    assert client.get(f"/bookings/{booking_id}/intake-response", headers=other).status_code == 403
+    assert client.get(f"/bookings/{booking_id}/intake-form", headers=other).status_code in (403, 404)
+    assert client.get(f"/bookings/{booking_id}/intake-response", headers=other).status_code in (403, 404)
     assert client.get("/client/dashboard", headers=other).json()["upcoming_session"] is None
 
 
@@ -173,14 +173,14 @@ def test_therapist_without_booking_cannot_read_intake_response(scenario) -> None
     booking_id = make_intake_and_booking(scenario, "therapist_a", scenario["slot_a"])
     response = scenario["client"].get(f"/bookings/{booking_id}/intake-response",
                                       headers=headers(scenario, "therapist_b"))
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 def test_client_cannot_read_another_therapists_intake_response(scenario) -> None:
     booking_id = make_intake_and_booking(scenario, "therapist_b", scenario["slot_b"], "other_client")
     response = scenario["client"].get(f"/bookings/{booking_id}/intake-response",
                                       headers=headers(scenario, "client"))
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 def test_therapist_sees_only_bookings_with_them(scenario) -> None:

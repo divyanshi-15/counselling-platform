@@ -158,7 +158,7 @@ def test_journal_access_control(world) -> None:
         assert client.post("/client/journal", headers=_h(user) | _key(), json={"text": "x"}).status_code == 403
         assert client.get("/client/journal", headers=_h(user)).status_code == 403
         assert client.patch(f"/client/journal/{entry['id']}", headers=_h(user), json={"shared": False}).status_code == 403
-    assert client.patch(f"/client/journal/{entry['id']}", headers=_h(w["cb"]), json={"shared": False}).status_code == 403
+    assert client.patch(f"/client/journal/{entry['id']}", headers=_h(w["cb"]), json={"shared": False}).status_code in (403, 404)
     assert client.get("/client/journal", headers=_h(w["cb"])).json()["items"] == []
     assert client.post("/client/journal", headers=_key(), json={"text": "x"}).status_code == 401
     url = f"/clients/{w['ca'].id}/journal"
@@ -255,7 +255,7 @@ def test_journey_access_control(world) -> None:
     assert client.post(f"/clients/{w['ca'].id}/journeys/draft", headers=_h(w["owner"]) | _key(), json={"focus": "worry"}).status_code == 403
     for user in (w["tb"], w["owner"], w["ca"], w["cb"]):
         assert client.get(f"/clients/{w['ca'].id}/journeys", headers=_h(user)).status_code == 403
-    assert client.post(f"/client/journeys/{aid}/steps/{step}/complete", headers=_h(w["cb"])).status_code == 403  # cross-client
+    assert client.post(f"/client/journeys/{aid}/steps/{step}/complete", headers=_h(w["cb"])).status_code in (403, 404)  # cross-client
     for user in (w["ta"], w["owner"]):
         assert client.post(f"/client/journeys/{aid}/steps/{step}/complete", headers=_h(user)).status_code == 403
         assert client.get("/client/journeys", headers=_h(user)).status_code == 403

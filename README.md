@@ -10,6 +10,7 @@ Therapist-in-the-loop AI copilot and idea-to-launch flow for counselling practic
 
 - **AI only proposes.** Agent output is stored as a `pending_action` or draft. Publishing, releasing an exercise, applying a plan update and sending email each need an authenticated human action carrying an idempotency key, so retries cannot double-apply or double-send.
 - **Tenancy is explicit.** A practice is the tenant; clinical and therapist-owned rows carry the practice of the treating therapist, set on insert, with a test that fails for any table that is not classified ([ADR 0003](docs/adr/0003-tenancy-model.md)).
+- **The database is the second lock.** The app connects as a restricted role and Postgres row-level security enforces the practice boundary, so a forgotten filter cannot leak another practice's rows; the whole test suite also runs under those policies ([ADR 0004](docs/adr/0004-row-level-security.md)).
 - **Access control is server-side.** Roles are enforced in a FastAPI dependency layer, never in prompts. Every endpoint has tests for cross-client, cross-therapist, owner-to-clinical and cross-client retrieval denial.
 - **The crisis path uses no LLM.** Keyword and classifier layers run on all client free text and on PHQ-9 item 9 > 0, with no API key needed. A hit stops the flow, shows a fixed Tele-MANAS 14416 message and raises a high-priority therapist alert.
 - **Deterministic post-check** on all AI output rejects diagnoses, medication or supplement advice (English and Hindi patterns) and unsupported practice claims, before a human sees it.
@@ -108,10 +109,11 @@ Prerequisites: Docker with Compose, GNU make. Node is needed only for `make e2e`
 1. `cp .env.example .env`, then set `JWT_SECRET`. Set `ANTHROPIC_API_KEY` for live AI; leave it empty and the safety path and manual workflows still work.
 2. `make up`, then `make seed` (idempotent; loads the knowledge base and 14 days of slots).
 3. Open http://localhost (health: http://localhost/health). Seeded logins are in [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) and are for local use only.
-4. `make test` runs pytest against Postgres after `alembic upgrade head`, with the LLM mocked. `make e2e` runs the Playwright story on http://localhost:8081. `make api-types` regenerates frontend types.
+4. `make test` runs pytest against Postgres after `alembic upgrade head`, with the LLM mocked; `make test-rls` runs it again connected as the restricted `app_user` role so row-level security applies to every query. `make e2e` runs the Playwright story on http://localhost:8081. `make api-types` regenerates frontend types.
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `APP_DB_PASSWORD` | Password of the restricted `app_user` database role (created by the migrations); required in production | `app_user` |
 | `JWT_SECRET` | Signs session tokens; must be changed outside local use | `change-me-in-production` |
 | `ANTHROPIC_API_KEY` | Live model calls | empty |
 | `MODEL_FAST` / `MODEL_SMART` | Model IDs for dev and final runs | `claude-haiku-5-5` / `claude-sonnet-5-5` |

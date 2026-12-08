@@ -39,7 +39,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@postgres:5432/counselling}
+      DATABASE_URL: ${APP_DATABASE_URL:-postgresql+psycopg://app_user:${APP_DB_PASSWORD:-app_user}@postgres:5432/${POSTGRES_DB:-counselling}}  # restricted role: row-level security applies
       TRUST_PROXY: "1"  # only Caddy can reach the api; honour its X-Forwarded-For
       UPLOAD_DIR: /data/uploads
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
@@ -64,7 +64,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@postgres:5432/counselling}
+      DATABASE_URL: ${APP_DATABASE_URL:-postgresql+psycopg://app_user:${APP_DB_PASSWORD:-app_user}@postgres:5432/${POSTGRES_DB:-counselling}}
       UPLOAD_DIR: /data/uploads
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     volumes:
