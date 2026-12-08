@@ -53,7 +53,7 @@ def rls_context_for(db: Session, user: User) -> dict[str, Any]:
     practice_ids: list[int] = []
     if role == "therapist":
         practice_ids = [p for (p,) in db.execute(select(TherapistProfile.practice_id).where(
-            TherapistProfile.user_id == user.id, TherapistProfile.practice_id.is_not(None)))]
+            TherapistProfile.user_id == user.id, TherapistProfile.practice_id.is_not(None))) if p is not None]
     elif role == "practice_owner":
         practice_ids = [p for (p,) in db.execute(select(Practice.id).where(Practice.owner_id == user.id))]
     return {"role": role, "user_id": user.id, "practice_ids": practice_ids}

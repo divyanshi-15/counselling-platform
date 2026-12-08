@@ -11,8 +11,8 @@ class Settings:
     )
     # Migrations run as the table owner. The app connects as the restricted `app_user` role, which cannot bypass
     # row-level security. Unset means "same as DATABASE_URL" (development and tests, where one superuser does both).
-    owner_database_url: str = os.getenv("OWNER_DATABASE_URL") or os.getenv(
-        "DATABASE_URL", "postgresql+psycopg://postgres:postgres@postgres:5432/counselling")
+    owner_database_url: str = (os.getenv("OWNER_DATABASE_URL") or os.getenv("DATABASE_URL")
+                               or "postgresql+psycopg://postgres:postgres@postgres:5432/counselling")
     # Empty disables Redis; callers must degrade (rate limits per process, budgets fail closed for AI only).
     redis_url: str = os.getenv("REDIS_URL", "")
     jwt_secret: str = os.getenv("JWT_SECRET", "dev-secret")

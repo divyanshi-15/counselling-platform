@@ -10,6 +10,7 @@ Migrations, and anything run as the owner, bypass them. Each transaction sets ap
 """
 
 import os
+from typing import Any
 
 from alembic import op
 
@@ -31,7 +32,7 @@ MY_PROFILE = "{col} IN (SELECT id FROM therapist_profiles WHERE user_id = app_us
 #   client_read / client_write   SQL predicate for the signed-in client's own rows
 #   parent       "a visible parent row exists": therapists and clients reach child rows through their parent
 #   library      shared rows (no author, no practice) any therapist may read, such as library journey templates
-SPEC = {
+SPEC: dict[str, dict[str, Any]] = {
     "therapist_education": dict(mine=MY_PROFILE.format(col="therapist_id"), owner=True, admin=True, public=True),
     "therapist_licenses": dict(mine=MY_PROFILE.format(col="therapist_id"), owner=True, admin=True, public=True),
     "verification_documents": dict(mine="owner_type = 'therapist' AND owner_id IN (SELECT id FROM therapist_profiles WHERE user_id = app_user_id())",
