@@ -12,7 +12,7 @@ from backend.app.db import Base
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.owner_database_url.replace("%", "%%"))  # migrations run as the table owner
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)  # keep the app's loggers alive when migrations run in-process
 
 target_metadata = Base.metadata
 

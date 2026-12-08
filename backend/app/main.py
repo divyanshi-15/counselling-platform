@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import smtplib
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -45,6 +47,7 @@ from backend.app.journeys import router as journeys_router
 from backend.app.launch_flow import apply_launch_plan
 from backend.app.launch_flow import router as launch_router
 from backend.app.llm_budget import llm_scope
+from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.models import (
     AgentRun,
     Alert,
@@ -131,7 +134,34 @@ async def lifespan(_: FastAPI):
     yield
 
 
+configure_logging()
 app = FastAPI(title="Counselling Practice Platform", lifespan=lifespan, root_path="/api")
+request_log = logging.getLogger("saarthi.request")
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    """One log line per request: a request id, the route template (never the raw path or query), status and timing.
+    The signed-in user and practice are added to the same line by the auth step. Bodies are never logged."""
+    request_id = request.headers.get("x-request-id", "")[:64]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{8,64}", request_id):
+        request_id = uuid4().hex
+    token = start_context(request_id=request_id)
+    started = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    except Exception:
+        request_log.exception("unhandled error")
+        raise
+    finally:
+        route = getattr(request.scope.get("route"), "path", None) or "unmatched"
+        request_log.info("request", extra={"method": request.method, "route": route, "status": status,
+                                           "duration_ms": round((time.perf_counter() - started) * 1000, 1)})
+        end_context(token)
 app.include_router(exercises_router)
 app.include_router(braindump_router)
 app.include_router(skills_router)

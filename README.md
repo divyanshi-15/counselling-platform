@@ -9,6 +9,7 @@ Therapist-in-the-loop AI copilot and idea-to-launch flow for counselling practic
 ## Key engineering decisions
 
 - **AI only proposes.** Agent output is stored as a `pending_action` or draft. Publishing, releasing an exercise, applying a plan update and sending email each need an authenticated human action carrying an idempotency key, so retries cannot double-apply or double-send.
+- **Logs carry identifiers, never content.** One JSON line per request (request id, route template, status, user, role, practice), a redaction layer behind it, no bodies, and exceptions reduced to type, SQLSTATE and call frames; a test sends synthetic personal and clinical text through every client-text endpoint and fails if any of it reaches a log ([ADR 0005](docs/adr/0005-logging-without-phi.md)).
 - **Tenancy is explicit.** A practice is the tenant; clinical and therapist-owned rows carry the practice of the treating therapist, set on insert, with a test that fails for any table that is not classified ([ADR 0003](docs/adr/0003-tenancy-model.md)).
 - **The database is the second lock.** The app connects as a restricted role and Postgres row-level security enforces the practice boundary, so a forgotten filter cannot leak another practice's rows; the whole test suite also runs under those policies ([ADR 0004](docs/adr/0004-row-level-security.md)).
 - **Access control is server-side.** Roles are enforced in a FastAPI dependency layer, never in prompts. Every endpoint has tests for cross-client, cross-therapist, owner-to-clinical and cross-client retrieval denial.

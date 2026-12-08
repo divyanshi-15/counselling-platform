@@ -13,8 +13,10 @@ from typing import Any
 from arq import Retry, cron
 
 from backend.app import job_handlers, jobs, outbox
+from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.redis_client import redis_url
 
+configure_logging()
 log = logging.getLogger(__name__)
 
 
@@ -22,6 +24,14 @@ async def run_job(ctx: dict[str, Any], job_id: int) -> None:
     job = await asyncio.to_thread(jobs.claim, job_id)
     if job is None:  # finished, dead, unknown or already running: delivering twice is harmless
         return
+    token = start_context(job_id=job.id, job_kind=job.kind, practice_id=job.practice_id)
+    try:
+        await _run_claimed(job_id, job)
+    finally:
+        end_context(token)
+
+
+async def _run_claimed(job_id: int, job: Any) -> None:
     handler = jobs.HANDLERS.get(job.kind)
     try:
         if handler is None:

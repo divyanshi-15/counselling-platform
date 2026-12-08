@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from backend.app.config import settings
+from backend.app.logging_config import bind
 
 
 class Base(DeclarativeBase):
@@ -43,6 +44,8 @@ def set_rls_context(db: Session, ctx: dict[str, Any]) -> None:
     """Switch this session (and its open transaction) to a user's identity."""
     db.info["rls"] = ctx
     db.execute(_SET_CONTEXT, _context_params(ctx))
+    if ctx["role"] not in ("system", "anon"):  # who this request is, for the log line (ids only)
+        bind(user_id=ctx["user_id"], role=ctx["role"], practice_id=(ctx["practice_ids"] or [None])[0])
 
 
 @contextmanager

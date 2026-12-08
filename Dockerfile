@@ -22,4 +22,4 @@ RUN pip install .[dev]
 EXPOSE 8000
 
 # Rate limits, budgets and scheduled work live in Redis and the worker service, so the API can run more workers.
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
