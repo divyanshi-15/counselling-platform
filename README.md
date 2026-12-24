@@ -166,7 +166,8 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - Token budgets cover tokens, not currency; cost per practice is recorded only when `LLM_PRICE_IN_PER_MTOK` and `LLM_PRICE_OUT_PER_MTOK` are set.
 - The Hindi post-check is a word list, not a classifier, and will miss paraphrases.
 - Email addresses are not verified at sign-up, and there is no multi-factor sign-in yet.
-- Clients can download their data, but deleting an account is still a manual request to the practice.
+- Encryption covers clinical text. Names, emails, booking times and scores totals stay readable to the database, and note embeddings can hint at a note's topic.
+- A deleted account stays in database backups until those expire (7 days). The three-year record retention default needs legal confirmation.
 - Session rooms open on the public Jitsi service (meet.jit.si) under an unguessable room name.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.

@@ -9,6 +9,8 @@ import { ErrorMsg, Loading } from "@/components/states";
 import { api, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
+import { useFetch } from "@/lib/useFetch";
+import type { Schemas } from "./client/common";
 
 /** Shared busy, error and success state for the small forms below. */
 function useAction() {
@@ -88,6 +90,45 @@ function MyData() {
   );
 }
 
+type Deletion = Schemas["DeletionOut"];
+
+function DeleteAccount({ role }: { role: string }) {
+  const t = useT();
+  const { data, reload } = useFetch<Deletion>("/account/deletion");
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const a = useAction();
+  if (!data) return null;
+  const years = Math.round((data.retention_days / 365) * 10) / 10;
+  async function send(method: "POST" | "DELETE") {
+    if (await a.run(() => api("/account/deletion", { method, ...(method === "POST" ? { json: { password } } : {}) }))) { setPassword(""); setOpen(false); reload(); }
+  }
+  return (
+    <Card className={data.requested ? "border-destructive/50" : ""}><CardHeader><CardTitle>{t("delTitle")}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+      {data.requested ? <>
+        <p role="status">{t("delPending")} <strong>{data.erase_after && new Date(data.erase_after).toLocaleDateString([], { dateStyle: "long" })}</strong>.</p>
+        {a.error != null && <ErrorMsg error={a.error} />}
+        <Button disabled={a.busy} onClick={() => void send("DELETE")}>{t("delKeep")}</Button>
+      </> : !open ? <>
+        <p className="text-muted-foreground">{t("delHint")}</p>
+        <Button variant="outline" onClick={() => setOpen(true)}>{t("delStart")}</Button>
+      </> : (
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void send("POST"); }}>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+            <li>{t("delGrace").replace("{n}", String(data.grace_days))}</li>
+            {role === "client" && <li>{t("delSessions")}</li>}
+            {role !== "practice_owner" && data.retention_days > 0 && <li>{t(role === "client" ? "delRecords" : "delRecordsTherapist").replace("{n}", String(years))}</li>}
+          </ul>
+          <div className="space-y-1"><Label htmlFor="delete-password">{t("accCurrent")}</Label>
+            <Input id="delete-password" type="password" autoComplete="current-password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+          {a.error != null && <ErrorMsg error={a.error} />}
+          <div className="flex flex-wrap gap-2"><Button disabled={a.busy}>{t("delConfirm")}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("cancelNo")}</Button></div>
+        </form>
+      )}
+    </CardContent></Card>
+  );
+}
+
 export default function Account() {
   const t = useT();
   const { user, loading } = useAuth();
@@ -99,6 +140,7 @@ export default function Account() {
       <div className="grid items-start gap-4 md:grid-cols-2">
         <Details user={user} /><Password /><Devices />
         {user.role === "client" && <MyData />}
+        {user.role !== "admin" && <DeleteAccount role={user.role} />}
       </div>
     </div>
   );

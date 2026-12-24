@@ -107,7 +107,7 @@ def test_a_killed_launch_run_resumes_without_duplicate_steps(seeded, real_queue,
         assert db.get(Job, job.id).status == "succeeded"
         tools = [r.tool for r in db.scalars(select(AgentRun).where(AgentRun.run_id == run_id).order_by(AgentRun.step))]
         assert tools == ["run_request", "run_complete"]  # the crashed run's partial step is gone, nothing doubled
-        assert len(db.scalars(select(PendingAction).where(PendingAction.type == "launch_plan", PendingAction.payload["run_id"].as_string() == run_id)).all()) == 1
+        assert len([a for a in db.scalars(select(PendingAction).where(PendingAction.type == "launch_plan")) if a.payload["run_id"] == run_id]) == 1
 
 
 def test_a_finished_launch_run_is_not_run_again(seeded, monkeypatch) -> None:
@@ -150,4 +150,4 @@ def test_saving_notes_does_not_wait_for_embedding(seeded, real_queue, monkeypatc
     jobs.run_inline(job.id)
     with SessionLocal() as db:
         assert db.get(Job, job.id).status == "succeeded"
-        assert db.scalar(select(func.count()).select_from(CaseMemoryChunk).where(CaseMemoryChunk.source_id == session.id, CaseMemoryChunk.text.contains(note[:30]))) >= 1
+        assert any(note[:30] in c.text for c in db.scalars(select(CaseMemoryChunk).where(CaseMemoryChunk.source_id == session.id)))

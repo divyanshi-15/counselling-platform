@@ -1,6 +1,11 @@
 import { useAuth } from "./auth";
 
 const en = {
+  delTitle: "Delete my account", delHint: "Erase your account and everything you wrote here.", delStart: "Delete my account", delConfirm: "Delete my account",
+  delGrace: "You have {n} days to change your mind: just log in and choose to keep your account.", delSessions: "Your upcoming sessions are cancelled now. Your journal, check-ins and homework are erased.",
+  delRecords: "Your therapist must keep session notes and assessments for {n} years. They stay without your name or contact details, only your therapist can read them, and then they are deleted too.",
+  delRecordsTherapist: "Your public profile and documents are erased. The clinical records you wrote are kept for {n} years, then deleted.",
+  delPending: "Your account will be erased on", delKeep: "Keep my account",
   accTitle: "My account", accDetails: "Your details", accName: "Name", accLanguage: "Language", accSaved: "Saved.",
   accPassword: "Change password", accCurrent: "Current password", accNew: "New password (8+ characters)", accPasswordDone: "Password changed. Your other devices were logged out.",
   accDevices: "Log out everywhere", accDevicesHint: "Use this if you left yourself logged in on a shared or lost device.", accLogoutAll: "Log out on every device",
@@ -49,6 +54,11 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  delTitle: "मेरा खाता हटाएँ", delHint: "अपना खाता और यहाँ लिखी हर बात मिटाएँ।", delStart: "मेरा खाता हटाएँ", delConfirm: "मेरा खाता हटाएँ",
+  delGrace: "मन बदलने के लिए आपके पास {n} दिन हैं: बस लॉग इन करें और अपना खाता रखने का विकल्प चुनें।", delSessions: "आपके आगामी सत्र अभी रद्द हो जाएँगे। आपका जर्नल, चेक-इन और अभ्यास मिटा दिए जाएँगे।",
+  delRecords: "आपके थेरेपिस्ट को सत्र के नोट्स और आकलन {n} साल तक रखने होते हैं। वे आपके नाम या संपर्क के बिना रहते हैं, केवल आपके थेरेपिस्ट उन्हें पढ़ सकते हैं, और फिर वे भी हटा दिए जाते हैं।",
+  delRecordsTherapist: "आपकी सार्वजनिक प्रोफ़ाइल और दस्तावेज़ मिटा दिए जाते हैं। आपके लिखे क्लिनिकल रिकॉर्ड {n} साल तक रखे जाते हैं, फिर हटा दिए जाते हैं।",
+  delPending: "आपका खाता इस तारीख को मिटा दिया जाएगा:", delKeep: "मेरा खाता रखें",
   accTitle: "मेरा खाता", accDetails: "आपका विवरण", accName: "नाम", accLanguage: "भाषा", accSaved: "सहेजा गया।",
   accPassword: "पासवर्ड बदलें", accCurrent: "मौजूदा पासवर्ड", accNew: "नया पासवर्ड (कम से कम 8 अक्षर)", accPasswordDone: "पासवर्ड बदल गया। आपके बाकी डिवाइस लॉग आउट हो गए।",
   accDevices: "हर जगह से लॉग आउट", accDevicesHint: "अगर आप किसी साझा या खोए हुए डिवाइस पर लॉग इन रह गए हों, तो इसका उपयोग करें।", accLogoutAll: "सभी डिवाइस से लॉग आउट करें",

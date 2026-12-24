@@ -28,6 +28,9 @@ PUBLIC = {
 HANDLER_CHECKED = {
     ("GET", "/auth/me"): "own record only",
     ("PATCH", "/auth/me"): "own record only",
+    ("GET", "/account/deletion"): "own account only",
+    ("POST", "/account/deletion"): "own account, password required (tests/test_erasure.py)",
+    ("DELETE", "/account/deletion"): "own account only",
     ("POST", "/auth/logout-everywhere"): "own sessions only",
     ("POST", "/auth/password/change"): "own password, current one required (tests/test_accounts.py)",
     ("GET", "/jobs/{job_id}"): "tests/test_jobs.py (creator or admin; others get 404)",

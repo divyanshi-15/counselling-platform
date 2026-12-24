@@ -25,6 +25,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
+from backend.app.crypto import EncryptedJSON, EncryptedText
 from backend.app.db import Base
 
 
@@ -81,6 +82,18 @@ class PasswordResetToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class AccountDeletion(Base):
+    """A request to delete an account, and later the marker that says how long clinical records about it are kept."""
+
+    __tablename__ = "account_deletions"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    erase_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    erased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    records_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Practice(Base):
@@ -254,7 +267,7 @@ class IntakeResponse(Base):
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    answers_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    answers_json: Mapped[dict] = mapped_column(EncryptedJSON("intake_responses.answers_json"), nullable=False, default=dict)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
@@ -264,7 +277,7 @@ class PendingAction(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     practice_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     type: Mapped[str] = mapped_column(String(64), nullable=False)
-    payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    payload: Mapped[dict] = mapped_column(EncryptedJSON("pending_actions.payload", clear=("client_id",)), nullable=False, default=dict)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     decided_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -282,11 +295,11 @@ class AgentRun(Base):
     run_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     step: Mapped[int] = mapped_column(Integer, nullable=False)
     tool: Mapped[str] = mapped_column(String(64), nullable=False)
-    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    summary: Mapped[str] = mapped_column(EncryptedText("agent_runs.summary"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
     agent: Mapped[str] = mapped_column(String(32), nullable=False, default="launch", server_default="launch")
     actor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
-    input_short: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    input_short: Mapped[str | None] = mapped_column(EncryptedText("agent_runs.input_short"), nullable=True)
     tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
@@ -311,7 +324,7 @@ class ContactMessage(Base):
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False)
-    message: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(EncryptedText("contact_messages.message"), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     high_priority: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     email_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")  # pending | sent | failed | not_configured | skipped
@@ -368,9 +381,9 @@ class CaseMemoryChunk(Base):
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     source_type: Mapped[str] = mapped_column(String(32), nullable=False)
     source_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(EncryptedText("case_memory_chunks.text"), nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
-    tsv: Mapped[str] = mapped_column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
+    tsv: Mapped[str] = mapped_column(TSVECTOR, nullable=False)  # keyed hashes of the words, see crypto.blind_tokens
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
@@ -383,8 +396,8 @@ class TherapySession(Base):
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     note_source: Mapped[str] = mapped_column(String(16), nullable=False, default="typed")
-    raw_notes: Mapped[str] = mapped_column(Text, nullable=False)
-    structured_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    raw_notes: Mapped[str] = mapped_column(EncryptedText("sessions.raw_notes"), nullable=False)
+    structured_json: Mapped[dict | None] = mapped_column(EncryptedJSON("sessions.structured_json"), nullable=True)
     structured_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
     risk_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
@@ -400,12 +413,12 @@ class CasePlan(Base):
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     approach: Mapped[str] = mapped_column(String(32), nullable=False)
-    formulation_text: Mapped[str] = mapped_column(Text, nullable=False)
-    goals_json: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    formulation_text: Mapped[str] = mapped_column(EncryptedText("case_plans.formulation_text"), nullable=False)
+    goals_json: Mapped[list[dict]] = mapped_column(EncryptedJSON("case_plans.goals_json"), nullable=False, default=list)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     # approved AI draft, never merged into formulation_text
-    update_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    update_notes: Mapped[str | None] = mapped_column(EncryptedText("case_plans.update_notes"), nullable=True)
     update_notes_approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     update_notes_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -418,7 +431,7 @@ class Assessment(Base):
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     recorded_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     type: Mapped[str] = mapped_column(String(8), nullable=False)
-    item_scores: Mapped[list[int]] = mapped_column(JSON, nullable=False)
+    item_scores: Mapped[list[int]] = mapped_column(EncryptedJSON("assessments.item_scores"), nullable=False)
     total: Mapped[int] = mapped_column(Integer, nullable=False)
     taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -432,7 +445,7 @@ class Alert(Base):
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     type: Mapped[str] = mapped_column(String(16), nullable=False)
     priority: Mapped[str] = mapped_column(String(16), nullable=False, default="normal")
-    payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    payload: Mapped[dict] = mapped_column(EncryptedJSON("alerts.payload"), nullable=False, default=dict)
     acknowledged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
@@ -450,7 +463,7 @@ class CopilotBriefing(Base):
     run_id: Mapped[str] = mapped_column(String(64), nullable=False)
     input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
-    briefing_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    briefing_json: Mapped[dict] = mapped_column(EncryptedJSON("copilot_briefings.briefing_json"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
@@ -487,7 +500,7 @@ class Checkin(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     assignment_id: Mapped[int] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False, index=True)
-    responses_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    responses_json: Mapped[dict] = mapped_column(EncryptedJSON("checkins.responses_json"), nullable=False, default=dict)
     flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -503,7 +516,7 @@ class MoodCheckin(Base):
     entry_date: Mapped[date] = mapped_column(Date, nullable=False)
     mood: Mapped[int] = mapped_column(Integer, nullable=False)
     sleep_hours: Mapped[float] = mapped_column(Float, nullable=False)
-    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    note: Mapped[str | None] = mapped_column(EncryptedText("mood_checkins.note"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -516,7 +529,7 @@ class JournalEntry(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    text: Mapped[str] = mapped_column(String(2000), nullable=False)
+    text: Mapped[str] = mapped_column(EncryptedText("journal_entries.text"), nullable=False)
     shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)

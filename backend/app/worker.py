@@ -12,7 +12,7 @@ from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import job_handlers, jobs, outbox
+from backend.app import erasure, job_handlers, jobs, outbox
 from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.redis_client import redis_url
 
@@ -68,6 +68,11 @@ async def relay_outbox(ctx: dict[str, Any]) -> int:
         return 0
 
 
+async def erasures(ctx: dict[str, Any]) -> int:
+    """Accounts whose grace period ended, and records whose retention period ended."""
+    return await asyncio.to_thread(erasure.enqueue_due)
+
+
 async def nightly(ctx: dict[str, Any]) -> int:
     """Fan the overnight check out into one job per therapist."""
     return await asyncio.to_thread(job_handlers.enqueue_nightly)
@@ -88,7 +93,8 @@ def _scheduled() -> list:
 class WorkerSettings:
     functions = [run_job]
     cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True),  # once a minute
-                 cron(relay_outbox, second=30, run_at_startup=True, unique=True), *_scheduled()]
+                 cron(relay_outbox, second=30, run_at_startup=True, unique=True),
+                 cron(erasures, minute=15, second=0, unique=True), *_scheduled()]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
     job_timeout = jobs.JOB_TIMEOUT_SECONDS + 30

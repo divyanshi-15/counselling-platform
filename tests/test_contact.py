@@ -27,7 +27,7 @@ def post(key=None, **kw):
 
 def rows():
     with SessionLocal() as db:
-        return db.query(ContactMessage).filter(ContactMessage.message.like(f"{TAG}%")).all()
+        return [m for m in db.query(ContactMessage).all() if m.message.startswith(TAG)]  # the text is encrypted, so SQL cannot search it
 
 
 @pytest.fixture(autouse=True)
@@ -37,7 +37,7 @@ def env(monkeypatch):
         monkeypatch.setenv(k, v)
     yield
     with SessionLocal() as db:
-        db.execute(delete(ContactMessage).where(ContactMessage.message.like(f"{TAG}%")))
+        db.execute(delete(ContactMessage).where(ContactMessage.id.in_([m.id for m in db.query(ContactMessage).all() if m.message.startswith(TAG)])))
         db.commit()
 
 

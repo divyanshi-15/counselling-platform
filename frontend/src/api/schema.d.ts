@@ -407,6 +407,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deletion Status */
+        get: operations["deletion_status_account_deletion_get"];
+        put?: never;
+        /** Request Deletion */
+        post: operations["request_deletion_account_deletion_post"];
+        /** Keep Account */
+        delete: operations["keep_account_account_deletion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/assignments": {
         parameters: {
             query?: never;
@@ -2657,6 +2676,22 @@ export interface components {
             /** Fee */
             fee?: number | null;
             practice: components["schemas"]["PracticeRef"];
+        };
+        /** DeletionIn */
+        DeletionIn: {
+            /** Password */
+            password: string;
+        };
+        /** DeletionOut */
+        DeletionOut: {
+            /** Requested */
+            requested: boolean;
+            /** Erase After */
+            erase_after?: string | null;
+            /** Grace Days */
+            grace_days: number;
+            /** Retention Days */
+            retention_days: number;
         };
         /** DetailsIn */
         DetailsIn: {
@@ -5275,6 +5310,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientDashboardOut"];
+                };
+            };
+        };
+    };
+    deletion_status_account_deletion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOut"];
+                };
+            };
+        };
+    };
+    request_deletion_account_deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_account_account_deletion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOut"];
                 };
             };
         };

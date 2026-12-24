@@ -35,7 +35,9 @@ from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
 from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
 from backend.app.contact import router as contact_router
+from backend.app.crypto import assert_keys_configured
 from backend.app.db import engine, get_db
+from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
 from backend.app.jobs_api import router as jobs_router
@@ -106,6 +108,7 @@ from backend.app.verification import router as verification_router
 async def lifespan(_: FastAPI):
     fake_llm.assert_safe_config()
     assert_safe_secrets()
+    assert_keys_configured()
     yield
 
 
@@ -146,6 +149,7 @@ async def request_context(request: Request, call_next):
 
 app.include_router(accounts_router)
 app.include_router(bookings_router)
+app.include_router(erasure_router)
 app.include_router(exercises_router)
 app.include_router(braindump_router)
 app.include_router(skills_router)

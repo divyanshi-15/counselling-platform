@@ -25,11 +25,11 @@ function Privacy() {
     <Section h="Who can see it">
       <p>Clients see only their own records. Therapists see only the clients they work with. Practice owners manage listings and never see clinical records. Public pages never show client information.</p>
     </Section>
-    <Section h="How it is protected"><p>Data is encrypted in transit and passwords are hashed. Sign-in uses secure, httpOnly cookies.</p></Section>
+    <Section h="How it is protected"><p>Data is encrypted in transit and passwords are hashed. Clinical text, such as notes, answers and journal entries, is also encrypted before it is stored. Sign-in uses secure, httpOnly cookies.</p></Section>
     <Section h="AI assistance">
       <p>AI tools draft summaries and suggestions for therapists. Nothing reaches you until a person approves it, and client text is wrapped as data so it cannot give instructions to the model.</p>
     </Section>
-    <Section h="Your choices"><p>You can download a copy of your own data from your account page, and ask your practice to correct or delete your records at any time.</p></Section>
+    <Section h="Your choices"><p>You can download a copy of your own data from your account page, ask your practice to correct a record, or delete your account. Deletion takes effect after a few days in which you can change your mind. Therapists must keep their clinical records for a period set by medical-records rules; those are kept without your name and then deleted.</p></Section>
   </>);
 }
 

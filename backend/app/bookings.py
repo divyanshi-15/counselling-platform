@@ -126,7 +126,7 @@ _IST = timezone(timedelta(hours=5, minutes=30))  # every listed practice is in I
 def _stage_booking_confirmation(db: Session, booking: Booking, client: User, therapist: User, practice: Practice,
                                 slot: AvailabilitySlot) -> list[int]:
     """Two emails, staged in the booking's transaction and sent through the outbox (TLS, timeout, retries). No clinical data."""
-    when = _when(slot)
+    when = session_time(slot)
     body = f"Practice: {practice.name}\nTherapist: {therapist.name or therapist.email}\nSession time: {when}\n"
     people = {"client": (client.email, "Your counselling session is confirmed"),
               "therapist": (therapist.email, "A client booked a session")}
@@ -292,7 +292,7 @@ def create_booking(
             "confirmation_email": email_status}
 
 
-def _stage_change_email(db: Session, booking: Booking, profile: TherapistProfile, subject: str, line: str) -> list[int]:
+def notify_change(db: Session, booking: Booking, profile: TherapistProfile, subject: str, line: str) -> list[int]:
     """Tell both people. No clinical content, and no reason: that is between the client and the therapist."""
     client, therapist = db.get(User, booking.client_id), db.get(User, profile.user_id)
     body = f"{line}\n\nYou can see your sessions in Saarthi.\n"
@@ -313,7 +313,7 @@ def _changeable_booking(db: Session, booking_id: int, user: User) -> tuple[Booki
     return booking, slot, profile
 
 
-def _when(slot: AvailabilitySlot) -> str:
+def session_time(slot: AvailabilitySlot) -> str:
     return slot.starts_at.astimezone(_IST).strftime("%A %d %B %Y, %I:%M %p IST")
 
 
@@ -333,7 +333,7 @@ def cancel_booking(booking_id: int, db: Session = Depends(get_db),
         slot.withdrawn_at = now
     db.add(AuditLog(action="booking.cancel", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
                     details={"by": str(current_user.role)}))
-    events = _stage_change_email(db, booking, profile, "A counselling session was cancelled", f"The session on {_when(slot)} was cancelled.")
+    events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.")
     db.commit()
     for event_id in events:
         outbox.dispatch(event_id)
@@ -355,8 +355,8 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
         events = []
         try:
             db.flush()
-            events = _stage_change_email(db, booking, profile, "A counselling session was moved",
-                                         f"The session on {_when(old)} was moved to {_when(slot)}.")
+            events = notify_change(db, booking, profile, "A counselling session was moved",
+                                         f"The session on {session_time(old)} was moved to {session_time(slot)}.")
             db.commit()
         except IntegrityError as exc:
             db.rollback()
