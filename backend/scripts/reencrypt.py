@@ -13,6 +13,22 @@ def encrypted_columns() -> list[tuple[str, str, str, tuple[str, ...]]]:
             for t in Base.metadata.sorted_tables for c in t.columns if isinstance(c.type, (crypto.EncryptedText, crypto.EncryptedJSON))]
 
 
+def message_files() -> int:
+    """Files sent in messages are sealed on disk. Each is replaced in one step, so stopping halfway loses nothing."""
+    from backend.app.messages import FILE_PURPOSE, file_dir
+
+    current, done = f"{next(iter(crypto._keys()))}:".encode(), 0
+    for path in sorted(file_dir().glob("*")) if file_dir().is_dir() else []:
+        blob = path.read_bytes()
+        if path.suffix or blob.startswith(current):
+            continue
+        fresh = path.with_suffix(".new")
+        fresh.write_bytes(crypto.encrypt_bytes(crypto.decrypt_bytes(blob, FILE_PURPOSE), FILE_PURPOSE))
+        fresh.replace(path)
+        done += 1
+    return done
+
+
 def main() -> None:
     total = 0
     with SessionLocal() as db:
@@ -23,6 +39,9 @@ def main() -> None:
             print(f"{table}.{column}: {n}")
         crypto.reindex_case_memory(db.connection())
         db.commit()
+    files = message_files()
+    print(f"message files: {files}")
+    total += files
     print(f"rows rewritten: {total}")
 
 

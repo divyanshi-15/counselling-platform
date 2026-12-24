@@ -1344,6 +1344,223 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/therapists/me/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Library
+         * @description Their own, and what colleagues in the same practice have published.
+         */
+        get: operations["my_library_therapists_me_resources_get"];
+        put?: never;
+        /** Add Resource */
+        post: operations["add_resource_therapists_me_resources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Resource */
+        put: operations["change_resource_therapists_me_resources__resource_id__put"];
+        post?: never;
+        /** Delete Resource */
+        delete: operations["delete_resource_therapists_me_resources__resource_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shared With Client */
+        get: operations["shared_with_client_clients__client_id__resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Share Resource */
+        post: operations["share_resource_clients__client_id__resources__resource_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Library */
+        get: operations["public_library_resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Resources */
+        get: operations["my_resources_client_resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Resource
+         * @description Public ones for anyone; a private one only for its author and the clients it was shared with.
+         */
+        get: operations["read_resource_resources__resource_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/{therapist_id}/reviews/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Review */
+        get: operations["my_review_therapists__therapist_id__reviews_mine_get"];
+        /** Write Review */
+        put: operations["write_review_therapists__therapist_id__reviews_mine_put"];
+        post?: never;
+        /** Delete Review */
+        delete: operations["delete_review_therapists__therapist_id__reviews_mine_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews Of Me */
+        get: operations["reviews_of_me_therapists_me_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/{therapist_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Reviews */
+        get: operations["public_reviews_therapists__therapist_id__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews To Check
+         * @description Without the client's name or account: whether the words may be shown does not depend on who wrote them.
+         */
+        get: operations["reviews_to_check_admin_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Review */
+        post: operations["decide_review_admin_reviews__review_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages": {
         parameters: {
             query?: never;
@@ -1390,6 +1607,43 @@ export interface paths {
         put?: never;
         /** Mark Thread Read */
         post: operations["mark_thread_read_messages__other_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{other_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send File
+         * @description A PDF, JPG or PNG up to 5 MB. Words and the file's name are checked like any message; what is inside the file is not.
+         */
+        post: operations["send_file_messages__other_id__file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{other_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open File */
+        get: operations["open_file_messages__other_id__files__file_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3718,6 +3972,21 @@ export interface components {
              */
             late_cancel_percent: number;
         };
+        /** Body_send_file_messages__other_id__file_post */
+        Body_send_file_messages__other_id__file_post: {
+            /** Key */
+            key: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** Body_upload_document_therapists_me_documents_post */
         Body_upload_document_therapists_me_documents_post: {
             /** Doc Type */
@@ -4246,11 +4515,6 @@ export interface components {
             fee?: number | null;
             practice: components["schemas"]["PracticeRef"];
         };
-        /** DecisionIn */
-        DecisionIn: {
-            /** Granted */
-            granted: boolean;
-        };
         /** DeletionIn */
         DeletionIn: {
             /** Password */
@@ -4504,6 +4768,17 @@ export interface components {
         FeedbackIn: {
             /** Text */
             text: string;
+        };
+        /** FileItem */
+        FileItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+            /** Content Type */
+            content_type: string;
         };
         /** GatewayIn */
         GatewayIn: {
@@ -5267,6 +5542,7 @@ export interface components {
              * @default false
              */
             flagged: boolean;
+            file?: components["schemas"]["FileItem"] | null;
             /**
              * Created At
              * Format: date-time
@@ -5368,6 +5644,17 @@ export interface components {
         MyGroupsOut: {
             /** Items */
             items: components["schemas"]["MyGroup"][];
+        };
+        /** MyReviewOut */
+        MyReviewOut: {
+            /** Can Review */
+            can_review: boolean;
+            /** Stars */
+            stars?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Status */
+            status?: string | null;
         };
         /** MySlotOut */
         MySlotOut: {
@@ -6219,6 +6506,68 @@ export interface components {
             /** Uploaded */
             uploaded: boolean;
         };
+        /** ResourceIn */
+        ResourceIn: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Body */
+            body?: string | null;
+            /** Url */
+            url?: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "anxiety" | "mood" | "sleep" | "stress" | "relationships" | "work_study" | "grief" | "parenting" | "general";
+            /**
+             * Public
+             * @default false
+             */
+            public: boolean;
+        };
+        /** ResourceOut */
+        ResourceOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Body */
+            body?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Language */
+            language: string;
+            /** Topic */
+            topic: string;
+            /** Public */
+            public: boolean;
+            /** Author */
+            author: string;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ResourcesOut */
+        ResourcesOut: {
+            /** Items */
+            items: components["schemas"]["ResourceOut"][];
+        };
         /** RetrievedRef */
         RetrievedRef: {
             /** Id */
@@ -6238,6 +6587,26 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** ReviewItem */
+        ReviewItem: {
+            /** Id */
+            id: number;
+            /** Stars */
+            stars: number;
+            /** Text */
+            text: string;
+            /** Month */
+            month: string;
+            /** Status */
+            status: string;
+        };
+        /** ReviewListOut */
+        ReviewListOut: {
+            /** Items */
+            items: components["schemas"]["ReviewItem"][];
+            /** Average */
+            average?: number | null;
+        };
         /** ReviewOut */
         ReviewOut: {
             /** Id */
@@ -6250,6 +6619,48 @@ export interface components {
             reviewer_note?: string | null;
             /** Reviewed At */
             reviewed_at?: string | null;
+        };
+        /** ReviewQueueItem */
+        ReviewQueueItem: {
+            /** Id */
+            id: number;
+            /** Stars */
+            stars: number;
+            /** Text */
+            text: string;
+            /** Month */
+            month: string;
+            /** Status */
+            status: string;
+            /** Therapist */
+            therapist: string;
+        };
+        /** ReviewQueueOut */
+        ReviewQueueOut: {
+            /** Items */
+            items: components["schemas"]["ReviewQueueItem"][];
+        };
+        /** ReviewSavedOut */
+        ReviewSavedOut: {
+            /** Status */
+            status: string;
+            /** Message */
+            message?: string | null;
+        };
+        /** ReviewWriteIn */
+        ReviewWriteIn: {
+            /** Stars */
+            stars: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Public
+             * @default false
+             */
+            public: boolean;
         };
         /** RosterOut */
         RosterOut: {
@@ -6495,6 +6906,25 @@ export interface components {
         SharedJournalOut: {
             /** Items */
             items: components["schemas"]["SharedJournalItem"][];
+        };
+        /** SharedListOut */
+        SharedListOut: {
+            /** Items */
+            items: components["schemas"]["SharedOut"][];
+        };
+        /** SharedOut */
+        SharedOut: {
+            /** Resource Id */
+            resource_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Shared At
+             * Format: date-time
+             */
+            shared_at: string;
+            /** Opened At */
+            opened_at: string | null;
         };
         /** SlotOut */
         SlotOut: {
@@ -7053,6 +7483,11 @@ export interface components {
             /** Tokens */
             tokens: number;
         };
+        /** DecisionIn */
+        backend__app__notetaker__DecisionIn: {
+            /** Granted */
+            granted: boolean;
+        };
         /** MemberOut */
         backend__app__practice_setup__MemberOut: {
             /** Id */
@@ -7063,6 +7498,14 @@ export interface components {
             email: string;
             /** Verified */
             verified: boolean;
+        };
+        /** DecisionIn */
+        backend__app__reviews__DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "published" | "declined";
         };
     };
     responses: never;
@@ -8024,7 +8467,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["backend__app__notetaker__DecisionIn"];
             };
         };
         responses: {
@@ -9706,6 +10149,474 @@ export interface operations {
             };
         };
     };
+    my_library_therapists_me_resources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesOut"];
+                };
+            };
+        };
+    };
+    add_resource_therapists_me_resources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_resource_therapists_me_resources__resource_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_resource_therapists_me_resources__resource_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shared_with_client_clients__client_id__resources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_resource_clients__client_id__resources__resource_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_library_resources_get: {
+        parameters: {
+            query?: {
+                practice_id?: number | null;
+                therapist_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_resources_client_resources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesOut"];
+                };
+            };
+        };
+    };
+    read_resource_resources__resource_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_review_therapists__therapist_id__reviews_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_review_therapists__therapist_id__reviews_mine_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewWriteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_review_therapists__therapist_id__reviews_mine_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviews_of_me_therapists_me_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewListOut"];
+                };
+            };
+        };
+    };
+    public_reviews_therapists__therapist_id__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviews_to_check_admin_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueOut"];
+                };
+            };
+        };
+    };
+    decide_review_admin_reviews__review_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__app__reviews__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     threads_messages_get: {
         parameters: {
             query?: never;
@@ -9813,6 +10724,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ThreadsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_file_messages__other_id__file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_send_file_messages__other_id__file_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_file_messages__other_id__files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: number;
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

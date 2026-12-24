@@ -30,7 +30,7 @@ def _group(office, **changes):
     return web.post("/therapists/me/groups", json=body | changes, headers=office["therapist"])
 
 
-def _join(gid, headers, name="Asha", agree=True):
+def _join(gid, headers, name="Ashavari", agree=True):
     return web.post(f"/groups/{gid}/join", json={"shown_name": name, "agree": agree}, headers=headers)
 
 
@@ -54,9 +54,9 @@ def test_joining_pays_once_and_shows_only_a_chosen_name(office, people) -> None:
     assert joined["status"] == "joined"
     assert web.get(f"/invoices/{joined['invoice_id']}", headers=people[0]).json()["total"] == 120000
     roster = web.get(f"/therapists/me/groups/{gid}", headers=office["therapist"]).json()
-    assert [(m["shown_name"], m["paid"]) for m in roster["members"]] == [("Asha", "due")]
-    assert "Asha" not in web.get("/groups").text and "members" not in web.get("/client/groups", headers=people[0]).text
-    assert _dump("Asha") == [] and "group_joined" in kinds(office["therapist"])
+    assert [(m["shown_name"], m["paid"]) for m in roster["members"]] == [("Ashavari", "due")]
+    assert "Ashavari" not in web.get("/groups").text and "members" not in web.get("/client/groups", headers=people[0]).text
+    assert _dump("Ashavari") == [] and "group_joined" in kinds(office["therapist"])
 
 
 def test_the_last_place_goes_to_one_person(office, people) -> None:
@@ -158,7 +158,7 @@ def room(office, people, monkeypatch):
     if redis is not None:  # ids start again with each test database, Redis does not
         for what in ("people", "open", "removed"):
             redis.delete(_key(group["meetings"][0]["id"], f"group:{what}"))
-    for headers, name in zip(people[:2], ("Asha", "Ravi"), strict=True):
+    for headers, name in zip(people[:2], ("Ashavari", "Ravi"), strict=True):
         _join(group["id"], headers, name)
         web.post("/client/consents", json={"kind": "online_sessions", "granted": True}, headers=headers)
     return office | {"gid": group["id"], "meeting": group["meetings"][0]["id"], "a": people[0], "b": people[1], "stranger": people[2]}
@@ -179,7 +179,7 @@ def test_members_wait_for_the_therapist_then_reach_each_other(room) -> None:
     with _enter(room, "a") as a, _enter(room, "b") as b:
         ida, idb = (until(ws, lambda m: m["type"] == "you")["id"] for ws in (a, b))
         state = until(a, lambda m: m["type"] == "state" and len(m["people"]) == 2)
-        assert state["open"] is False and {p["name"] for p in state["people"]} == {"Asha", "Ravi"} and set(state["people"][0]) == {"id", "name", "host"}
+        assert state["open"] is False and {p["name"] for p in state["people"]} == {"Ashavari", "Ravi"} and set(state["people"][0]) == {"id", "name", "host"}
         a.send_json({"type": "signal", "to": idb, "data": "too early"})
         a.send_json({"type": "end"})  # members cannot run the room
         a.send_json({"type": "remove", "to": idb})

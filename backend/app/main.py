@@ -81,6 +81,8 @@ from backend.app.practice_setup import generate_unique_slug as _generate_unique_
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.reach import router as reach_router
 from backend.app.redis_client import redis_status
+from backend.app.resources import router as resources_router
+from backend.app.reviews import router as reviews_router
 from backend.app.safety import check_claims, clinical_output_violations, warm_up
 from backend.app.schedule import router as schedule_router
 from backend.app.schemas import (
@@ -183,6 +185,8 @@ app.include_router(schedule_router)
 app.include_router(groups_router)
 app.include_router(groupcalls_router)
 app.include_router(waitlist_router)
+app.include_router(resources_router)
+app.include_router(reviews_router)
 app.include_router(messages_router)
 app.include_router(notifications_router)
 app.include_router(screening_router)

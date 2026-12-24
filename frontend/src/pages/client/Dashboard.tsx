@@ -19,7 +19,7 @@ function SkillSpace() {
   const tiles: [Key, Key, string][] = [
     ["sesTitle", "sesHint", "/client/sessions"], ["grTitle", "grHint", "/client/groups"], ["payTitle", "payHint", "/client/invoices"], ["msgTitle", "msgHint", "/client/messages"], ["scrTitle", "scrHint", "/client/screening"], ["checkin", "checkinHint", "/client/check-in"], ["journal", "journalHint", "/client/journal"],
     ["journeys", "journeysHint", "/client/journeys"], ["insights", "insightsHint", "/client/insights"],
-    ["reminders", "remindersHint", "/client/reminders"]];
+    ["rsTitle", "rsHint", "/client/resources"], ["reminders", "remindersHint", "/client/reminders"]];
   return (
     <section className="space-y-3" aria-label={t("space")}>
       <h2 className="text-lg font-semibold">{t("space")}</h2>

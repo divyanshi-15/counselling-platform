@@ -97,40 +97,40 @@ COMMON_PAGE = {
     "session_type": "online",
 }
 
-THERAPISTS = [  # email, practice slug, credentials, years, rating, reviews, fee, languages, approaches, specialisations, bio
-    ("therapist@example.com", "calm-minds-bengaluru", "M.Phil Clinical Psychology, RCI-registered", 11, 4.9, 128, 1800,
+THERAPISTS = [  # email, practice slug, credentials, years, fee, languages, approaches, specialisations, bio
+    ("therapist@example.com", "calm-minds-bengaluru", "M.Phil Clinical Psychology, RCI-registered", 11, 1800,
      ["en", "hi"], ["CBT", "CBT-I"], ["insomnia", "stress", "burnout"],
      "Meera helps people whose busy minds keep them up at night. Her sessions are structured, practical and paced "
      "to what you can manage that week. She works with working professionals and students."),
-    ("therapist2@example.com", "calm-minds-bengaluru", "M.Sc Counselling Psychology", 6, 4.7, 74, 1500,
+    ("therapist2@example.com", "calm-minds-bengaluru", "M.Sc Counselling Psychology", 6, 1500,
      ["en", "hi"], ["CBT"], ["exam stress", "self-criticism", "work pressure"],
      "Arjun works with students and early-career professionals on stress and self-critical thinking. "
      "He offers sessions in English and Hindi."),
-    ("therapist4@example.com", "calm-minds-bengaluru", "Ph.D Clinical Psychology", 14, 4.8, 156, 2200,
+    ("therapist4@example.com", "calm-minds-bengaluru", "Ph.D Clinical Psychology", 14, 2200,
      ["en", "hi"], ["CBT", "ACT"], ["anxiety", "panic", "trauma-informed care"],
      "Kavya has worked with anxiety and panic for over a decade. She blends CBT skills with acceptance-based "
      "practices and keeps a steady, unhurried pace."),
-    ("therapist3@example.com", "harbour-counselling-mysuru", "M.A Counselling Psychology", 5, 4.6, 52, 1100,
+    ("therapist3@example.com", "harbour-counselling-mysuru", "M.A Counselling Psychology", 5, 1100,
      ["en", "hi"], ["CBT", "behavioural activation"], ["low mood", "motivation", "life transitions"],
      "Rohan supports clients who feel flat or stuck, using small scheduled steps to rebuild routine and interest. "
      "He sees clients in English and Hindi."),
-    ("therapist5@example.com", "harbour-counselling-mysuru", "M.Phil Clinical Psychology, RCI-registered", 9, 4.8, 97, 1600,
+    ("therapist5@example.com", "harbour-counselling-mysuru", "M.Phil Clinical Psychology, RCI-registered", 9, 1600,
      ["en", "hi"], ["CBT", "family-focused"], ["perinatal wellbeing", "family stress", "parenting"],
      "Sneha works with new parents and families under strain. Her approach is warm and practical, with clear "
      "between-session steps."),
-    ("therapist6@example.com", "harbour-counselling-mysuru", "Ph.D Counselling Psychology", 16, 4.9, 143, 1400,
+    ("therapist6@example.com", "harbour-counselling-mysuru", "Ph.D Counselling Psychology", 16, 1400,
      ["en", "hi"], ["CBT", "problem-solving therapy"], ["adjustment", "grief", "caregiver stress"],
      "Anand has spent sixteen years supporting people through change and loss. He is known for calm, "
      "plain-spoken sessions."),
-    ("therapist7@example.com", "lakeview-wellness-hyderabad", "M.Phil Clinical Psychology, RCI-registered", 12, 4.8, 119, 2600,
+    ("therapist7@example.com", "lakeview-wellness-hyderabad", "M.Phil Clinical Psychology, RCI-registered", 12, 2600,
      ["en", "hi"], ["CBT", "ACT"], ["anxiety", "relationships", "work stress"],
      "Farah helps clients untangle worry and relationship strain. Sessions are collaborative and focus on skills "
      "you can use the same day."),
-    ("therapist8@example.com", "lakeview-wellness-hyderabad", "M.Sc Clinical Psychology", 4, 4.5, 38, 1600,
+    ("therapist8@example.com", "lakeview-wellness-hyderabad", "M.Sc Clinical Psychology", 4, 1600,
      ["en", "hi"], ["CBT", "mindfulness-based"], ["work stress", "sleep", "young adults"],
      "Pranav works with young adults on stress, sleep and the pressures of early careers, using short, "
      "manageable exercises."),
-    ("therapist9@example.com", "lakeview-wellness-hyderabad", "M.A Psychology, PG Diploma in CBT", 8, 4.7, 83, 2000,
+    ("therapist9@example.com", "lakeview-wellness-hyderabad", "M.A Psychology, PG Diploma in CBT", 8, 2000,
      ["en", "hi"], ["CBT"], ["perfectionism", "anxiety", "career transitions"],
      "Lakshmi supports perfectionistic and anxious clients, helping them test unhelpful rules and build "
      "kinder, workable routines."),
@@ -138,7 +138,7 @@ THERAPISTS = [  # email, practice slug, credentials, years, rating, reviews, fee
 
 # Profile awaiting admin review (status "submitted"; not public until verified). Same row shape as THERAPISTS.
 PENDING_THERAPIST = ("therapist10@example.com", "lakeview-wellness-hyderabad", "M.Phil Clinical Psychology, RCI-registered", 7,
-                     None, 0, 1900, ["en", "hi"], ["CBT", "ACT"], ["anxiety", "sleep", "young adults"],
+                     1900, ["en", "hi"], ["CBT", "ACT"], ["anxiety", "sleep", "young adults"],
                      "Nisha works with anxiety and sleep difficulties in young adults, using short, structured sessions "
                      "and simple between-session practice.")
 
@@ -388,3 +388,30 @@ JOURNEYS = [
     ]},
 ]
 JOURNEY_ASSIGNMENT = {"client": "client5@example.com", "slug": "managing-worry", "started_days_ago": 9, "done_weeks": 1}
+
+# Published reviews by past clients, two for each therapist in turn. The public rating is their average.
+REVIEWS = [
+    (5, "Clear and kind. I left each session knowing what to try next."),
+    (4, "It took me a few sessions to open up, and I never felt rushed."),
+    (5, "The small weekly steps suited me. I still use two of them."),
+    (5, "Easy to talk to, in Hindi or English, whichever came first."),
+    (4, "Practical and well prepared. Evening times were sometimes hard to get."),
+]
+
+# title, summary, language, topic, body. Written for this project; general skill-building only.
+RESOURCES = [
+    ("A wind-down hour that works", "Four small changes for the last hour before bed.", "en", "sleep",
+     "## Why the last hour matters\n\nA busy evening tells your body to stay alert. A slower hour lets it settle.\n\n## Try this\n\n- Dim the lights an hour before bed\n"
+     "- Put your phone to charge in another room\n- Write tomorrow's worries on paper, then close the notebook\n- Keep the same wake-up time, even after a poor night\n\n"
+     "Pick one change for a week. Add the next only when the first feels easy."),
+    ("When worry will not stop", "A ten-minute way to put worries in their place.", "en", "anxiety",
+     "## Set a worry time\n\nChoose ten minutes a day, not close to bedtime. When a worry shows up earlier, note it down and tell yourself you will come back to it.\n\n"
+     "## In the ten minutes\n\n- Read your list\n- Cross out what no longer matters\n- For the rest, ask: is there one small step I can take?\n\nWhen the time is up, do something with your hands."),
+    ("सोने से पहले का शांत घंटा", "रात के आखिरी घंटे के लिए चार छोटे बदलाव।", "hi", "sleep",
+     "## आखिरी घंटा क्यों ज़रूरी है\n\nभाग-दौड़ वाली शाम शरीर को जगाए रखती है। धीमा घंटा उसे आराम का संकेत देता है।\n\n## यह आज़माएँ\n\n- सोने से एक घंटा पहले रोशनी कम करें\n"
+     "- फ़ोन दूसरे कमरे में चार्ज पर लगाएँ\n- कल की चिंताएँ कागज़ पर लिखें और कॉपी बंद कर दें\n- रोज़ एक ही समय पर उठें\n\nएक हफ़्ते तक केवल एक बदलाव करें।"),
+]
+
+GROUP = {"title": "Calmer evenings", "description": "Six weekly meetings on winding down after work, with small steps to try between them. For adults, no preparation needed.",
+         "language": "en", "capacity": 6, "fee": 240000}
+PACKAGE = {"title": "Four sessions", "sessions": 4, "price": 660000, "valid_days": 120}

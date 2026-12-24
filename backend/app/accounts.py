@@ -45,10 +45,12 @@ from backend.app.models import (
     Invoice,
     JournalEntry,
     Message,
+    MessageFile,
     MoodCheckin,
     PasswordResetToken,
     Practice,
     ReminderPreference,
+    Review,
     TherapistProfile,
     User,
     UserRole,
@@ -291,6 +293,9 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(Assessment).where(Assessment.client_id == user.id).order_by(Assessment.taken_at))],
         "consents": [{"kind": r.kind, "version": r.version, "granted": r.granted, "at": iso(r.created_at)} for r in db.scalars(
             select(ConsentRecord).where(ConsentRecord.user_id == user.id).order_by(ConsentRecord.id))],
+        "reviews": [{"stars": r.stars, "text": r.text, "status": r.status, "written": iso(r.created_at)} for r in db.scalars(select(Review).where(Review.client_id == user.id))],
+        "files": [{"name": f.filename, "from": "you" if f.sender == "client" else "therapist", "bytes": f.size, "sent_at": iso(f.created_at),
+                   "download": f"/api/messages/{f.therapist_user_id}/files/{f.id}"} for f in db.scalars(select(MessageFile).where(MessageFile.client_id == user.id).order_by(MessageFile.id))],
         "messages": [{"from": "you" if m.sender == "client" else "therapist", "text": m.text, "sent_at": iso(m.created_at)} for m in db.scalars(
             select(Message).where(Message.client_id == user.id).order_by(Message.id))],
         "invoices": [{"number": i.number, "for": i.description, "total_rupees": i.total / 100, "refunded_rupees": i.refunded / 100, "status": i.status, "sent_at": iso(i.created_at)} for i in db.scalars(

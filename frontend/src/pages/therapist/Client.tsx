@@ -14,6 +14,7 @@ import { formatAlert, formatEvidence, formatScoreChange } from "@/lib/evidence";
 import { Item9Chip, ScoresPair } from "./Overnight";
 import { Homework, Screening } from "./CareTools";
 import { ClientInvoices } from "./Payments";
+import { ClientResources } from "./Resources";
 import { Journeys, MoodTrendCard, SharedJournal } from "./Skills";
 
 function CasePlan({ clientId }: { clientId: string }) {
@@ -97,6 +98,7 @@ function Body() {
       <Card><CardHeader><CardTitle>Overview</CardTitle></CardHeader><CardContent><Overview clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent><Screening clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Homework</CardTitle></CardHeader><CardContent><Homework clientId={clientId} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Resources</CardTitle></CardHeader><CardContent><ClientResources clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Invoices</CardTitle></CardHeader><CardContent><ClientInvoices clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Mood and sleep, last 14 days</CardTitle></CardHeader><CardContent><MoodTrendCard clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Journeys</CardTitle></CardHeader><CardContent><Journeys clientId={clientId} /></CardContent></Card>

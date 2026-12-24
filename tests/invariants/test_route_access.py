@@ -22,6 +22,7 @@ PUBLIC = {
     ("GET", "/auth/google/start"), ("GET", "/auth/google/callback"),  # tests/test_signin.py: state, nonce and PKCE
     ("GET", "/p/{slug}"), ("GET", "/practices/public"),
     ("POST", "/payments/razorpay/{practice_id}"),  # tests/test_payments_online.py: HMAC of the body with the practice's own secret
+    ("GET", "/resources"), ("GET", "/resources/{resource_id}"), ("GET", "/therapists/{therapist_id}/reviews"),  # tests/test_resources_reviews_files.py
     ("GET", "/groups"),  # open groups of listed therapists; no member is named (tests/test_groups_waitlist.py)
     ("GET", "/therapists/{therapist_id}/packages"),  # prices of listed therapists only
     ("GET", "/therapists/public"), ("GET", "/therapists/public/{therapist_id}"),

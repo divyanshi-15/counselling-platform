@@ -37,7 +37,7 @@ function Queue() {
     <div className="space-y-4">
       <div>
         <PageHeader title="Verification queue" />
-        <p className="text-sm text-muted-foreground">Only published and verified practices, and verified therapists, appear publicly. <Link className="text-primary hover:underline" to="/admin/contact-messages">Contact messages</Link></p>
+        <p className="text-sm text-muted-foreground">Only published and verified practices, and verified therapists, appear publicly. <Link className="text-primary hover:underline" to="/admin/contact-messages">Contact messages</Link> · <Link className="text-primary hover:underline" to="/admin/reviews">Reviews to check</Link></p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Subject" className="inline-flex rounded-md border p-0.5">

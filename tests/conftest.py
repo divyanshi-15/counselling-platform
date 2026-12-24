@@ -12,7 +12,7 @@ os.environ["TRANSCRIBER"] = "fake"
 os.environ["LLM_CACHE"] = "0"  # replies are never cached unless a test turns the cache on
 import tempfile
 
-os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="saarthi-test-uploads-"))
+os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="saarthi-test-uploads-")  # always: compose points it at the real uploads volume
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/counselling_test")
 
 import pytest

@@ -7,6 +7,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { OpenGroups } from "@/components/Groups";
+import { PublicResources } from "@/components/Resources";
 import { RichText } from "@/components/RichText";
 import { TherapistCard } from "@/components/TherapistCard";
 import { api, type PracticeItem, type TherapistItem } from "@/lib/api";
@@ -57,6 +58,7 @@ export default function PracticePage() {
         </div>
       </section>
       <OpenGroups query={{ practice_id: practice.id }} />
+      <PublicResources query={{ practice_id: practice.id }} />
       <ContactForm practiceName={practice.name} slug={practice.slug} />
     </div>
   );

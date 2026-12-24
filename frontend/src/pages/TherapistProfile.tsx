@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { Packages } from "@/components/Packages";
 import { OpenGroups } from "@/components/Groups";
+import { PublicResources } from "@/components/Resources";
+import { PublicReviews } from "@/components/Reviews";
 import { Waitlist } from "@/components/Waitlist";
 import { TherapistHeader } from "@/components/TherapistHeader";
 import type { TherapistItem } from "@/lib/api";
@@ -46,6 +48,8 @@ export default function TherapistProfile() {
       {user?.role === "client" && slots.data?.items.length === 0 && <Waitlist therapistId={String(p.id)} />}
       <Packages therapistId={String(p.id)} />
       <OpenGroups query={{ therapist_id: p.id }} />
+      <PublicReviews therapistId={p.id} />
+      <PublicResources query={{ therapist_id: p.id }} />
     </div>
   );
 }

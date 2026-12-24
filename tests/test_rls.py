@@ -20,9 +20,10 @@ app_engine = create_engine(APP_URL)
 # Tables a practice owner or admin must never reach: clinical material.
 CLINICAL = ["sessions", "case_plans", "assessments", "alerts", "copilot_briefings", "assignments", "checkins", "case_memory_chunks",
             "mood_checkins", "journal_entries", "intake_responses", "journeys", "journey_steps", "journey_assignments", "journey_step_progress",
-            "call_sessions", "session_recordings", "screening_requests", "messages", "invoices"]
+            "call_sessions", "session_recordings", "screening_requests", "messages", "invoices",
+            "message_files", "online_payments", "refunds", "client_packages", "group_members", "waitlist_entries", "resource_shares", "reviews"]
 # Readable by anyone for a published, verified practice, by design.
-PUBLIC_LISTING = {"availability_slots", "therapist_education", "therapist_licenses", "intake_forms"}
+PUBLIC_LISTING = {"availability_slots", "therapist_education", "therapist_licenses", "intake_forms", "groups", "group_meetings", "session_packages", "resources"}
 
 
 @pytest.fixture(scope="module")
@@ -152,10 +153,25 @@ def test_a_practice_owner_sees_their_practices_bookings_only(world) -> None:
 
 def test_public_listing_data_is_limited_to_published_verified_practices(world) -> None:
     with as_ctx(world["anon"]) as conn:
-        assert count(conn, "availability_slots") > 0
-        assert count(conn, "availability_slots", "practice_id NOT IN (SELECT id FROM practices WHERE verified AND status = 'published')") == 0
+        for table in sorted(PUBLIC_LISTING):
+            assert count(conn, table) > 0
+            assert count(conn, table, "practice_id NOT IN (SELECT id FROM practices WHERE verified AND status = 'published')") == 0
+        conn.execute(text("SELECT set_config('app.role', 'system', true)"))
+        conn.execute(text("UPDATE practices SET status = 'draft' WHERE id = :p"), {"p": world["calm"]})
+        conn.execute(text("SELECT set_config('app.role', 'anon', true)"))
+        for table in sorted(PUBLIC_LISTING):
+            assert count(conn, table, f"practice_id = {world['calm']}") == 0
         for private in ("bookings", "sessions", "case_plans", "verification_documents"):
             assert count(conn, private) == 0
+
+
+def test_a_private_resource_is_seen_by_its_author_only(world) -> None:
+    with as_ctx(world["calm_therapist"]) as conn:
+        conn.execute(text("UPDATE resources SET public = false"))
+        assert count(conn, "resources") > 0
+        for who in ("harbour_therapist", "calm_owner", "admin", "alpha", "anon"):
+            conn.execute(text("SELECT set_config('app.role', :r, true), set_config('app.user_id', :u, true)"), {"r": world[who]["role"], "u": str(world[who]["user_id"])})
+            assert count(conn, "resources", f"practice_id = {world['calm']}") == 0, who
 
 
 def test_another_practice_cannot_write_into_this_one(world) -> None:

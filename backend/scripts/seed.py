@@ -28,6 +28,8 @@ from backend.app.models import (
     CasePlan,
     Checkin,
     Exercise,
+    Group,
+    GroupMeeting,
     IntakeForm,
     IntakeResponse,
     Journey,
@@ -40,7 +42,10 @@ from backend.app.models import (
     PendingAction,
     Practice,
     PracticeInvite,
+    Resource,
+    Review,
     ScreeningRequest,
+    SessionPackage,
     TherapistEducation,
     TherapistLicense,
     TherapistProfile,
@@ -49,18 +54,23 @@ from backend.app.models import (
     VerificationDocument,
 )
 from backend.app.practice_setup import INVITE_DAYS, _hash_token, set_practice_status
+from backend.app.reviews import recount
 from backend.app.verification import OWNER_TYPE, set_status, store_document, upload_dir
 from backend.scripts.seed_data import (
     CASES,
     COMMON_PAGE,
+    GROUP,
     INTAKE_FIELDS,
     JOURNEY_ASSIGNMENT,
     JOURNEYS,
     LOGINS,
+    PACKAGE,
     PENDING_THERAPIST,
     PRACTICE_DETAILS,
     PRACTICE_SLUGS,
     PRACTICES,
+    RESOURCES,
+    REVIEWS,
     SETUP_INVITE,
     SETUP_PRACTICE,
     THERAPISTS,
@@ -136,9 +146,9 @@ def _setup_practice(db: Session, now: datetime, users: dict[str, User]) -> None:
 
 
 def _profile(db: Session, user: User, practice: Practice, row: tuple, status: str = "verified") -> TherapistProfile:
-    _, _, credentials, years, rating, reviews, fee, languages, approaches, specialisations, bio = row
+    _, _, credentials, years, fee, languages, approaches, specialisations, bio = row
     fields = dict(practice_id=practice.id, bio=bio, approaches=approaches, languages=languages, fee=fee,
-                  credentials=credentials, years_experience=years, rating=rating, review_count=reviews,
+                  credentials=credentials, years_experience=years,
                   specialisations=specialisations)
     profile = db.scalar(select(TherapistProfile).where(TherapistProfile.user_id == user.id))
     if profile is None:
@@ -348,7 +358,27 @@ def seed_history(db: Session, now: datetime, profiles: dict[str, TherapistProfil
                     continue
                 db.add(Booking(client_id=clients[n % len(clients)], availability_slot_id=_slot(db, profile, start).id))
                 n += 1
+        for j, client_id in enumerate(clients):
+            stars, text = REVIEWS[(t * len(clients) + j) % len(REVIEWS)]
+            if db.scalar(select(Review.id).where(Review.client_id == client_id, Review.therapist_user_id == profile.user_id)) is None:
+                db.add(Review(client_id=client_id, therapist_user_id=profile.user_id, stars=stars, text=text, status="published", created_at=now - timedelta(days=20 + 9 * j)))
+        recount(db, profile.user_id)
+
+
+def seed_offers(db: Session, now: datetime, therapist: TherapistProfile) -> None:
+    """A small library, one group and one package for the first therapist."""
+    me = therapist.user_id
+    if db.scalar(select(Resource.id).where(Resource.therapist_user_id == me).limit(1)) is None:
+        db.add_all(Resource(therapist_user_id=me, title=title, summary=summary, language=language, topic=topic, body=body, public=True) for title, summary, language, topic, body in RESOURCES)
+    if db.scalar(select(SessionPackage.id).where(SessionPackage.therapist_user_id == me).limit(1)) is None:
+        db.add(SessionPackage(therapist_user_id=me, active=True, **PACKAGE))
+    if db.scalar(select(Group.id).where(Group.therapist_user_id == me).limit(1)) is None:
+        group = Group(therapist_user_id=me, open=True, **GROUP)
+        db.add(group)
         db.flush()
+        first = (now + timedelta(days=9)).replace(hour=14, minute=30, second=0, microsecond=0)  # 8 pm in India, outside the open slots
+        db.add_all(GroupMeeting(group_id=group.id, therapist_user_id=me, starts_at=first + timedelta(weeks=i), ends_at=first + timedelta(weeks=i, hours=1)) for i in range(6))
+    db.flush()
 
 
 MOOD_DAYS = 30
@@ -423,6 +453,7 @@ def seed(db: Session, *, load_kb: bool = True, now: datetime | None = None) -> N
             seed_mood(db, now, users[email], spec)
     seed_journeys(db, now, users)
     seed_history(db, now, profiles)
+    seed_offers(db, now, profiles["therapist@example.com"])
     refresh_slots(db, list(profiles.values()), now)
     db.commit()
 

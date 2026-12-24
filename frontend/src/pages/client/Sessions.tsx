@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CancelSession } from "@/components/CancelSession";
+import { MyReview } from "@/components/Reviews";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { useT } from "@/lib/i18n";
@@ -36,6 +37,7 @@ function Body() {
   return (
     <div className="space-y-6"><PageHeader title={t("sesTitle")} />
       <section className="space-y-3"><h2 className="text-lg font-semibold">{t("sesNext")}</h2>{next.length ? <ul className="space-y-2">{next.map((b) => <Row key={b.id} b={b} reload={reload} />)}</ul> : <Empty>{t("dashNoUpcoming")}</Empty>}</section>
+      {[...new Map(rest.filter((b) => b.past && b.status !== "cancelled").map((b) => [b.therapist_id, b.therapist]))].map(([id, name]) => <MyReview key={id} therapistId={id} name={name} />)}
       {rest.length > 0 && <section className="space-y-3"><h2 className="text-lg font-semibold">{t("sesPast")}</h2><ul className="space-y-2">{rest.map((b) => <Row key={b.id} b={b} reload={reload} />)}</ul></section>}
     </div>
   );

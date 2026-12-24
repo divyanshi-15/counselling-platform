@@ -24,6 +24,7 @@ from backend.app.bookings import CANCELLED, notify_change, session_time
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
 from backend.app.groups import leave_groups
 from backend.app.jobs import job_handler
+from backend.app.messages import file_dir
 from backend.app.models import (
     AccountDeletion,
     AuditLog,
@@ -33,9 +34,11 @@ from backend.app.models import (
     GroupMeeting,
     GroupMember,
     Job,
+    MessageFile,
     PendingAction,
     Practice,
     PracticeInvite,
+    Review,
     TherapistEducation,
     TherapistLicense,
     TherapistProfile,
@@ -45,6 +48,7 @@ from backend.app.models import (
     WaitlistEntry,
 )
 from backend.app.ratelimit import account_rate_limit
+from backend.app.reviews import recount
 from backend.app.schemas import BaseModel
 
 router = APIRouter(tags=["accounts"])
@@ -80,6 +84,13 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("screening_requests", "therapist_user_id"): KEEP,
     ("invoices", "client_id"): KEEP,  # accounts have to be kept; the invoice shows no name once the account is erased
     ("invoices", "therapist_user_id"): KEEP,
+    ("resource_shares", "client_id"): DELETE,
+    ("resource_shares", "therapist_user_id"): DELETE,
+    ("resources", "therapist_user_id"): DELETE,
+    ("reviews", "client_id"): DELETE,  # the ratings are counted again in erase()
+    ("reviews", "therapist_user_id"): DELETE,
+    ("message_files", "client_id"): KEEP,  # part of the thread, like the messages
+    ("message_files", "therapist_user_id"): KEEP,
     ("group_members", "client_id"): DELETE,
     ("waitlist_entries", "client_id"): DELETE,
     ("waitlist_entries", "therapist_user_id"): DELETE,
@@ -269,10 +280,13 @@ def erase(db: Session, user_id: int) -> bool:
     old_email, role = user.email, user.role
     files = _erase_therapist(db, user) if role == UserRole.therapist else _erase_owner(db, user) if role == UserRole.practice_owner else []
     notetaker.delete_audio_of(db, user_id)
+    reviewed = db.scalars(select(Review.therapist_user_id).where(Review.client_id == user_id)).all()
     for (table, column), rule in ON_ERASE.items():
         if rule == DELETE:
             t = Base.metadata.tables[table]
             db.execute(delete(t).where(t.c[column] == user_id))
+    for therapist in reviewed:
+        recount(db, therapist)
     # drafts about the client; nothing else points at them once the assignments are gone
     db.execute(delete(PendingAction).where(PendingAction.payload["client_id"].as_integer() == user_id))
     db.execute(delete(Job).where(Job.user_id == user_id, Job.status.in_(("succeeded", "dead"))))
@@ -304,10 +318,13 @@ def purge_records(db: Session, user_id: int) -> bool:
     row = db.get(AccountDeletion, user_id)
     if row is None or row.erased_at is None or row.records_until is None or row.records_until > _now():
         return False
+    files = db.scalars(select(MessageFile.storage_key).where((MessageFile.client_id == user_id) | (MessageFile.therapist_user_id == user_id))).all()
     db.execute(delete(PendingAction).where(PendingAction.assignee_user_id == user_id))
     db.execute(delete(User).where(User.id == user_id))
     db.add(AuditLog(action="account.records_purged", actor_id=user_id, entity_type="user", entity_id=user_id, details={}))
     db.commit()
+    for key in files:
+        (file_dir() / key).unlink(missing_ok=True)
     return True
 
 
