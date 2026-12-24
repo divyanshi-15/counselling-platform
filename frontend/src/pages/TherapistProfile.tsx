@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
+import { Packages } from "@/components/Packages";
 import { TherapistHeader } from "@/components/TherapistHeader";
 import type { TherapistItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -40,6 +41,7 @@ export default function TherapistProfile() {
         </div>
         {!user && <p className="text-sm text-muted-foreground">You'll be asked to <Link className="underline" to="/signup">sign up</Link> or <Link className="underline" to="/login">log in</Link> first.</p>}
       </section>
+      <Packages therapistId={String(p.id)} />
     </div>
   );
 }

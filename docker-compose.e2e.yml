@@ -5,6 +5,8 @@ services:
       DATABASE_URL: postgresql+psycopg://app_user:${APP_DB_PASSWORD:-app_user}@postgres:5432/${POSTGRES_DB:-counselling}
       APP_ENV: development
       FAKE_LLM: "1"
+      PAYMENTS_FAKE: "1"
+      SMS_PROVIDER: console
       DEMO_MODE: "1"
       SCHEDULER_ENABLED: "0"
       TRANSCRIBER: fake
@@ -17,6 +19,8 @@ services:
       DATABASE_URL: postgresql+psycopg://app_user:${APP_DB_PASSWORD:-app_user}@postgres:5432/${POSTGRES_DB:-counselling}
       APP_ENV: development
       FAKE_LLM: "1"
+      PAYMENTS_FAKE: "1"
+      SMS_PROVIDER: console
       DEMO_MODE: "1"
       TRANSCRIBER: fake
       ANTHROPIC_API_KEY: ""

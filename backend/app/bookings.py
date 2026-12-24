@@ -12,9 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import outbox
+from backend.app import outbox, packages
 from backend.app.auth import get_current_user, get_optional_current_user, require_roles
-from backend.app.billing import invoice_for_booking, void_for_booking
+from backend.app.billing import charge_late_cancellation, invoice_for_booking, late_fee, void_for_booking
 from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text
 from backend.app.db import get_db, system_privileges
 from backend.app.exercises import approved_exercises, with_notice
@@ -283,7 +283,8 @@ def create_booking(
         db.flush()
         events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
         notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
-        invoice_for_booking(db, booking, profile, slot.starts_at)
+        if not packages.use_one(db, booking, therapist.id, slot.starts_at):
+            invoice_for_booking(db, booking, profile, slot.starts_at)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -307,16 +308,20 @@ def notify_change(db: Session, booking: Booking, profile: TherapistProfile, subj
             for who, person in (("client", client), ("therapist", therapist)) if person is not None]
 
 
-def _changeable_booking(db: Session, booking_id: int, user: User) -> tuple[Booking, AvailabilitySlot, TherapistProfile]:
+def _changeable_booking(db: Session, booking_id: int, user: User, *, late_ok: bool = False) -> tuple[Booking, AvailabilitySlot, TherapistProfile]:
     db.query(Booking.id).filter(Booking.id == booking_id).with_for_update().first()  # serialise two changes to one booking
     booking, slot, profile = booking_for_participant(db, booking_id, user)
     now = datetime.now(timezone.utc)
     if slot.starts_at <= now:
         raise HTTPException(status_code=409, detail="This session has already started")
-    if user.role == UserRole.client and slot.starts_at - now < client_change_notice():
+    if user.role == UserRole.client and not late_ok and is_late(slot):
         hours = f"{client_change_notice().total_seconds() / 3600:g}"
         raise HTTPException(status_code=409, detail=f"Sessions can be changed up to {hours} hours before they start. Please contact your practice.")
     return booking, slot, profile
+
+
+def is_late(slot: AvailabilitySlot) -> bool:
+    return slot.starts_at - datetime.now(timezone.utc) < client_change_notice()
 
 
 def session_time(slot: AvailabilitySlot) -> str:
@@ -324,7 +329,7 @@ def session_time(slot: AvailabilitySlot) -> str:
 
 
 @router.post("/bookings/{booking_id}/cancel", dependencies=[Depends(client_rate_limit)], response_model=BookingChangeOut)
-def cancel_booking(booking_id: int, db: Session = Depends(get_db),
+def cancel_booking(booking_id: int, accept_fee: bool = False, db: Session = Depends(get_db),
                    current_user: User = Depends(require_roles(UserRole.client, UserRole.therapist))) -> dict[str, object]:
     """Repeating a cancel is harmless. When a client cancels, the time opens for others; when the therapist does, it is withdrawn."""
     existing = db.get(Booking, booking_id)
@@ -332,14 +337,21 @@ def cancel_booking(booking_id: int, db: Session = Depends(get_db),
         with system_privileges(db):
             slot = db.get_one(AvailabilitySlot, existing.availability_slot_id)
         return {"id": existing.id, "status": CANCELLED, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat()}
-    booking, slot, profile = _changeable_booking(db, booking_id, current_user)
+    booking, slot, profile = _changeable_booking(db, booking_id, current_user, late_ok=True)
+    late = current_user.role == UserRole.client and is_late(slot)
+    if late and (not accept_fee or late_fee(db, booking, profile) is None):
+        _changeable_booking(db, booking_id, current_user)  # says how long before the start this is possible
     now = datetime.now(timezone.utc)
     booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, current_user.id
     if current_user.role == UserRole.therapist:
         slot.withdrawn_at = now
-    void_for_booking(db, booking.id)
+    if late:  # what the client accepted: a fee, or the session from their package
+        charge_late_cancellation(db, booking, profile)
+    else:
+        void_for_booking(db, booking.id)
+        packages.give_back(db, booking)
     db.add(AuditLog(action="booking.cancel", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
-                    details={"by": str(current_user.role)}))
+                    details={"by": str(current_user.role), "late": late}))
     events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
                            kind="session_cancelled", actor_id=current_user.id)
     db.commit()
@@ -514,6 +526,7 @@ def client_dashboard(
         "therapist": therapist_payload(profile, therapist_user, practice),
         "upcoming_session": ({"id": booking.id, "starts_at": slot.starts_at.isoformat(),
                               "ends_at": slot.ends_at.isoformat(), "status": booking.status,
-                              "can_change": slot.starts_at - now >= client_change_notice()} if upcoming else None),
+                              "can_change": not is_late(slot),
+                              "late_fee": late_fee(db, booking, profile) if slot.starts_at > now and is_late(slot) else None} if upcoming else None),
         "approved_exercises": approved_exercises(db, current_user.id),
     })

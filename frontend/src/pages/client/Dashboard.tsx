@@ -4,8 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ConfirmButton } from "@/components/ConfirmButton";
-import { api } from "@/lib/api";
+import { CancelSession } from "@/components/CancelSession";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { useFetch } from "@/lib/useFetch";
 import { useT, type Key } from "@/lib/i18n";
@@ -63,10 +62,9 @@ function Body() {
               <Button asChild><Link to={`/client/session/${data.upcoming_session.id}`}>{t("dashJoin")}</Link></Button>
               <Button variant="outline" asChild><Link to={`/client/intake/${data.upcoming_session.id}`}>{t("dashIntake")}</Link></Button>
               {data.upcoming_session.can_change && data.therapist && <Button variant="outline" asChild><Link to={`/client/book/${data.therapist.id}?move=${data.upcoming_session.id}`}>{t("moveSession")}</Link></Button>}
-              {data.upcoming_session.can_change && <ConfirmButton label={t("cancelSession")} question={t("cancelAsk")} yes={t("cancelYes")} no={t("cancelNo")}
-                onConfirm={() => api(`/bookings/${data.upcoming_session!.id}/cancel`, { method: "POST" }).then(reload)} />}
+              <CancelSession b={data.upcoming_session} onDone={reload} />
             </div>
-            {!data.upcoming_session.can_change && <p className="text-muted-foreground">{t("changeLate")}</p>}
+            {!data.upcoming_session.can_change && <p className="text-muted-foreground">{t(data.upcoming_session.late_fee == null ? "changeLate" : "changeLateFee")}</p>}
           </>
         ) : <p className="text-muted-foreground">{t("dashNoUpcoming")}</p>}
       </CardContent></Card>

@@ -161,6 +161,7 @@ class Practice(Base):
     # how clients pay (billing.BillingDetails), and the number of the last invoice sent
     billing: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
     last_invoice: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    gateway: Mapped[dict | None] = mapped_column(EncryptedJSON("practices.gateway"), nullable=True)  # the practice's own payment keys (gateway.Keys)
     # editable page draft (AI proposes, the owner edits; publishing copies it into page_json)
     page_tagline: Mapped[str | None] = mapped_column(String(200), nullable=True)
     page_text: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -283,6 +284,7 @@ class Booking(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="confirmed")
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    client_package_id: Mapped[int | None] = mapped_column(ForeignKey("client_packages.id", ondelete="SET NULL", name="fk_bookings_client_package", use_alter=True), nullable=True)  # paid from this package
     room_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, default=lambda: secrets.token_hex(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -856,7 +858,8 @@ class Invoice(Base):
     tax: Mapped[int] = mapped_column(Integer, nullable=False)
     total: Mapped[int] = mapped_column(Integer, nullable=False)
     issuer: Mapped[dict] = mapped_column(JSON, nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False)  # due | reported | paid | void
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # due | reported | paid | void | refunded
+    refunded: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # paise given back so far
     method: Mapped[str | None] = mapped_column(String(16), nullable=True)
     reference: Mapped[str | None] = mapped_column(String(40), nullable=True)
     due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -865,6 +868,74 @@ class Invoice(Base):
     reported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OnlinePayment(Base):
+    """One hosted payment page opened for an invoice at the practice's payment provider."""
+    __tablename__ = "online_payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    provider_ref: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    url: Mapped[str] = mapped_column(String(300), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")  # open | paid | closed
+    payment_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class Refund(Base):
+    """Money given back. `sending` that never becomes `done` means the provider did not answer: a person has to look."""
+    __tablename__ = "refunds"
+    __table_args__ = (UniqueConstraint("invoice_id", "client_key", name="uq_refund_once"), CheckConstraint("amount > 0", name="ck_refund_amount"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    reference: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # sending | done | failed
+    client_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class SessionPackage(Base):
+    """Several sessions sold together. Changing or withdrawing one never touches packages already bought."""
+    __tablename__ = "session_packages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(100), nullable=False)
+    sessions: Mapped[int] = mapped_column(Integer, nullable=False)
+    price: Mapped[int] = mapped_column(Integer, nullable=False)  # paise, before tax
+    valid_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class ClientPackage(Base):
+    """A package someone bought. It can be used once its invoice is paid, until `expires_on`."""
+    __tablename__ = "client_packages"
+    __table_args__ = (CheckConstraint("used >= 0 AND used <= sessions", name="ck_client_package_used"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, unique=True)
+    title: Mapped[str] = mapped_column(String(100), nullable=False)
+    sessions: Mapped[int] = mapped_column(Integer, nullable=False)
+    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    expires_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 from backend.app import tenancy  # noqa: E402  (registers the practice_id default on tenant tables)

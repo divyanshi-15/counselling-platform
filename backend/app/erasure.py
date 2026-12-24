@@ -17,7 +17,7 @@ from pydantic import Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from backend.app import jobs, notetaker, outbox
+from backend.app import jobs, notetaker, outbox, packages
 from backend.app.auth import get_current_user, hash_password, verify_password
 from backend.app.billing import void_for_booking
 from backend.app.bookings import CANCELLED, notify_change, session_time
@@ -76,6 +76,13 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("screening_requests", "therapist_user_id"): KEEP,
     ("invoices", "client_id"): KEEP,  # accounts have to be kept; the invoice shows no name once the account is erased
     ("invoices", "therapist_user_id"): KEEP,
+    ("online_payments", "client_id"): KEEP,
+    ("online_payments", "therapist_user_id"): KEEP,
+    ("refunds", "client_id"): KEEP,
+    ("refunds", "therapist_user_id"): KEEP,
+    ("client_packages", "client_id"): KEEP,
+    ("client_packages", "therapist_user_id"): KEEP,
+    ("session_packages", "therapist_user_id"): DELETE,  # an offer; packages already bought are separate rows
     ("messages", "client_id"): KEEP,  # what a client and therapist said to each other is part of the record
     ("messages", "therapist_user_id"): KEEP,
     ("call_sessions", "client_id"): KEEP,
@@ -178,6 +185,7 @@ def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: U
         for booking, slot, profile in _upcoming(db, user) if user.role == UserRole.client else []:
             booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, user.id
             void_for_booking(db, booking.id)
+            packages.give_back(db, booking)
             events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
                                     kind="session_cancelled", actor_id=user.id)
         db.add(AuditLog(action="account.deletion_requested", actor_id=user.id, entity_type="user", entity_id=user.id, details={}))

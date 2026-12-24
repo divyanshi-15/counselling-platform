@@ -10,7 +10,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles
-from backend.app.bookings import CANCELLED, booking_for_participant, client_change_notice, slot_is_taken
+from backend.app.billing import late_fee
+from backend.app.bookings import CANCELLED, booking_for_participant, client_change_notice, is_late, slot_is_taken
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AvailabilitySlot, Booking, TherapistProfile, User, UserRole
 from backend.app.ratelimit import client_rate_limit
@@ -68,6 +69,7 @@ class ClientBooking(BaseModel):
     therapist: str
     past: bool
     can_change: bool
+    late_fee: int | None = None  # paise; cancelling is still possible for this much. 0: nothing more is charged, but nothing comes back
 
 
 class ClientBookingsOut(BaseModel):
@@ -135,13 +137,14 @@ def take_time_off(payload: TimeOffIn, db: Session = Depends(get_db), user: User 
 @router.get("/client/bookings", dependencies=[Depends(client_rate_limit)], response_model=ClientBookingsOut)
 def my_bookings(db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.client))) -> ClientBookingsOut:
     with system_privileges(db):  # own rows only; a session stays listed after its practice stops being public
-        rows = db.execute(select(Booking, AvailabilitySlot, TherapistProfile.id, User.name).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
+        rows = db.execute(select(Booking, AvailabilitySlot, TherapistProfile, User.name).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
                           .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id).join(User, User.id == TherapistProfile.user_id)
                           .where(Booking.client_id == user.id).order_by(AvailabilitySlot.starts_at.desc()).limit(200)).all()
         now = datetime.now(timezone.utc)
         return ClientBookingsOut(items=[ClientBooking(
-            id=b.id, status=b.status, starts_at=s.starts_at, ends_at=s.ends_at, therapist_id=t, therapist=name or "", past=s.ends_at <= now,
-            can_change=b.status != CANCELLED and s.starts_at - now >= client_change_notice()) for b, s, t, name in rows])
+            id=b.id, status=b.status, starts_at=s.starts_at, ends_at=s.ends_at, therapist_id=t.id, therapist=name or "", past=s.ends_at <= now,
+            can_change=b.status != CANCELLED and s.starts_at - now >= client_change_notice(),
+            late_fee=late_fee(db, b, t) if b.status != CANCELLED and s.starts_at > now and is_late(s) else None) for b, s, t, name in rows])
 
 
 @router.get("/bookings/{booking_id}/calendar", response_class=Response)

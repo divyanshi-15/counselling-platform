@@ -858,6 +858,208 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invoices/{invoice_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["checkout_invoices__invoice_id__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/checkout/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Payment
+         * @description The client came back from the payment page. What the address bar says proves nothing, so ask the provider.
+         */
+        post: operations["check_payment_invoices__invoice_id__checkout_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund
+         * @description `online` sends the money back through Razorpay to where it came from. Any other method records what the therapist already did.
+         */
+        post: operations["refund_invoices__invoice_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/refund/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Refund
+         * @description The therapist looked in Razorpay and says what happened to a refund that never got an answer.
+         */
+        post: operations["resolve_refund_invoices__invoice_id__refund_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/gateway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gateway */
+        get: operations["get_gateway_owner_practices__practice_id__gateway_get"];
+        /** Connect Gateway */
+        put: operations["connect_gateway_owner_practices__practice_id__gateway_put"];
+        post?: never;
+        /** Disconnect Gateway */
+        delete: operations["disconnect_gateway_owner_practices__practice_id__gateway_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Packages */
+        get: operations["my_packages_therapists_me_packages_get"];
+        put?: never;
+        /** Add Package */
+        post: operations["add_package_therapists_me_packages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/packages/{package_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Package */
+        delete: operations["withdraw_package_therapists_me_packages__package_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Packages Of Client */
+        get: operations["packages_of_client_clients__client_id__packages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/{therapist_id}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offered Packages
+         * @description Public, like the therapist's fee.
+         */
+        get: operations["offered_packages_therapists__therapist_id__packages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/packages/{package_id}/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy Package */
+        post: operations["buy_package_packages__package_id__buy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Packages */
+        get: operations["client_packages_client_packages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability/weekly": {
         parameters: {
             query?: never;
@@ -3259,6 +3461,11 @@ export interface components {
              * @default false
              */
             invoice_on_booking: boolean;
+            /**
+             * Late Cancel Percent
+             * @default 0
+             */
+            late_cancel_percent: number;
         };
         /** BillingDetails */
         "BillingDetails-Output": {
@@ -3292,6 +3499,11 @@ export interface components {
              * @default false
              */
             invoice_on_booking: boolean;
+            /**
+             * Late Cancel Percent
+             * @default 0
+             */
+            late_cancel_percent: number;
         };
         /** Body_upload_document_therapists_me_documents_post */
         Body_upload_document_therapists_me_documents_post: {
@@ -3343,6 +3555,11 @@ export interface components {
             ends_at: string;
             /** Confirmation Email */
             confirmation_email: string;
+        };
+        /** BoughtOut */
+        BoughtOut: {
+            /** Invoice Id */
+            invoice_id: number;
         };
         /** BrainDumpIn */
         BrainDumpIn: {
@@ -3448,6 +3665,11 @@ export interface components {
         BriefingsOut: {
             /** Items */
             items: components["schemas"]["BriefingItem"][];
+        };
+        /** BuyIn */
+        BuyIn: {
+            /** Key */
+            key: string;
         };
         /** CallOut */
         CallOut: {
@@ -3568,6 +3790,11 @@ export interface components {
             /** Completed At */
             completed_at?: string | null;
         };
+        /** CheckoutOut */
+        CheckoutOut: {
+            /** Url */
+            url: string;
+        };
         /** ClientBooking */
         ClientBooking: {
             /** Id */
@@ -3592,6 +3819,8 @@ export interface components {
             past: boolean;
             /** Can Change */
             can_change: boolean;
+            /** Late Fee */
+            late_fee?: number | null;
         };
         /** ClientBookingsOut */
         ClientBookingsOut: {
@@ -3618,6 +3847,35 @@ export interface components {
             notice: string;
             /** Crisis Line */
             crisis_line: string;
+        };
+        /** ClientPackageOut */
+        ClientPackageOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Therapist */
+            therapist: string;
+            /** Therapist Id */
+            therapist_id: number;
+            /** Sessions */
+            sessions: number;
+            /** Left */
+            left: number;
+            /**
+             * Expires On
+             * Format: date
+             */
+            expires_on: string;
+            /** Status */
+            status: string;
+            /** Invoice Id */
+            invoice_id: number;
+        };
+        /** ClientPackagesOut */
+        ClientPackagesOut: {
+            /** Items */
+            items: components["schemas"]["ClientPackageOut"][];
         };
         /** ClientTrend */
         ClientTrend: {
@@ -4034,6 +4292,29 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** GatewayIn */
+        GatewayIn: {
+            /** Key Id */
+            key_id: string;
+            /** Key Secret */
+            key_secret: string;
+            /** Webhook Secret */
+            webhook_secret: string;
+        };
+        /** GatewayOut */
+        GatewayOut: {
+            /** Connected */
+            connected: boolean;
+            /** Key Ending */
+            key_ending?: string | null;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /** Webhook Url */
+            webhook_url: string;
+        };
         /** GenerateIn */
         GenerateIn: {
             /**
@@ -4362,7 +4643,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "due" | "reported" | "paid" | "void";
+            status: "due" | "reported" | "paid" | "void" | "refunded";
             /** Method */
             method?: string | null;
             /** Reference */
@@ -4380,6 +4661,21 @@ export interface components {
             upi_id?: string | null;
             /** Upi Link */
             upi_link?: string | null;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /**
+             * Refunded
+             * @default 0
+             */
+            refunded: number;
+            /**
+             * Refund Unclear
+             * @default false
+             */
+            refund_unclear: boolean;
         };
         /** InvoicesOut */
         InvoicesOut: {
@@ -4913,7 +5209,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "due" | "reported" | "paid" | "void";
+            status: "due" | "reported" | "paid" | "void" | "refunded";
             /** Method */
             method?: string | null;
             /** Reference */
@@ -4936,6 +5232,40 @@ export interface components {
             to_confirm: number;
             /** Items */
             items: components["schemas"]["OwnerInvoice"][];
+        };
+        /** PackageIn */
+        PackageIn: {
+            /** Title */
+            title: string;
+            /** Sessions */
+            sessions: number;
+            /** Price */
+            price: number | string;
+            /**
+             * Valid Days
+             * @default 180
+             */
+            valid_days: number;
+        };
+        /** PackageOut */
+        PackageOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Sessions */
+            sessions: number;
+            /** Price */
+            price: number;
+            /** Valid Days */
+            valid_days: number;
+            /** Active */
+            active: boolean;
+        };
+        /** PackagesOut */
+        PackagesOut: {
+            /** Items */
+            items: components["schemas"]["PackageOut"][];
         };
         /** PageIn */
         PageIn: {
@@ -5489,6 +5819,25 @@ export interface components {
         RecoveryOut: {
             /** Codes */
             codes: string[];
+        };
+        /** RefundAnswerIn */
+        RefundAnswerIn: {
+            /** Went Through */
+            went_through: boolean;
+        };
+        /** RefundIn */
+        RefundIn: {
+            /** Amount */
+            amount: number | string;
+            /** Key */
+            key: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "online" | "upi" | "cash" | "bank" | "other";
+            /** Reference */
+            reference?: string | null;
         };
         /** RemindersIn */
         RemindersIn: {
@@ -6095,6 +6444,8 @@ export interface components {
              * @default false
              */
             can_change: boolean;
+            /** Late Fee */
+            late_fee?: number | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -7934,6 +8285,436 @@ export interface operations {
             };
         };
     };
+    checkout_invoices__invoice_id__checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_payment_invoices__invoice_id__checkout_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_invoices__invoice_id__refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_refund_invoices__invoice_id__refund_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gateway_owner_practices__practice_id__gateway_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_gateway_owner_practices__practice_id__gateway_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_gateway_owner_practices__practice_id__gateway_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_packages_therapists_me_packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackagesOut"];
+                };
+            };
+        };
+    };
+    add_package_therapists_me_packages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_package_therapists_me_packages__package_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    packages_of_client_clients__client_id__packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPackagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offered_packages_therapists__therapist_id__packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buy_package_packages__package_id__buy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoughtOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_packages_client_packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPackagesOut"];
+                };
+            };
+        };
+    };
     add_weekly_hours_therapists_me_availability_weekly_post: {
         parameters: {
             query?: never;
@@ -8545,7 +9326,9 @@ export interface operations {
     };
     cancel_booking_bookings__booking_id__cancel_post: {
         parameters: {
-            query?: never;
+            query?: {
+                accept_fee?: boolean;
+            };
             header?: never;
             path: {
                 booking_id: number;

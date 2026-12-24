@@ -36,6 +36,7 @@ from backend.app.models import (
     AvailabilitySlot,
     Booking,
     Checkin,
+    ClientPackage,
     ConsentRecord,
     Exercise,
     IntakeResponse,
@@ -289,8 +290,10 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(ConsentRecord).where(ConsentRecord.user_id == user.id).order_by(ConsentRecord.id))],
         "messages": [{"from": "you" if m.sender == "client" else "therapist", "text": m.text, "sent_at": iso(m.created_at)} for m in db.scalars(
             select(Message).where(Message.client_id == user.id).order_by(Message.id))],
-        "invoices": [{"number": i.number, "for": i.description, "total_rupees": i.total / 100, "status": i.status, "sent_at": iso(i.created_at)} for i in db.scalars(
+        "invoices": [{"number": i.number, "for": i.description, "total_rupees": i.total / 100, "refunded_rupees": i.refunded / 100, "status": i.status, "sent_at": iso(i.created_at)} for i in db.scalars(
             select(Invoice).where(Invoice.client_id == user.id).order_by(Invoice.id))],
+        "packages": [{"title": p.title, "sessions": p.sessions, "used": p.used, "use_by": iso(p.expires_on)} for p in db.scalars(
+            select(ClientPackage).where(ClientPackage.client_id == user.id).order_by(ClientPackage.id))],
         "contact": {"phone": contact.phone if contact else None, "session_email": contact is None or contact.session_email,
                     "session_sms": bool(contact and contact.session_sms), "session_whatsapp": bool(contact and contact.session_whatsapp)},
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},

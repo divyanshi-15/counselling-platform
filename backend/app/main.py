@@ -44,6 +44,7 @@ from backend.app.db import engine, get_db
 from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
+from backend.app.gateway import router as gateway_router
 from backend.app.homework import router as homework_router
 from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
@@ -73,6 +74,7 @@ from backend.app.models import (
 from backend.app.notetaker import router as notetaker_router
 from backend.app.notifications import notify_user
 from backend.app.notifications import router as notifications_router
+from backend.app.packages import router as packages_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.reach import router as reach_router
@@ -172,6 +174,8 @@ app.include_router(calls_router)
 app.include_router(notetaker_router)
 app.include_router(homework_router)
 app.include_router(billing_router)
+app.include_router(gateway_router)
+app.include_router(packages_router)
 app.include_router(schedule_router)
 app.include_router(messages_router)
 app.include_router(notifications_router)

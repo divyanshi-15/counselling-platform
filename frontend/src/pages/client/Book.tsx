@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Packages } from "@/components/Packages";
 import { PageHeader } from "@/components/PageHeader";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ function Body() {
       </div>
       {slot && <Button disabled={busy} onClick={() => void confirm()}>{busy ? t("bookBusy") : `${t("bookConfirm")} ${fmt(slot.starts_at)}`}</Button>}
       {error != null && <ErrorMsg error={error} />}
+      {!moving && therapistId && <Packages therapistId={therapistId} />}
     </div>
   );
 }

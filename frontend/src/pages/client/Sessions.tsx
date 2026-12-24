@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ConfirmButton";
+import { CancelSession } from "@/components/CancelSession";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
-import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { fmt, RequireClient, type Schemas } from "./common";
@@ -21,9 +20,9 @@ function Row({ b, reload }: { b: Schemas["ClientBooking"]; reload: () => void })
         <Button variant="outline" asChild><Link to={`/client/intake/${b.id}`}>{t("dashIntake")}</Link></Button>
         <Button variant="outline" asChild><a href={`/api/bookings/${b.id}/calendar`} download>{t("sesCalendar")}</a></Button>
         {b.can_change && <Button variant="outline" asChild><Link to={`/client/book/${b.therapist_id}?move=${b.id}`}>{t("moveSession")}</Link></Button>}
-        {b.can_change && <ConfirmButton label={t("cancelSession")} question={t("cancelAsk")} yes={t("cancelYes")} no={t("cancelNo")} onConfirm={() => api(`/bookings/${b.id}/cancel`, { method: "POST" }).then(reload)} />}
+        <CancelSession b={b} onDone={reload} />
       </div>}
-      {live && !b.can_change && <p className="text-muted-foreground">{t("changeLate")}</p>}
+      {live && !b.can_change && <p className="text-muted-foreground">{t(b.late_fee == null ? "changeLate" : "changeLateFee")}</p>}
     </li>
   );
 }

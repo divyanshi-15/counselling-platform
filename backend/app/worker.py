@@ -12,7 +12,7 @@ from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import erasure, job_handlers, jobs, notetaker, outbox
+from backend.app import erasure, gateway, job_handlers, jobs, notetaker, outbox
 from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.redis_client import redis_url
 
@@ -78,6 +78,11 @@ async def abandoned_recordings(ctx: dict[str, Any]) -> int:
     return await asyncio.to_thread(notetaker.sweep)
 
 
+async def open_payments(ctx: dict[str, Any]) -> int:
+    """Payments whose webhook did not arrive, and payment pages nobody needs any more."""
+    return await asyncio.to_thread(gateway.sweep)
+
+
 async def nightly(ctx: dict[str, Any]) -> int:
     """Fan the overnight check out into one job per therapist."""
     return await asyncio.to_thread(job_handlers.enqueue_nightly)
@@ -104,7 +109,8 @@ class WorkerSettings:
     functions = [run_job]
     cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True),  # once a minute
                  cron(relay_outbox, second=30, run_at_startup=True, unique=True),
-                 cron(erasures, minute=15, second=0, unique=True), cron(abandoned_recordings, minute={5, 35}, second=0, unique=True), *_scheduled()]
+                 cron(erasures, minute=15, second=0, unique=True), cron(abandoned_recordings, minute={5, 35}, second=0, unique=True),
+                 cron(open_payments, minute=set(range(3, 60, 10)), second=20, unique=True), *_scheduled()]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
     job_timeout = max([jobs.JOB_TIMEOUT_SECONDS, *jobs.TIMEOUTS.values()]) + 30

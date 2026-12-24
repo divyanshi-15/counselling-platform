@@ -164,6 +164,7 @@ class UpcomingSession(_Out):
     ends_at: str
     status: str
     can_change: bool = False  # the client can still cancel or move it themselves
+    late_fee: int | None = None  # see schedule.ClientBooking
 
 
 class ApprovedExercise(_Out):

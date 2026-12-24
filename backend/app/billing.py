@@ -16,14 +16,14 @@ from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, require_therapist_of_client
 from backend.app.db import get_db, system_privileges
-from backend.app.models import AuditLog, Booking, Invoice, Practice, TherapistProfile, User, UserRole
+from backend.app.models import AuditLog, Booking, Invoice, Practice, Refund, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 
 router = APIRouter(tags=["billing"])
 IST = timezone(timedelta(hours=5, minutes=30))
 Method = Literal["upi", "cash", "bank", "card", "other"]
-Status = Literal["due", "reported", "paid", "void"]
+Status = Literal["due", "reported", "paid", "void", "refunded"]
 
 
 class BillingDetails(BaseModel):
@@ -33,6 +33,7 @@ class BillingDetails(BaseModel):
     gstin: str = Field(default="", pattern=r"^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$")
     tax_percent: Decimal = Field(default=Decimal(0), ge=0, le=28, decimal_places=2)
     invoice_on_booking: bool = False
+    late_cancel_percent: int = Field(default=0, ge=0, le=100)  # 0: clients cannot cancel late themselves
 
     @field_validator("legal_name", "address", "upi_id", "gstin", mode="before")
     @classmethod
@@ -66,6 +67,9 @@ class InvoiceOut(BaseModel):
     paid_at: datetime | None = None
     upi_id: str | None = None  # only while something is owed
     upi_link: str | None = None
+    online: bool = False  # can be paid on the provider's page
+    refunded: int = 0
+    refund_unclear: bool = False  # a refund got no answer from the provider; only the therapist is told
 
 
 class InvoicesOut(BaseModel):
@@ -141,6 +145,41 @@ def invoice_for_booking(db: Session, booking: Booking, therapist: TherapistProfi
                        due_on=day.date(), description="Session")
 
 
+def late_fee(db: Session, booking: Booking, therapist: TherapistProfile) -> int | None:
+    """What cancelling now would cost the client, in paise with tax. None: the practice has no such rule, or no fee to base it on.
+    0: nothing is owed now, because the session came from a package or was already paid."""
+    with system_privileges(db):
+        practice = db.get(Practice, therapist.practice_id)
+        details = BillingDetails.model_validate((practice.billing if practice else None) or {})
+        if not details.late_cancel_percent:
+            return None
+        inv = db.scalar(select(Invoice).where(Invoice.booking_id == booking.id, Invoice.status != "void"))
+    if booking.client_package_id is not None or (inv is not None and inv.status != "due"):
+        return 0
+    base = inv.subtotal if inv is not None else (therapist.fee or 0) * 100
+    if not base:
+        return None
+    share = _share(base, details)
+    return share + int((Decimal(share) * details.tax_percent / 100).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def _share(base: int, details: BillingDetails) -> int:
+    return max(100, int((Decimal(base) * details.late_cancel_percent / 100).quantize(Decimal(1), ROUND_HALF_UP)))
+
+
+def charge_late_cancellation(db: Session, booking: Booking, therapist: TherapistProfile) -> None:
+    """Replace the session's invoice with the smaller late fee. Money already paid stays: the therapist refunds what they choose to."""
+    if not late_fee(db, booking, therapist):
+        return
+    with system_privileges(db):
+        practice = db.get_one(Practice, therapist.practice_id)
+        inv = db.scalar(select(Invoice).where(Invoice.booking_id == booking.id, Invoice.status == "due"))
+        base = inv.subtotal if inv is not None else (therapist.fee or 0) * 100
+        void_for_booking(db, booking.id)
+        create_invoice(db, client_id=booking.client_id, therapist=therapist, amount=Decimal(_share(base, BillingDetails.model_validate(practice.billing))) / 100,
+                       description="Late cancellation", key=f"late-{booking.id}", due_on=datetime.now(IST).date())
+
+
 def void_for_booking(db: Session, booking_id: int) -> None:
     """A cancelled session is no longer owed. Money already sent stays on record for the practice to sort out."""
     with system_privileges(db):
@@ -151,9 +190,14 @@ def void_for_booking(db: Session, booking_id: int) -> None:
 
 
 def _present(db: Session, rows: Sequence[Invoice]) -> list[InvoiceOut]:
+    viewer = (db.info.get("rls") or {}).get("role")
+    from backend.app.gateway import gateway_for
+
     with system_privileges(db):  # names of the two people on the invoice, and where to pay
         people = {i: n or "" for i, n in db.execute(select(User.id, User.name).where(User.id.in_({r.client_id for r in rows} | {r.therapist_user_id for r in rows})))}
-        upi = {i: (b or {}).get("upi_id", "") for i, b in db.execute(select(Practice.id, Practice.billing).where(Practice.id.in_({r.practice_id for r in rows})))}
+        practices = db.scalars(select(Practice).where(Practice.id.in_({r.practice_id for r in rows}))).all()
+        upi, online = {p.id: (p.billing or {}).get("upi_id", "") for p in practices}, {p.id for p in practices if gateway_for(p) is not None}
+        unclear = set(db.scalars(select(Refund.invoice_id).where(Refund.invoice_id.in_({r.id for r in rows}), Refund.status == "sending"))) if viewer != "client" else set()
     out = []
     for r in rows:
         address = upi.get(r.practice_id or 0) if r.status == "due" else None
@@ -161,7 +205,8 @@ def _present(db: Session, rows: Sequence[Invoice]) -> list[InvoiceOut]:
         out.append(InvoiceOut(
             id=r.id, number=r.number, description=r.description, therapist=people.get(r.therapist_user_id, ""), client=people.get(r.client_id, ""), client_id=r.client_id,
             issuer=Issuer.model_validate(r.issuer), subtotal=r.subtotal, tax_percent=float(r.tax_percent), tax=r.tax, total=r.total, status=cast(Status, r.status), method=r.method,
-            reference=r.reference, due_on=r.due_on, created_at=r.created_at, paid_at=r.paid_at, upi_id=address or None, upi_link=link))
+            reference=r.reference, due_on=r.due_on, created_at=r.created_at, paid_at=r.paid_at, upi_id=address or None, upi_link=link,
+            online=r.status == "due" and r.practice_id in online, refunded=r.refunded, refund_unclear=r.id in unclear))
     return out
 
 
@@ -231,8 +276,8 @@ def send_invoice(client_id: int, payload: InvoiceIn, db: Session = Depends(get_d
 @router.post("/invoices/{invoice_id}/confirm", response_model=InvoiceOut)
 def confirm_payment(invoice_id: int, payload: ConfirmIn, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.therapist))) -> InvoiceOut:
     row = _invoice(db, invoice_id, user)
-    if row.status == "void":
-        raise HTTPException(status_code=409, detail="This invoice was cancelled")
+    if row.status in ("void", "refunded"):
+        raise HTTPException(status_code=409, detail="This invoice was cancelled" if row.status == "void" else "This invoice was refunded")
     if row.status != "paid":
         row.status, row.method, row.paid_at = "paid", payload.method, datetime.now(timezone.utc)
         row.reference = payload.reference or row.reference
@@ -245,7 +290,7 @@ def confirm_payment(invoice_id: int, payload: ConfirmIn, db: Session = Depends(g
 @router.post("/invoices/{invoice_id}/void", response_model=InvoiceOut)
 def cancel_invoice(invoice_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.therapist))) -> InvoiceOut:
     row = _invoice(db, invoice_id, user)
-    if row.status == "paid":
+    if row.status in ("paid", "refunded"):
         raise HTTPException(status_code=409, detail="A paid invoice stays on record")
     if row.status != "void":
         row.status, row.voided_at = "void", datetime.now(timezone.utc)
@@ -289,7 +334,8 @@ def owner_invoices(practice_id: int, db: Session = Depends(get_db), user: User =
     month = datetime.now(IST).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     with system_privileges(db):  # owners cannot read invoices themselves; this returns no client and no description
         here = Invoice.practice_id == practice_id
-        received = db.scalar(select(func.coalesce(func.sum(Invoice.total), 0)).where(here, Invoice.status == "paid", Invoice.paid_at >= month)) or 0
+        received = db.scalar(select(func.coalesce(func.sum(Invoice.total), 0)).where(here, Invoice.status.in_(("paid", "refunded")), Invoice.paid_at >= month)) or 0
+        received -= db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.practice_id == practice_id, Refund.status == "done", Refund.created_at >= month)) or 0
         owed = db.scalar(select(func.coalesce(func.sum(Invoice.total), 0)).where(here, Invoice.status.in_(("due", "reported")))) or 0
         waiting = db.scalar(select(func.count(Invoice.id)).where(here, Invoice.status == "reported")) or 0
         rows = db.execute(select(Invoice, User.name).join(User, User.id == Invoice.therapist_user_id).where(here).order_by(Invoice.id.desc()).limit(200)).all()
