@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import type { Schemas } from "./client/common";
+import { ReminderChoices } from "./ReminderChoices";
 import { Security } from "./Security";
 
 /** Shared busy, error and success state for the small forms below. */
@@ -139,7 +140,7 @@ export default function Account() {
     <div className="space-y-4">
       <PageHeader title={t("accTitle")} />
       <div className="grid items-start gap-4 md:grid-cols-2">
-        <Details user={user} /><Security /><Password first={!user.has_password} /><Devices />
+        <Details user={user} />{(user.role === "client" || user.role === "therapist") && <ReminderChoices client={user.role === "client"} />}<Security /><Password first={!user.has_password} /><Devices />
         {user.role === "client" && <MyData />}
         {user.role !== "admin" && <DeleteAccount role={user.role} />}
       </div>

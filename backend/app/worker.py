@@ -87,11 +87,16 @@ async def reminders(ctx: dict[str, Any]) -> None:
     await asyncio.to_thread(job_handlers.enqueue_reminders)
 
 
+async def session_reminders(ctx: dict[str, Any]) -> None:
+    await asyncio.to_thread(job_handlers.enqueue_session_reminders)
+
+
 def _scheduled() -> list:
     """Time-based jobs run only where SCHEDULER_ENABLED is not 0 (off in development, tests and e2e)."""
     if os.getenv("SCHEDULER_ENABLED", "1") == "0":
         return []
     return [cron(nightly, hour={int(os.getenv("OVERNIGHT_HOUR_UTC", "21"))}, minute={0}, unique=True),
+            cron(session_reminders, minute=set(range(0, 60, 5)), second=10, unique=True),
             cron(reminders, hour={int(os.getenv("REMINDER_HOUR_UTC", "4"))}, minute={0}, unique=True)]
 
 

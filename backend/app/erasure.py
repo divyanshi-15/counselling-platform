@@ -52,6 +52,8 @@ PROFILE = "profile"  # emptied by _erase_therapist
 ON_ERASE: dict[tuple[str, str], str] = {
     ("password_reset_tokens", "user_id"): DELETE,
     ("user_mfa", "user_id"): DELETE,
+    ("contact_preferences", "user_id"): DELETE,
+    ("push_subscriptions", "user_id"): DELETE,
     ("user_identities", "user_id"): DELETE,
     ("account_deletions", "user_id"): KEEP,
     ("practice_invites", "created_by"): KEEP,

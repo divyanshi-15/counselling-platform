@@ -48,10 +48,18 @@ def monitor_therapist(payload: dict) -> None:
 
 @job_handler("reminders.run")
 def reminders_run(payload: dict) -> None:
-    from backend.app import reminders
+    from backend.app import reminders, session_reminders
 
     with SessionLocal() as db:
-        log.info("reminders sent: %s", reminders.run_reminders(db))
+        log.info("reminders sent: %s", reminders.run_reminders(db) | {"invoice": session_reminders.invoice_reminders(db)})
+
+
+@job_handler("reminders.sessions")
+def session_reminders_run(payload: dict) -> None:
+    from backend.app import session_reminders
+
+    with SessionLocal() as db:
+        log.info("session reminders: %s", session_reminders.session_reminders(db))
 
 
 # ---------- scheduled fan-out (called by the worker's cron) ----------
@@ -70,6 +78,12 @@ def enqueue_nightly(day: str | None = None) -> int:
         jobs.enqueue("monitor.therapist", {"therapist_id": user_id}, practice_id=practice_id, user_id=user_id,
                      idempotency_key=f"monitor:{user_id}:{day}")
     return len(rows)
+
+
+def enqueue_session_reminders(now: datetime | None = None) -> None:
+    """The key is the five-minute window, so several workers do not repeat the work."""
+    now = now or datetime.now(timezone.utc)
+    jobs.enqueue("reminders.sessions", {}, idempotency_key=f"session-reminders:{int(now.timestamp()) // 300}")
 
 
 def enqueue_reminders(day: str | None = None) -> None:

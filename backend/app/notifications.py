@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 from backend.app.auth import get_current_user
 from backend.app.db import get_db
 from backend.app.models import Notification, User
+from backend.app.reach import stage_push
 
 router = APIRouter(tags=["notifications"])
 KINDS = {"homework", "homework_done", "homework_feedback", "screening", "screening_done", "message", "session_booked", "session_changed",
-         "session_cancelled", "invoice", "payment_reported", "payment_confirmed", "review", "resource"}
+         "session_cancelled", "invoice", "payment_reported", "payment_confirmed", "review", "resource",
+         "session_soon", "invoice_due"}
 
 
 class NotificationItem(BaseModel):
@@ -40,6 +42,7 @@ def notify_user(db: Session, user_id: int, kind: str, link: str) -> None:
         same.created_at = datetime.now(timezone.utc)
     else:
         db.add(Notification(user_id=user_id, kind=kind, link=link))
+        stage_push(db, user_id)  # once per thing: nothing more buzzes until they have looked
 
 
 def clear_notifications(db: Session, user_id: int, kind: str, link: str) -> None:

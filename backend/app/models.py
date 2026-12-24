@@ -653,6 +653,31 @@ class ReminderLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
+class ContactPreference(Base):
+    """How someone wants to hear about their sessions. No row means email only."""
+    __tablename__ = "contact_preferences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    session_email: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    session_sms: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    session_whatsapp: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    phone: Mapped[str | None] = mapped_column(EncryptedText("contact_preferences.phone"), nullable=True)
+    phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PushSubscription(Base):
+    """A browser that may show notifications. Nothing is ever sent in the push itself, so no encryption keys are kept."""
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
 class LlmUsage(Base):
     """Daily token usage per practice, agent and model. Counts only: never prompts, replies or user text.
     practice_id 0 means the call had no practice scope. Source of truth for budgets; Redis counters are a cache of it."""

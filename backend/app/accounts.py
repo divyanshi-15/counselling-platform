@@ -51,6 +51,7 @@ from backend.app.models import (
     UserRole,
 )
 from backend.app.ratelimit import account_rate_limit, client_rate_limit, count_hit, login_rate_limit
+from backend.app.reach import preference
 from backend.app.schemas import (
     AccountUpdateIn,
     MessageResponse,
@@ -267,7 +268,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
                            .where(Assignment.client_id == user.id).order_by(Assignment.id)).all()
     checkins = db.execute(select(Checkin, func.coalesce(Exercise.title_en, "Task from your therapist")).join(Assignment, Assignment.id == Checkin.assignment_id)
                           .outerjoin(Exercise, Exercise.id == Assignment.exercise_id).where(Assignment.client_id == user.id).order_by(Checkin.id)).all()
-    pref = db.get(ReminderPreference, user.id)
+    pref, contact = db.get(ReminderPreference, user.id), preference(db, user.id)
     body = {
         "about": "Your data from Saarthi. Notes, plans and other clinical records your therapist keeps are not in this file; ask your therapist for those.",
         "exported_at": iso(_now()),
@@ -290,6 +291,8 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(Message).where(Message.client_id == user.id).order_by(Message.id))],
         "invoices": [{"number": i.number, "for": i.description, "total_rupees": i.total / 100, "status": i.status, "sent_at": iso(i.created_at)} for i in db.scalars(
             select(Invoice).where(Invoice.client_id == user.id).order_by(Invoice.id))],
+        "contact": {"phone": contact.phone if contact else None, "session_email": contact is None or contact.session_email,
+                    "session_sms": bool(contact and contact.session_sms), "session_whatsapp": bool(contact and contact.session_whatsapp)},
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},
     }
     _audit(db, user, "account.export")

@@ -37,6 +37,8 @@ HANDLER_CHECKED = {
     ("POST", "/auth/password/change"): "own password, current one required (tests/test_accounts.py)",
     **dict.fromkeys([("POST", "/account/email/send-link"), ("GET", "/account/security"), ("POST", "/account/two-step/start"), ("POST", "/account/two-step/confirm"),
                      ("POST", "/account/two-step/stop"), ("DELETE", "/account/google")], "own account only (tests/test_signin.py)"),
+    **dict.fromkeys([("GET", "/account/reminders"), ("PUT", "/account/reminders"), ("POST", "/account/phone"), ("POST", "/account/phone/confirm"), ("DELETE", "/account/phone"),
+                     ("POST", "/account/push"), ("POST", "/account/push/stop")], "own account only (tests/test_reminders_reach.py)"),
     ("GET", "/notifications"): "own list only (tests/test_care_tools.py)",
     ("POST", "/notifications/read"): "own list only (tests/test_care_tools.py)",
     ("GET", "/screening/instruments"): "published questionnaires, no personal data",

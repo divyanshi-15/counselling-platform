@@ -75,6 +75,7 @@ from backend.app.notifications import notify_user
 from backend.app.notifications import router as notifications_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
+from backend.app.reach import router as reach_router
 from backend.app.redis_client import redis_status
 from backend.app.safety import check_claims, clinical_output_violations, warm_up
 from backend.app.schedule import router as schedule_router
@@ -165,6 +166,7 @@ async def request_context(request: Request, call_next):
 
 app.include_router(accounts_router)
 app.include_router(signin_router)
+app.include_router(reach_router)
 app.include_router(consents_router)
 app.include_router(calls_router)
 app.include_router(notetaker_router)

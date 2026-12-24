@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, SIGNED_OUT, type User } from "./api";
+import { stopPush } from "./push";
 
 interface AuthState {
   user: User | null; loading: boolean;
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const endSession = useCallback(() => { setSignedOut("chosen"); setUser(null); }, []);
   const logout = useCallback(async () => {
+    await stopPush().catch(() => undefined);
     await api("/auth/logout", { method: "POST" });
     endSession();
   }, [endSession]);
