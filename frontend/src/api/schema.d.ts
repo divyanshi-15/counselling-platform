@@ -375,6 +375,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exercises/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library */
+        get: operations["library_exercises_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Homework */
+        get: operations["list_homework_clients__client_id__homework_get"];
+        put?: never;
+        /** Give Homework */
+        post: operations["give_homework_clients__client_id__homework_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/homework/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take Back */
+        delete: operations["take_back_clients__client_id__homework__assignment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/homework/{assignment_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give Feedback */
+        post: operations["give_feedback_clients__client_id__homework__assignment_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threads */
+        get: operations["threads_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Thread */
+        get: operations["read_thread_messages__other_id__get"];
+        put?: never;
+        /** Send Message */
+        post: operations["send_message_messages__other_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{other_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Thread Read */
+        post: operations["mark_thread_read_messages__other_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Notifications */
+        get: operations["my_notifications_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/screening/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Instruments */
+        get: operations["list_instruments_screening_instruments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Screenings */
+        get: operations["client_screenings_clients__client_id__screenings_get"];
+        put?: never;
+        /**
+         * Ask For Screening
+         * @description Asking for one that is already waiting changes its due date.
+         */
+        post: operations["ask_for_screening_clients__client_id__screenings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/screenings/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Screening */
+        delete: operations["withdraw_screening_clients__client_id__screenings__request_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Screenings */
+        get: operations["my_screenings_client_screenings_get"];
+        put?: never;
+        /** Submit Screening */
+        post: operations["submit_screening_client_screenings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability": {
         parameters: {
             query?: never;
@@ -2373,6 +2601,23 @@ export interface components {
             /** Items */
             items: components["schemas"]["AlertItem"][];
         };
+        /** Answer */
+        Answer: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** AnswersIn */
+        AnswersIn: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
+            /** Answers */
+            answers: number[];
+        };
         /** ApprovedExercise */
         ApprovedExercise: {
             /** Assignment Id */
@@ -2385,6 +2630,20 @@ export interface components {
             status: string;
             /** Assigned At */
             assigned_at: string;
+            /** Due On */
+            due_on?: string | null;
+            /** Feedback */
+            feedback?: string | null;
+        };
+        /** AskIn */
+        AskIn: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
+            /** Due On */
+            due_on?: string | null;
         };
         /** AssessmentIn */
         AssessmentIn: {
@@ -2392,7 +2651,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "PHQ9" | "GAD7";
+            type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
             /** Item Scores */
             item_scores: number[];
             /** Taken At */
@@ -3117,6 +3376,22 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExerciseLibraryItem */
+        ExerciseLibraryItem: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Title Hi */
+            title_hi?: string | null;
+            /** Questions */
+            questions: string[];
+        };
+        /** ExerciseLibraryOut */
+        ExerciseLibraryOut: {
+            /** Items */
+            items: components["schemas"]["ExerciseLibraryItem"][];
+        };
         /** ExerciseRef */
         ExerciseRef: {
             /** Slug */
@@ -3146,6 +3421,17 @@ export interface components {
             /** Status */
             status: string;
             template: components["schemas"]["ExerciseTemplate"];
+            /** Instructions */
+            instructions?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Feedback */
+            feedback?: string | null;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /** Text */
+            text: string;
         };
         /** GenerateIn */
         GenerateIn: {
@@ -3159,6 +3445,60 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HomeworkIn */
+        HomeworkIn: {
+            /** Exercise */
+            exercise?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /** Due On */
+            due_on?: string | null;
+        };
+        /** HomeworkItem */
+        HomeworkItem: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Instructions */
+            instructions?: string | null;
+            /** Status */
+            status: string;
+            /** Due On */
+            due_on?: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Responses */
+            responses: components["schemas"]["HomeworkResponse"][];
+        };
+        /** HomeworkOut */
+        HomeworkOut: {
+            /** Items */
+            items: components["schemas"]["HomeworkItem"][];
+        };
+        /** HomeworkResponse */
+        HomeworkResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /** Flagged */
+            flagged: boolean;
+            /** Answers */
+            answers: components["schemas"]["Answer"][];
+            /** Feedback */
+            feedback?: string | null;
         };
         /** IceServer */
         IceServer: {
@@ -3208,6 +3548,28 @@ export interface components {
             exercises_completed: number;
             /** Exercises Assigned */
             exercises_assigned: number;
+        };
+        /** InstrumentOut */
+        InstrumentOut: {
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** About */
+            about: string;
+            /** Question */
+            question: string;
+            /** Items */
+            items: string[];
+            /** Options */
+            options: components["schemas"]["Option"][];
+            /** Source */
+            source: string;
+        };
+        /** InstrumentsOut */
+        InstrumentsOut: {
+            /** Items */
+            items: components["schemas"]["InstrumentOut"][];
         };
         /** IntakeField */
         IntakeField: {
@@ -3580,6 +3942,34 @@ export interface components {
             /** Verified */
             verified: boolean;
         };
+        /** MessageIn */
+        MessageIn: {
+            /** Text */
+            text: string;
+            /** Key */
+            key: string;
+        };
+        /** MessageItem */
+        MessageItem: {
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Text */
+            text: string;
+            /**
+             * Flagged
+             * @default false
+             */
+            flagged: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read */
+            read: boolean;
+        };
         /** MessageResponse */
         MessageResponse: {
             /** Message */
@@ -3705,6 +4095,54 @@ export interface components {
             draft_text?: string | null;
             /** Transcript */
             transcript?: components["schemas"]["TranscriptLine"][];
+        };
+        /** NotificationItem */
+        NotificationItem: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read */
+            read: boolean;
+        };
+        /** NotificationsOut */
+        NotificationsOut: {
+            /** Unread */
+            unread: number;
+            /** Items */
+            items: components["schemas"]["NotificationItem"][];
+        };
+        /** OpenRequest */
+        OpenRequest: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** About */
+            about: string;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** Option */
+        Option: {
+            /** Score */
+            score: number;
+            /** Label */
+            label: string;
         };
         /** OvernightClient */
         OvernightClient: {
@@ -4348,6 +4786,17 @@ export interface components {
             message: string | null;
             action: components["schemas"]["PlanActionOut"] | null;
         };
+        /** ScaleOut */
+        ScaleOut: {
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
+            /** Max */
+            max: number;
+            /** Band */
+            band?: string | null;
+        };
         /** ScorePoint */
         ScorePoint: {
             /** Taken At */
@@ -4385,6 +4834,51 @@ export interface components {
             item9_positive: boolean;
             PHQ9?: components["schemas"]["ScoreSeries"] | null;
             GAD7?: components["schemas"]["ScoreSeries"] | null;
+        };
+        /** ScreeningResult */
+        ScreeningResult: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Scales */
+            scales: components["schemas"]["ScaleOut"][];
+            /** Answers */
+            answers?: number[] | null;
+            /**
+             * Item9 Positive
+             * @default false
+             */
+            item9_positive: boolean;
+        };
+        /** ScreeningsOut */
+        ScreeningsOut: {
+            /** Open */
+            open: components["schemas"]["OpenRequest"][];
+            /** Results */
+            results: components["schemas"]["ScreeningResult"][];
+            /**
+             * Note
+             * @default This is a screening result to talk over with a therapist. It is not a diagnosis.
+             */
+            note: string;
+        };
+        /** SentOut */
+        SentOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "crisis";
+            /** Message */
+            message?: string | null;
         };
         /** SessionKpi */
         SessionKpi: {
@@ -4526,6 +5020,22 @@ export interface components {
             text_en: string;
             /** Text Hi */
             text_hi?: string | null;
+        };
+        /** SubmittedOut */
+        SubmittedOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "saved" | "crisis";
+            /** Message */
+            message?: string | null;
+            result?: components["schemas"]["ScreeningResult"] | null;
+            /**
+             * Note
+             * @default This is a screening result to talk over with a therapist. It is not a diagnosis.
+             */
+            note: string;
         };
         /** TemplateField */
         TemplateField: {
@@ -4681,6 +5191,36 @@ export interface components {
             available_slots: number;
             /** Utilisation */
             utilisation: number | null;
+        };
+        /** ThreadItem */
+        ThreadItem: {
+            /** User Id */
+            user_id: number;
+            /** Name */
+            name: string;
+            /** Last At */
+            last_at?: string | null;
+            /**
+             * Unread
+             * @default 0
+             */
+            unread: number;
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            /** Name */
+            name: string;
+            /** Items */
+            items: components["schemas"]["MessageItem"][];
+            /** More */
+            more: boolean;
+            /** Can Write */
+            can_write: boolean;
+        };
+        /** ThreadsOut */
+        ThreadsOut: {
+            /** Items */
+            items: components["schemas"]["ThreadItem"][];
         };
         /** TokenIn */
         TokenIn: {
@@ -5538,6 +6078,486 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_exercises_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseLibraryOut"];
+                };
+            };
+        };
+    };
+    list_homework_clients__client_id__homework_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_homework_clients__client_id__homework_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_clients__client_id__homework__assignment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                assignment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_feedback_clients__client_id__homework__assignment_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                assignment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsOut"];
+                };
+            };
+        };
+    };
+    read_thread_messages__other_id__get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: never;
+            path: {
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_messages__other_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_thread_read_messages__other_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_notifications_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+        };
+    };
+    mark_read_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+        };
+    };
+    list_instruments_screening_instruments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentsOut"];
+                };
+            };
+        };
+    };
+    client_screenings_clients__client_id__screenings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_screening_clients__client_id__screenings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_screening_clients__client_id__screenings__request_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_screenings_client_screenings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningsOut"];
+                };
+            };
+        };
+    };
+    submit_screening_client_screenings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedOut"];
                 };
             };
             /** @description Validation Error */

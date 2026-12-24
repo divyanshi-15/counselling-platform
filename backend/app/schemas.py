@@ -112,7 +112,7 @@ class SessionNotesIn(BaseModel):
 
 
 class AssessmentIn(BaseModel):
-    type: Literal["PHQ9", "GAD7"]
+    type: Literal["PHQ9", "GAD7", "DASS21", "K10", "PCL5"]
     item_scores: list[int]
     taken_at: datetime | None = None
 
@@ -170,6 +170,8 @@ class ApprovedExercise(_Out):
     title: str
     status: str
     assigned_at: str
+    due_on: str | None = None
+    feedback: str | None = None
 
 
 class ClientDashboardOut(Notice):
@@ -202,6 +204,9 @@ class ExerciseTemplateOut(Notice):
     title: str
     status: str
     template: ExerciseTemplate
+    instructions: str | None = None
+    due_on: str | None = None
+    feedback: str | None = None
 
 
 class CheckinOut(Notice):

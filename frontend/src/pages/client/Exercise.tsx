@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Input, Textarea } from "@/components/ui/input";
 import { ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { CrisisBox, RequireClient, type Schemas } from "./common";
 
@@ -14,6 +15,7 @@ type Res = Schemas["CheckinOut"];
 
 function Body() {
   const { assignmentId } = useParams();
+  const t = useT();
   const ex = useFetch<Tpl>(`/client/assignments/${assignmentId}/exercise`);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,8 @@ function Body() {
   return (
     <form onSubmit={(e) => void save(e)} className="space-y-4">
       <PageHeader title={ex.data.title} />
+      {ex.data.instructions && <p className="whitespace-pre-wrap">{ex.data.instructions}</p>}
+      {ex.data.feedback && <div className="rounded-lg border-l-4 border-primary bg-primary-soft p-3 text-sm"><p className="font-medium">{t("hwFeedback")}</p><p className="whitespace-pre-wrap">{ex.data.feedback}</p></div>}
       {ex.data.template.fields.map((f) => (
         <div key={f.id} className="space-y-1">
           <Label htmlFor={f.id}>{f.label}{f.required ? " *" : ""}</Label>

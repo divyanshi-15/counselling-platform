@@ -1,6 +1,14 @@
 import { useAuth } from "./auth";
 
 const en = {
+  bell: "Notifications", bellNone: "Nothing new.", n_homework: "New homework from your therapist", n_homework_done: "A client finished their homework", n_homework_feedback: "Feedback on your homework",
+  n_screening: "Your therapist sent you a questionnaire", n_screening_done: "A client completed a questionnaire", n_message: "New message", n_session_booked: "New session booked", n_session_changed: "A session was moved",
+  n_session_cancelled: "A session was cancelled", n_invoice: "New invoice", n_payment_reported: "A client says they have paid", n_payment_confirmed: "Your payment was received", n_review: "New feedback about a session", n_resource: "Your therapist shared something to read",
+  msgTitle: "Messages", msgHint: "Write to your therapist between sessions.", msgNobody: "Once you book a session you can message your therapist here.", msgNone: "No messages yet.", msgNew: "new", msgOlder: "Show earlier messages",
+  msgNotUrgent: "Your therapist reads messages when they can, not around the clock. In an emergency call Tele-MANAS 14416.", msgWrite: "Your message", msgSend: "Send", msgRead: "read", msgBack: "Back to messages", msgClosed: "New messages open again when you have a session together.",
+  scrTitle: "Questionnaires", scrHint: "Short, well-known questionnaires about mood, worry and stress.", scrIntro: "These help you and your therapist see how things change over time.", scrAsked: "From your therapist", scrOwn: "Take one yourself", scrStart: "Start",
+  scrResults: "Your results", scrNoResults: "No results yet.", scrNotDiagnosis: "A score is a starting point to talk over with a therapist. It is not a diagnosis.", scrDone: "Thank you. Your answers are saved.", scrEnglish: "Choose the answer that fits best.",
+  scrBack: "Back", scrNext: "Next", scrFinish: "Finish", dueBy: "due by", hwOpen: "to do", hwDone: "done", hwFeedback: "Your therapist's feedback", hwFeedbackNew: "Feedback from your therapist",
   callTitle: "Session with {name}", callOpens: "The room opens on", callClosed: "This session has finished.", callAgree: "I have read this and I agree", callContinue: "Continue", callJoin: "Join now", callYou: "You",
   callMute: "Mute", callUnmute: "Unmute", callCamOff: "Camera off", callCamOn: "Camera on", callShare: "Share screen", callShareStop: "Stop sharing", callLeave: "Leave",
   callConnecting: "Connecting…", callWaitTherapist: "Waiting for {name}. This page will connect by itself.", callWaitAdmit: "Your therapist is here and will let you in shortly.", callLinkFailed: "The connection was lost.",
@@ -60,6 +68,14 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  bell: "सूचनाएँ", bellNone: "कुछ नया नहीं है।", n_homework: "आपके थेरेपिस्ट से नया अभ्यास", n_homework_done: "एक क्लाइंट ने अभ्यास पूरा किया", n_homework_feedback: "आपके अभ्यास पर प्रतिक्रिया",
+  n_screening: "आपके थेरेपिस्ट ने एक प्रश्नावली भेजी है", n_screening_done: "एक क्लाइंट ने प्रश्नावली पूरी की", n_message: "नया संदेश", n_session_booked: "नया सत्र बुक हुआ", n_session_changed: "एक सत्र का समय बदला गया",
+  n_session_cancelled: "एक सत्र रद्द हुआ", n_invoice: "नया बिल", n_payment_reported: "एक क्लाइंट ने भुगतान की सूचना दी", n_payment_confirmed: "आपका भुगतान मिल गया", n_review: "एक सत्र पर नई प्रतिक्रिया", n_resource: "आपके थेरेपिस्ट ने पढ़ने के लिए कुछ साझा किया",
+  msgTitle: "संदेश", msgHint: "सत्रों के बीच अपने थेरेपिस्ट को लिखें।", msgNobody: "सत्र बुक करने के बाद आप यहाँ अपने थेरेपिस्ट को संदेश भेज सकते हैं।", msgNone: "अभी कोई संदेश नहीं।", msgNew: "नए", msgOlder: "पुराने संदेश दिखाएँ",
+  msgNotUrgent: "आपके थेरेपिस्ट संदेश तब पढ़ते हैं जब समय मिलता है, चौबीसों घंटे नहीं। आपात स्थिति में टेली-मानस 14416 पर कॉल करें।", msgWrite: "आपका संदेश", msgSend: "भेजें", msgRead: "पढ़ा गया", msgBack: "संदेशों पर वापस जाएँ", msgClosed: "साथ में सत्र होने पर नए संदेश फिर खुल जाएँगे।",
+  scrTitle: "प्रश्नावलियाँ", scrHint: "मूड, चिंता और तनाव के बारे में छोटी, जानी-मानी प्रश्नावलियाँ।", scrIntro: "इनसे आप और आपके थेरेपिस्ट देख पाते हैं कि समय के साथ क्या बदल रहा है।", scrAsked: "आपके थेरेपिस्ट की ओर से", scrOwn: "खुद भरें", scrStart: "शुरू करें",
+  scrResults: "आपके परिणाम", scrNoResults: "अभी कोई परिणाम नहीं।", scrNotDiagnosis: "स्कोर थेरेपिस्ट से बातचीत की शुरुआत है। यह किसी बीमारी की पहचान नहीं है।", scrDone: "धन्यवाद। आपके उत्तर सहेज लिए गए हैं।", scrEnglish: "ये प्रश्नावलियाँ अभी केवल अंग्रेज़ी में हैं। ज़रूरत हो तो अपने थेरेपिस्ट के साथ मिलकर भरें।",
+  scrBack: "पीछे", scrNext: "आगे", scrFinish: "पूरा करें", dueBy: "तक करें:", hwOpen: "करना है", hwDone: "पूरा", hwFeedback: "आपके थेरेपिस्ट की प्रतिक्रिया", hwFeedbackNew: "थेरेपिस्ट की प्रतिक्रिया मिली",
   callTitle: "{name} के साथ सत्र", callOpens: "कमरा खुलेगा:", callClosed: "यह सत्र समाप्त हो चुका है।", callAgree: "मैंने यह पढ़ लिया है और मैं सहमत हूँ", callContinue: "आगे बढ़ें", callJoin: "अभी जुड़ें", callYou: "आप",
   callMute: "आवाज़ बंद करें", callUnmute: "आवाज़ चालू करें", callCamOff: "कैमरा बंद करें", callCamOn: "कैमरा चालू करें", callShare: "स्क्रीन दिखाएँ", callShareStop: "स्क्रीन दिखाना बंद करें", callLeave: "बाहर जाएँ",
   callConnecting: "जोड़ा जा रहा है…", callWaitTherapist: "{name} की प्रतीक्षा है। यह पेज अपने आप जुड़ जाएगा।", callWaitAdmit: "आपके थेरेपिस्ट आ गए हैं और आपको जल्द ही अंदर लेंगे।", callLinkFailed: "कनेक्शन टूट गया।",

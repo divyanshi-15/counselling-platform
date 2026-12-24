@@ -7,10 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db import system_privileges
+from backend.app.instruments import INSTRUMENTS
 from backend.app.models import Alert, MoodCheckin
 from backend.app.safety import free_text_values, risk_scan
-
-ASSESSMENT_ITEMS = {"PHQ9": 9, "GAD7": 7}
 
 
 def scan_client_text(value: object) -> dict | None:
@@ -43,11 +42,12 @@ def risk_alert_exists(db: Session, dedupe_key: str) -> bool:
 
 
 def assessment_total(kind: str, item_scores: list[int]) -> int:
-    expected = ASSESSMENT_ITEMS.get(kind)
-    if expected is None:
-        raise ValueError("type must be PHQ9 or GAD7")
-    if len(item_scores) != expected or any(not isinstance(s, int) or s < 0 or s > 3 for s in item_scores):
-        raise ValueError(f"{kind} needs {expected} item scores, each 0-3")
+    test = INSTRUMENTS.get(kind)
+    if test is None:
+        raise ValueError(f"type must be one of {', '.join(INSTRUMENTS)}")
+    low, high = test.options[0][0], test.options[-1][0]
+    if len(item_scores) != len(test.items) or any(not isinstance(s, int) or not low <= s <= high for s in item_scores):
+        raise ValueError(f"{kind} needs {len(test.items)} item scores, each {low}-{high}")
     return sum(item_scores)
 
 

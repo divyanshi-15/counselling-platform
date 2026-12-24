@@ -28,6 +28,7 @@ from backend.app.models import (
     User,
     UserRole,
 )
+from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 from backend.app.safety import crisis_message
 from backend.app.schemas import (
@@ -280,6 +281,7 @@ def create_booking(
     try:
         db.flush()
         events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
+        notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -291,10 +293,13 @@ def create_booking(
             "confirmation_email": email_status}
 
 
-def notify_change(db: Session, booking: Booking, profile: TherapistProfile, subject: str, line: str) -> list[int]:
+def notify_change(db: Session, booking: Booking, profile: TherapistProfile, subject: str, line: str, *, kind: str, actor_id: int) -> list[int]:
     """Tell both people. No clinical content, and no reason: that is between the client and the therapist."""
     client, therapist = db.get(User, booking.client_id), db.get(User, profile.user_id)
     body = f"{line}\n\nYou can see your sessions in Saarthi.\n"
+    for person, link in ((client, "/client/sessions"), (therapist, "/therapist/bookings")):
+        if person is not None and person.id != actor_id:
+            notify_user(db, person.id, kind, link)
     batch = uuid4().hex  # a booking can move more than once, so each change is its own message
     return [outbox.add(db, "email", f"booking:{booking.id}:{batch}:{who}", {"to": person.email, "subject": subject, "body": body}).id
             for who, person in (("client", client), ("therapist", therapist)) if person is not None]
@@ -332,7 +337,8 @@ def cancel_booking(booking_id: int, db: Session = Depends(get_db),
         slot.withdrawn_at = now
     db.add(AuditLog(action="booking.cancel", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
                     details={"by": str(current_user.role)}))
-    events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.")
+    events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
+                           kind="session_cancelled", actor_id=current_user.id)
     db.commit()
     for event_id in events:
         outbox.dispatch(event_id)
@@ -355,7 +361,7 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
         try:
             db.flush()
             events = notify_change(db, booking, profile, "A counselling session was moved",
-                                         f"The session on {session_time(old)} was moved to {session_time(slot)}.")
+                                   f"The session on {session_time(old)} was moved to {session_time(slot)}.", kind="session_changed", actor_id=current_user.id)
             db.commit()
         except IntegrityError as exc:
             db.rollback()

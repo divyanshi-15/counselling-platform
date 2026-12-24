@@ -36,6 +36,9 @@ const Insights = skill("Insights");
 const Journal = skill("Journal");
 const Journeys = skill("Journeys");
 const Reminders = skill("Reminders");
+const ClientMessages = lazy(() => import("@/pages/Messages").then((m) => ({ default: m.ClientMessages })));
+const TherapistMessages = lazy(() => import("@/pages/Messages").then((m) => ({ default: m.TherapistMessages })));
+const Screening = lazy(() => import("@/pages/client/Screening"));
 const Today = lazy(() => import("@/pages/therapist/Today"));
 const Inbox = lazy(() => import("@/pages/therapist/Inbox"));
 const Activity = lazy(() => import("@/pages/therapist/Activity"));
@@ -77,6 +80,12 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/client/journeys" element={<Journeys />} />
             <Route path="/client/insights" element={<Insights />} />
             <Route path="/client/reminders" element={<Reminders />} />
+            <Route path="/client/messages" element={<ClientMessages />} />
+            <Route path="/client/messages/:userId" element={<ClientMessages />} />
+            <Route path="/client/screening" element={<Screening />} />
+            <Route path="/client/screening/:type" element={<Screening />} />
+            <Route path="/therapist/messages" element={<TherapistMessages />} />
+            <Route path="/therapist/messages/:userId" element={<TherapistMessages />} />
             <Route path="/therapist" element={<Today />} />
             <Route path="/therapist/inbox" element={<Inbox />} />
             <Route path="/therapist/activity" element={<Activity />} />

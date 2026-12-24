@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -42,6 +43,7 @@ from backend.app.db import engine, get_db
 from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
+from backend.app.homework import router as homework_router
 from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
@@ -49,6 +51,7 @@ from backend.app.launch_flow import apply_launch_plan
 from backend.app.launch_flow import router as launch_router
 from backend.app.llm_budget import llm_scope
 from backend.app.logging_config import configure_logging, end_context, start_context
+from backend.app.messages import router as messages_router
 from backend.app.models import (
     AgentRun,
     Alert,
@@ -67,10 +70,12 @@ from backend.app.models import (
     UserRole,
 )
 from backend.app.notetaker import router as notetaker_router
+from backend.app.notifications import notify_user
+from backend.app.notifications import router as notifications_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.redis_client import redis_status
-from backend.app.safety import check_claims, clinical_output_violations
+from backend.app.safety import check_claims, clinical_output_violations, warm_up
 from backend.app.schemas import (
     AdminTherapistsOut,
     AgentRunsOut,
@@ -101,6 +106,7 @@ from backend.app.schemas import (
     TherapistProfileIn,
     TherapistProfileOut,
 )
+from backend.app.screening import router as screening_router
 from backend.app.security import assert_safe_secrets, is_cross_site_write
 from backend.app.session_notes import save_notes, session_payload, therapist_booking
 from backend.app.skills import router as skills_router
@@ -114,6 +120,8 @@ async def lifespan(_: FastAPI):
     assert_safe_secrets()
     assert_keys_configured()
     transcribe.assert_safe_config()
+    if os.getenv("WARM_SAFETY_MODEL", "1") == "1":
+        threading.Thread(target=warm_up, name="warm-up", daemon=True).start()  # the app answers requests meanwhile
     yield
 
 
@@ -156,6 +164,10 @@ app.include_router(accounts_router)
 app.include_router(consents_router)
 app.include_router(calls_router)
 app.include_router(notetaker_router)
+app.include_router(homework_router)
+app.include_router(messages_router)
+app.include_router(notifications_router)
+app.include_router(screening_router)
 app.include_router(bookings_router)
 app.include_router(erasure_router)
 app.include_router(exercises_router)
@@ -299,6 +311,7 @@ def _release_exercise(db: Session, action: PendingAction, user: User, slug: obje
     exercise = db.query(Exercise).filter(Exercise.slug == (slug or action.payload.get("exercise"))).first()
     if exercise is None or not isinstance(client_id, int) or not therapist_has_client(db, user.id, client_id):
         raise HTTPException(status_code=409, detail="Exercise release is unavailable")
+    notify_user(db, client_id, "homework", "/client")
     db.add(Assignment(client_id=client_id, therapist_user_id=user.id, exercise_id=exercise.id,
                       pending_action_id=action.id, status="assigned"))
     action.status = "approved"

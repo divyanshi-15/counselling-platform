@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+import threading
 from typing import Protocol
 
 from backend.app.config import settings
@@ -27,7 +28,7 @@ class FastEmbedEmbedder:
                 model=model_name, pooling=PoolingType.MEAN, normalization=True,
                 sources=ModelSource(hf=model_name), dim=EMBEDDING_DIM, model_file="onnx/model.onnx",
             )
-        self._model = TextEmbedding(model_name, cache_dir=cache_dir)
+        self._model = TextEmbedding(model_name, cache_dir=cache_dir, threads=settings.embedding_threads)  # capped, so one scan cannot take every core
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         return [v.tolist() for v in self._model.embed([f"passage: {t}" for t in texts])]
@@ -56,6 +57,7 @@ class FakeEmbedder:
 
 
 _embedder: Embedder | None = None
+_loading = threading.Lock()
 
 
 def set_embedder(embedder: Embedder | None) -> None:
@@ -65,6 +67,7 @@ def set_embedder(embedder: Embedder | None) -> None:
 
 def get_embedder() -> Embedder:
     global _embedder
-    if _embedder is None:
-        _embedder = FastEmbedEmbedder()
-    return _embedder
+    with _loading:  # loading takes seconds: requests that arrive meanwhile wait for the same model
+        if _embedder is None:
+            _embedder = FastEmbedEmbedder()
+        return _embedder

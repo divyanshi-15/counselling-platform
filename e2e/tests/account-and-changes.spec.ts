@@ -78,7 +78,7 @@ test("account page: language, password, data download and logging out everywhere
 
   await page.getByLabel("Language").selectOption("hi");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "मेरा खाता" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "मेरा खाता", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "सभी डिवाइस से लॉग आउट करें" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await other.goto("/client");
@@ -99,7 +99,7 @@ test("pages fit a phone and run under the content security policy", async ({ bro
   for (const path of ["/", "/directory", "/p/calm-minds-bengaluru", "/login", "/signup", "/forgot-password", "/reset-password", "/safety", "/privacy", "/contact", "/no-such-page"]) await fits(path);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   for (const [email, password, home, paths] of [
-    ["client@example.com", "client123", /\/client$/, ["/client", "/client/check-in", "/client/journal", "/client/insights", "/client/journeys", "/client/reminders", "/account"]],
+    ["client@example.com", "client123", /\/client$/, ["/client", "/client/check-in", "/client/journal", "/client/insights", "/client/journeys", "/client/reminders", "/client/messages", "/client/screening", "/client/screening/PCL5", "/account"]],
     ["therapist@example.com", "therapist123", /\/therapist$/, ["/therapist", "/therapist/inbox", "/therapist/bookings", "/therapist/availability", "/therapist/profile", "/therapist/activity"]],
     ["owner@example.com", "owner123", /\/owner$/, ["/owner"]],
   ] as [string, string, RegExp, string[]][]) {

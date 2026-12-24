@@ -487,9 +487,13 @@ class Assignment(Base):
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id", ondelete="RESTRICT"), nullable=False)
-    # unique: one approved release action creates at most one assignment
-    pending_action_id: Mapped[int] = mapped_column(ForeignKey("pending_actions.id", ondelete="CASCADE"), unique=True, nullable=False)
+    # a library exercise, or a task the therapist wrote (title and instructions)
+    exercise_id: Mapped[int | None] = mapped_column(ForeignKey("exercises.id", ondelete="RESTRICT"), nullable=True)
+    title: Mapped[str | None] = mapped_column(EncryptedText("assignments.title"), nullable=True)
+    instructions: Mapped[str | None] = mapped_column(EncryptedText("assignments.instructions"), nullable=True)
+    due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # unique: one approved release action creates at most one assignment; empty when the therapist assigned it directly
+    pending_action_id: Mapped[int | None] = mapped_column(ForeignKey("pending_actions.id", ondelete="CASCADE"), unique=True, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="assigned")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -503,6 +507,8 @@ class Checkin(Base):
     responses_json: Mapped[dict] = mapped_column(EncryptedJSON("checkins.responses_json"), nullable=False, default=dict)
     flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    feedback: Mapped[str | None] = mapped_column(EncryptedText("checkins.feedback"), nullable=True)  # from the therapist, shown to the client
+    feedback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class MoodCheckin(Base):
@@ -719,6 +725,51 @@ class SessionRecording(Base):
     draft_json: Mapped[dict | None] = mapped_column(EncryptedJSON("session_recordings.draft_json"), nullable=True)
     draft_note: Mapped[str | None] = mapped_column(String(200), nullable=True)  # why there is no draft, or what it leaves out
     risk_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class ScreeningRequest(Base):
+    """A questionnaire a therapist asked for. Open until `assessment_id` points at the completed one."""
+    __tablename__ = "screening_requests"
+    __table_args__ = (Index("uq_screening_open", "client_id", "therapist_user_id", "type", unique=True, postgresql_where=text("assessment_id IS NULL")),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    type: Mapped[str] = mapped_column(String(8), nullable=False)
+    due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    assessment_id: Mapped[int | None] = mapped_column(ForeignKey("assessments.id", ondelete="CASCADE"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class Message(Base):
+    """One message between a client and their therapist. The pair is the thread."""
+    __tablename__ = "messages"
+    __table_args__ = (UniqueConstraint("client_id", "therapist_user_id", "sender", "client_key", name="uq_message_once"),
+                      Index("ix_messages_thread", "client_id", "therapist_user_id", "id"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)  # client | therapist
+    text: Mapped[str] = mapped_column(EncryptedText("messages.text"), nullable=False)
+    flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    client_key: Mapped[str] = mapped_column(String(64), nullable=False)  # chosen by the browser, so a retry never sends twice
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Notification(Base):
+    """"Something is waiting for you": a kind and where to find it, never any clinical text."""
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    link: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 from backend.app import tenancy  # noqa: E402  (registers the practice_id default on tenant tables)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 
+os.environ["WARM_SAFETY_MODEL"] = "0"  # tests load the model when they need it
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("JOBS_INLINE", "1")  # background jobs run in-process so tests see their effects at once
 os.environ["SMTP_HOST"] = ""  # .env may hold real mail credentials; tests that need SMTP set their own fake

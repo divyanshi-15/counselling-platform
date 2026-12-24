@@ -66,6 +66,11 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("assessments", "recorded_by"): KEEP,
     ("alerts", "client_id"): KEEP,
     ("consent_records", "user_id"): KEEP,
+    ("notifications", "user_id"): DELETE,
+    ("screening_requests", "client_id"): KEEP,  # goes with the assessments it asked for
+    ("screening_requests", "therapist_user_id"): KEEP,
+    ("messages", "client_id"): KEEP,  # what a client and therapist said to each other is part of the record
+    ("messages", "therapist_user_id"): KEEP,
     ("call_sessions", "client_id"): KEEP,
     ("call_sessions", "therapist_user_id"): KEEP,
     ("session_recordings", "client_id"): DELETE,  # unaccepted transcripts and drafts; accepted ones live in the session notes
@@ -163,7 +168,8 @@ def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: U
         db.add(row)
         for booking, slot, profile in _upcoming(db, user) if user.role == UserRole.client else []:
             booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, user.id
-            events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.")
+            events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
+                                    kind="session_cancelled", actor_id=user.id)
         db.add(AuditLog(action="account.deletion_requested", actor_id=user.id, entity_type="user", entity_id=user.id, details={}))
         events.append(outbox.add(db, "email", f"account-deletion:{user.id}:{int(now.timestamp())}", {
             "to": user.email, "subject": "Your Saarthi account will be deleted",

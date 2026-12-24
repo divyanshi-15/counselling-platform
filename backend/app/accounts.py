@@ -13,7 +13,7 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,7 @@ from backend.app.models import (
     Exercise,
     IntakeResponse,
     JournalEntry,
+    Message,
     MoodCheckin,
     PasswordResetToken,
     Practice,
@@ -251,10 +252,10 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
                               .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
                               .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == TherapistProfile.practice_id)
                               .where(Booking.client_id == user.id).order_by(AvailabilitySlot.starts_at)).all()
-    exercises = db.execute(select(Assignment, Exercise.title_en).join(Exercise, Exercise.id == Assignment.exercise_id)
+    exercises = db.execute(select(Assignment, func.coalesce(Exercise.title_en, "Task from your therapist")).outerjoin(Exercise, Exercise.id == Assignment.exercise_id)
                            .where(Assignment.client_id == user.id).order_by(Assignment.id)).all()
-    checkins = db.execute(select(Checkin, Exercise.title_en).join(Assignment, Assignment.id == Checkin.assignment_id)
-                          .join(Exercise, Exercise.id == Assignment.exercise_id).where(Assignment.client_id == user.id).order_by(Checkin.id)).all()
+    checkins = db.execute(select(Checkin, func.coalesce(Exercise.title_en, "Task from your therapist")).join(Assignment, Assignment.id == Checkin.assignment_id)
+                          .outerjoin(Exercise, Exercise.id == Assignment.exercise_id).where(Assignment.client_id == user.id).order_by(Checkin.id)).all()
     pref = db.get(ReminderPreference, user.id)
     body = {
         "about": "Your data from Saarthi. Notes, plans and other clinical records your therapist keeps are not in this file; ask your therapist for those.",
@@ -268,12 +269,14 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(MoodCheckin).where(MoodCheckin.client_id == user.id).order_by(MoodCheckin.entry_date))],
         "journal": [{"written_at": iso(r.created_at), "text": r.text, "shared_with_therapist": r.shared} for r in db.scalars(
             select(JournalEntry).where(JournalEntry.client_id == user.id).order_by(JournalEntry.id))],
-        "exercises": [{"title": title, "status": a.status, "assigned_at": iso(a.created_at)} for a, title in exercises],
-        "exercise_checkins": [{"exercise": title, "completed_at": iso(c.completed_at), "responses": c.responses_json} for c, title in checkins],
+        "exercises": [{"title": a.title or title, "status": a.status, "assigned_at": iso(a.created_at)} for a, title in exercises],
+        "exercise_checkins": [{"exercise": title, "completed_at": iso(c.completed_at), "responses": c.responses_json, "therapist_feedback": c.feedback} for c, title in checkins],
         "assessments": [{"type": r.type, "total": r.total, "taken_at": iso(r.taken_at)} for r in db.scalars(
             select(Assessment).where(Assessment.client_id == user.id).order_by(Assessment.taken_at))],
         "consents": [{"kind": r.kind, "version": r.version, "granted": r.granted, "at": iso(r.created_at)} for r in db.scalars(
             select(ConsentRecord).where(ConsentRecord.user_id == user.id).order_by(ConsentRecord.id))],
+        "messages": [{"from": "you" if m.sender == "client" else "therapist", "text": m.text, "sent_at": iso(m.created_at)} for m in db.scalars(
+            select(Message).where(Message.client_id == user.id).order_by(Message.id))],
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},
     }
     _audit(db, user, "account.export")

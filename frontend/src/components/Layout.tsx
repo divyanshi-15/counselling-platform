@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { homeFor, useAuth } from "@/lib/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Loading } from "@/components/states";
+import { Bell } from "@/components/Bell";
 import { Footer } from "@/components/Footer";
 import { Mark, Wordmark } from "@/components/Wordmark";
 
@@ -35,6 +36,7 @@ export function Layout() {
           {user ? (
             <nav className="flex items-center gap-1 text-sm sm:gap-2">
               <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to={homeFor(user.role)}><Avatar name={user.name} size={24} />My space</Link></Button>
+              <Bell />
               <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to="/account">Account</Link></Button>
               <Button variant="outline" className="whitespace-nowrap px-3 sm:px-4" onClick={() => void logout()}>Log out</Button>
             </nav>

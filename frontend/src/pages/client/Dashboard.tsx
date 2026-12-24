@@ -18,7 +18,7 @@ function SkillSpace() {
   const t = useT();
   const journeys = useFetch<Schemas["ClientJourneysOut"]>("/client/journeys");
   const tiles: [Key, Key, string][] = [
-    ["checkin", "checkinHint", "/client/check-in"], ["journal", "journalHint", "/client/journal"],
+    ["msgTitle", "msgHint", "/client/messages"], ["scrTitle", "scrHint", "/client/screening"], ["checkin", "checkinHint", "/client/check-in"], ["journal", "journalHint", "/client/journal"],
     ["journeys", "journeysHint", "/client/journeys"], ["insights", "insightsHint", "/client/insights"],
     ["reminders", "remindersHint", "/client/reminders"]];
   return (
@@ -81,7 +81,7 @@ function Body() {
           <div className="grid gap-3 md:grid-cols-2">
             {data.approved_exercises.map((e) => (
               <Card key={e.assignment_id}><CardContent className="flex items-center justify-between gap-2 pt-4">
-                <div><p className="font-medium">{e.title}</p><Badge>{e.status}</Badge></div>
+                <div><p className="font-medium">{e.title}</p><p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Badge>{t(e.status === "completed" ? "hwDone" : "hwOpen")}</Badge>{e.due_on && e.status !== "completed" && <span>{t("dueBy")} {new Date(e.due_on).toLocaleDateString([], { dateStyle: "medium" })}</span>}{e.feedback && <span>{t("hwFeedbackNew")}</span>}</p></div>
                 <Button variant="outline" asChild><Link to={`/client/exercise/${e.assignment_id}`}>{t("open")}</Link></Button>
               </CardContent></Card>
             ))}

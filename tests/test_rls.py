@@ -20,7 +20,7 @@ app_engine = create_engine(APP_URL)
 # Tables a practice owner or admin must never reach: clinical material.
 CLINICAL = ["sessions", "case_plans", "assessments", "alerts", "copilot_briefings", "assignments", "checkins", "case_memory_chunks",
             "mood_checkins", "journal_entries", "intake_responses", "journeys", "journey_steps", "journey_assignments", "journey_step_progress",
-            "call_sessions", "session_recordings"]
+            "call_sessions", "session_recordings", "screening_requests", "messages"]
 # Readable by anyone for a published, verified practice, by design.
 PUBLIC_LISTING = {"availability_slots", "therapist_education", "therapist_licenses", "intake_forms"}
 

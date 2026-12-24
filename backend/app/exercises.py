@@ -12,6 +12,7 @@ from backend.app.auth import require_roles
 from backend.app.clinical import raise_risk_alert, scan_client_text
 from backend.app.db import get_db
 from backend.app.models import Alert, Assignment, Checkin, Exercise, User, UserRole
+from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 from backend.app.safety import crisis_message
 from backend.app.schemas import AssignmentsOut, CheckinOut, ExerciseTemplateOut
@@ -35,6 +36,15 @@ class CheckinIn(BaseModel):
     responses: dict[str, str | int] = Field(default_factory=dict)
 
 
+OWN_TASK = "own-task"  # stands in for the slug of a task the therapist wrote themselves
+OWN_TASK_TEMPLATE = {
+    "en": {"fields": [{"id": "how_it_went", "label": "How did it go?", "type": "text", "required": True},
+                      {"id": "difficulty", "label": "How hard was it, from 0 (easy) to 10 (very hard)?", "type": "scale"}]},
+    "hi": {"fields": [{"id": "how_it_went", "label": "कैसा रहा?", "type": "text", "required": True},
+                      {"id": "difficulty", "label": "यह कितना मुश्किल था, 0 (आसान) से 10 (बहुत मुश्किल)?", "type": "scale"}]},
+}
+
+
 def template_for(exercise: Exercise, lang: str = "en") -> tuple[str, dict]:
     if lang == "hi" and exercise.template_hi:
         return exercise.title_hi or exercise.title_en, exercise.template_hi
@@ -42,19 +52,25 @@ def template_for(exercise: Exercise, lang: str = "en") -> tuple[str, dict]:
 
 
 def approved_exercises(db: Session, client_id: int) -> list[dict[str, Any]]:
-    rows = (db.query(Assignment, Exercise).join(Exercise, Exercise.id == Assignment.exercise_id)
+    rows = (db.query(Assignment, Exercise).outerjoin(Exercise, Exercise.id == Assignment.exercise_id)
             .filter(Assignment.client_id == client_id).order_by(Assignment.created_at.desc(), Assignment.id.desc()).all())
-    return [{"assignment_id": a.id, "exercise": e.slug, "title": e.title_en, "status": a.status,
-             "assigned_at": a.created_at.isoformat()} for a, e in rows]
+    return [{"assignment_id": a.id, "exercise": e.slug if e else OWN_TASK, "title": e.title_en if e else a.title, "status": a.status,
+             "assigned_at": a.created_at.isoformat(), "due_on": a.due_on.isoformat() if a.due_on else None,
+             "feedback": latest_feedback(db, a.id)} for a, e in rows]
 
 
-def _own_assignment(db: Session, assignment_id: int, user: User) -> tuple[Assignment, Exercise]:
+def latest_feedback(db: Session, assignment_id: int) -> str | None:
+    row = db.query(Checkin).filter(Checkin.assignment_id == assignment_id, Checkin.feedback_at.is_not(None)).order_by(Checkin.id.desc()).first()
+    return row.feedback if row else None
+
+
+def _own_assignment(db: Session, assignment_id: int, user: User) -> tuple[Assignment, Exercise | None]:
     a = db.get(Assignment, assignment_id)
     if a is None:
         raise HTTPException(status_code=404, detail="Exercise not found")
     if a.client_id != user.id:
         raise HTTPException(status_code=403, detail="Access denied")
-    return a, db.get(Exercise, a.exercise_id)
+    return a, db.get(Exercise, a.exercise_id) if a.exercise_id else None
 
 
 def _validate_responses(template: dict, responses: dict[str, str | int]) -> dict[str, str | int]:
@@ -112,9 +128,11 @@ def list_my_assignments(db: Session = Depends(get_db), user: User = Depends(clie
 def get_exercise_template(assignment_id: int, lang: str | None = Query(default=None), db: Session = Depends(get_db),
                           user: User = Depends(client_only)) -> dict[str, Any]:
     a, exercise = _own_assignment(db, assignment_id, user)
-    title, template = template_for(exercise, lang if lang in LANGS else (user.language if user.language in LANGS else "en"))
-    return with_notice({"assignment_id": a.id, "exercise": exercise.slug, "title": title, "status": a.status,
-                        "template": template})
+    language = lang if lang in LANGS else (user.language if user.language in LANGS else "en")
+    title, template = template_for(exercise, language) if exercise else (a.title or "", OWN_TASK_TEMPLATE[language])
+    return with_notice({"assignment_id": a.id, "exercise": exercise.slug if exercise else OWN_TASK, "title": title, "status": a.status,
+                        "template": template, "instructions": a.instructions, "due_on": a.due_on.isoformat() if a.due_on else None,
+                        "feedback": latest_feedback(db, a.id)})
 
 
 @router.post("/client/assignments/{assignment_id}/checkin", dependencies=[Depends(client_rate_limit)],
@@ -129,7 +147,8 @@ def submit_checkin(assignment_id: int, payload: CheckinIn, db: Session = Depends
         flag_risk(db, a, hit)
         db.commit()
         return with_notice({"status": "crisis", "message": crisis_message(user.language)})
-    responses = _validate_responses(exercise.template_en, payload.responses)
+    responses = _validate_responses(exercise.template_en if exercise else OWN_TASK_TEMPLATE["en"], payload.responses)
     row = save_checkin(db, a, responses)
+    notify_user(db, a.therapist_user_id, "homework_done", f"/therapist/clients/{user.id}")
     db.commit()
     return with_notice({"status": "saved", "checkin_id": row.id, "completed_at": row.completed_at.isoformat()})

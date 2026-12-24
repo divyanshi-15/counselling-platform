@@ -22,6 +22,7 @@ class Settings:
     model_fast: str = os.getenv("MODEL_FAST", "claude-haiku-5-5")
     model_smart: str = os.getenv("MODEL_SMART", "claude-sonnet-5-5")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
+    embedding_threads: int = int(os.getenv("EMBEDDING_THREADS", "2"))
     fastembed_cache: str = os.getenv("FASTEMBED_CACHE_PATH", "/opt/fastembed")
     kb_dir: str = os.getenv("KB_DIR", "kb")
     kb_min_similarity: float = float(os.getenv("KB_MIN_SIMILARITY", "0.826"))

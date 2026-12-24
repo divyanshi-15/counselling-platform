@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Textarea } from "@/components/ui/input";
@@ -8,52 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/useFetch";
-import { Shell, fmt, type Schemas } from "./common";
+import { Shell, type Schemas } from "./common";
 import { Avatar } from "@/components/Avatar";
 import { formatAlert, formatEvidence, formatScoreChange } from "@/lib/evidence";
 import { Item9Chip, ScoresPair } from "./Overnight";
+import { Homework, Screening } from "./CareTools";
 import { Journeys, MoodTrendCard, SharedJournal } from "./Skills";
-
-const ITEMS = { PHQ9: 9, GAD7: 7 } as const;
-
-function Assessments({ clientId }: { clientId: string }) {
-  const list = useFetch<Schemas["AssessmentsOut"]>(`/clients/${clientId}/assessments`);
-  const [type, setType] = useState<"PHQ9" | "GAD7">("PHQ9");
-  const [scores, setScores] = useState<string[]>(Array(9).fill("0"));
-  const [error, setError] = useState<unknown>(null);
-  const [alert, setAlert] = useState(false);
-  const pick = (t: "PHQ9" | "GAD7") => { setType(t); setScores(Array(ITEMS[t]).fill("0")); setAlert(false); };
-  async function save(e: React.FormEvent) {
-    e.preventDefault(); setError(null);
-    try {
-      const r = await api<Schemas["AssessmentOut"]>(`/clients/${clientId}/assessments`, { method: "POST", json: { type, item_scores: scores.map(Number) } });
-      setAlert(!!r.risk_alert); list.reload();
-    } catch (err) { setError(err); }
-  }
-  return (
-    <div className="space-y-4">
-      <form onSubmit={(e) => void save(e)} className="space-y-3">
-        <div className="flex gap-2">{(["PHQ9", "GAD7"] as const).map((t) => <Button key={t} type="button" variant={t === type ? "default" : "outline"} onClick={() => pick(t)}>{t === "PHQ9" ? "PHQ-9" : "GAD-7"}</Button>)}</div>
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
-          {scores.map((s, i) => (
-            <div key={i} className="space-y-1"><Label htmlFor={`i${i}`} className="text-xs">Item {i + 1}</Label>
-              <Input id={`i${i}`} type="number" min={0} max={3} required value={s} onChange={(e) => setScores(scores.map((x, j) => (j === i ? e.target.value : x)))} /></div>
-          ))}
-        </div>
-        {error != null && <ErrorMsg error={error} />}
-        {alert && <p role="alert" className="rounded-md border-2 border-red-600 bg-red-50 p-3 text-sm font-medium text-red-800">Item 9 is above 0. A high-priority risk alert was raised on your Today page.</p>}
-        <Button>Record score</Button>
-      </form>
-      {list.loading ? <Loading /> : list.error != null ? <ErrorMsg error={list.error} /> : list.data!.items.length === 0 ? <Empty>No scores recorded.</Empty> : (
-        <ul className="space-y-1 text-sm">
-          {[...list.data!.items].reverse().map((a) => (
-            <li key={a.id} className="flex justify-between rounded border p-2"><span>{a.type === "PHQ9" ? "PHQ-9" : "GAD-7"} · {fmt(a.taken_at)}</span><span className="font-medium">{a.total}</span></li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function CasePlan({ clientId }: { clientId: string }) {
   const plans = useFetch<Schemas["CasePlansOut"]>(`/clients/${clientId}/case-plans`);
@@ -129,9 +89,13 @@ function Body() {
   const name = status.data?.clients.find((x) => String(x.client_id) === clientId)?.name;
   return (
     <div className="space-y-4">
-      <h1 className="flex items-center gap-3 text-2xl font-semibold">{name ? <><Avatar name={name} size={40} />{name}</> : `Client file #${clientId}`}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="flex items-center gap-3 text-2xl font-semibold">{name ? <><Avatar name={name} size={40} />{name}</> : `Client file #${clientId}`}</h1>
+        <Button variant="outline" asChild><Link to={`/therapist/messages/${clientId}`}>Message</Link></Button>
+      </div>
       <Card><CardHeader><CardTitle>Overview</CardTitle></CardHeader><CardContent><Overview clientId={clientId} /></CardContent></Card>
-      <Card><CardHeader><CardTitle>PHQ-9 / GAD-7</CardTitle></CardHeader><CardContent><Assessments clientId={clientId} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent><Screening clientId={clientId} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Homework</CardTitle></CardHeader><CardContent><Homework clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Mood and sleep, last 14 days</CardTitle></CardHeader><CardContent><MoodTrendCard clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Journeys</CardTitle></CardHeader><CardContent><Journeys clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Shared journal entries</CardTitle></CardHeader><CardContent><SharedJournal clientId={clientId} /></CardContent></Card>

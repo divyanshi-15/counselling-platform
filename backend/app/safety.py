@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import unicodedata
 from dataclasses import dataclass
 
@@ -227,13 +228,25 @@ def evaluate_classifier(embedder) -> dict[str, object]:
 
 
 _classifier: tuple[int, LogisticRegression] | None = None
+_fitting = threading.Lock()
 
 
 def _get_classifier(embedder) -> LogisticRegression:
     global _classifier
-    if _classifier is None or _classifier[0] != id(embedder):
-        _classifier = (id(embedder), fit_classifier(embedder, POSITIVE + NEGATIVE, [1] * len(POSITIVE) + [0] * len(NEGATIVE)))
-    return _classifier[1]
+    with _fitting:
+        if _classifier is None or _classifier[0] != id(embedder):
+            _classifier = (id(embedder), fit_classifier(embedder, POSITIVE + NEGATIVE, [1] * len(POSITIVE) + [0] * len(NEGATIVE)))
+        return _classifier[1]
+
+
+def warm_up() -> None:
+    """Load the model behind layer 2 when the app starts, so the first client to write something does not wait for it."""
+    try:
+        from backend.app.embeddings import get_embedder
+        _get_classifier(get_embedder())
+        log.info("safety classifier ready")
+    except Exception:
+        log.warning("safety classifier could not be loaded at startup; layer 1 still runs", exc_info=True)
 
 
 LAYER2_MIN_WORDS = 4

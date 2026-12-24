@@ -32,10 +32,13 @@ from backend.app.models import (
     JourneyAssignment,
     JourneyStep,
     JourneyStepProgress,
+    Message,
     MoodCheckin,
+    Notification,
     PendingAction,
     Practice,
     PracticeInvite,
+    ScreeningRequest,
     TherapistEducation,
     TherapistLicense,
     TherapistProfile,
@@ -249,6 +252,8 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
         for days_ago, total in spec[key]:
             db.add(Assessment(client_id=client.id, recorded_by=therapist.id, type=kind, item_scores=_items(total, n),
                               total=total, taken_at=now - timedelta(days=days_ago, minutes=idx)))
+    if spec["notes"]:
+        _care_tools(db, therapist.id, client.id, now)
     plan_age = max([22] + [d + 1 for d, _ in spec["notes"][:1]]) if spec["notes"] else 2
     db.add(CasePlan(client_id=client.id, therapist_user_id=therapist.id, version=1, approach=spec["approach"],
                     formulation_text=spec["formulation"], goals_json=spec["goals"],
@@ -279,6 +284,19 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
         db.add(PendingAction(practice_id=profile.practice_id, type=kind, status="pending", assignee_user_id=therapist.id,
                              idempotency_key=f"seed:pending:{client.id}:{kind}:{extra['exercise']}",
                              payload={"client_id": client.id, "seed": True, **extra}))
+
+
+def _care_tools(db: Session, therapist_id: int, client_id: int, now: datetime) -> None:
+    """A short message thread and one questionnaire waiting for the client."""
+    thread = (("client", 52, "Thank you for today. I will try the evening routine this week."), ("therapist", 50, "Good plan. Two evenings is plenty to start with."),
+              ("client", 27, "Managed it on Tuesday and Wednesday. Slept a bit earlier."), ("therapist", 26, "That is a real change. We can look at what helped when we meet."))
+    for n, (sender, hours_ago, text) in enumerate(thread):
+        when = now - timedelta(hours=hours_ago)
+        db.add(Message(client_id=client_id, therapist_user_id=therapist_id, sender=sender, text=text, client_key=f"seed-message-{n}", created_at=when,
+                       read_at=None if n == len(thread) - 1 else when + timedelta(hours=1)))
+    db.add(ScreeningRequest(client_id=client_id, therapist_user_id=therapist_id, type="K10", due_on=(now + timedelta(days=3)).date()))
+    db.add(Notification(user_id=client_id, kind="screening", link="/client/screening"))
+    db.add(Notification(user_id=client_id, kind="message", link=f"/client/messages/{therapist_id}"))
 
 
 HISTORY_WEEKS = 26
