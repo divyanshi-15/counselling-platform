@@ -18,6 +18,8 @@ PUBLIC = {
     ("POST", "/auth/login"), ("POST", "/auth/logout"), ("POST", "/auth/register"), ("POST", "/auth/demo-login"),
     ("POST", "/contact"), ("POST", "/practices/contact"),
     ("POST", "/auth/password/forgot"), ("POST", "/auth/password/reset"),  # tests/test_accounts.py: single-use token, no enumeration
+    ("POST", "/auth/email/verify"), ("POST", "/auth/login/second-step"),  # tests/test_signin.py: single-use token; ticket plus code
+    ("GET", "/auth/google/start"), ("GET", "/auth/google/callback"),  # tests/test_signin.py: state, nonce and PKCE
     ("GET", "/p/{slug}"), ("GET", "/practices/public"),
     ("GET", "/therapists/public"), ("GET", "/therapists/public/{therapist_id}"),
     ("GET", "/therapists/{therapist_id}/availability"),
@@ -33,6 +35,8 @@ HANDLER_CHECKED = {
     ("DELETE", "/account/deletion"): "own account only",
     ("POST", "/auth/logout-everywhere"): "own sessions only",
     ("POST", "/auth/password/change"): "own password, current one required (tests/test_accounts.py)",
+    **dict.fromkeys([("POST", "/account/email/send-link"), ("GET", "/account/security"), ("POST", "/account/two-step/start"), ("POST", "/account/two-step/confirm"),
+                     ("POST", "/account/two-step/stop"), ("DELETE", "/account/google")], "own account only (tests/test_signin.py)"),
     ("GET", "/notifications"): "own list only (tests/test_care_tools.py)",
     ("POST", "/notifications/read"): "own list only (tests/test_care_tools.py)",
     ("GET", "/screening/instruments"): "published questionnaires, no personal data",

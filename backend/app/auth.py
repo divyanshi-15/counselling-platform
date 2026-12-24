@@ -117,6 +117,13 @@ def get_current_user(
     return user
 
 
+def signed_in_recently(request: Request, minutes: int = 10) -> bool:
+    token, _ = _token_from(request, None)
+    if not token:
+        return False
+    return datetime.now(timezone.utc).timestamp() - int(decode_access_token(token).get("auth") or 0) < minutes * 60
+
+
 def get_optional_current_user(
     request: Request,
     db: Annotated[Session, Depends(get_db)],

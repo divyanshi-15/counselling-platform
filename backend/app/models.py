@@ -72,10 +72,42 @@ class User(Base):
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
     # carried in every session token; raising it signs the person out everywhere
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    has_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")  # false: signs in with Google only
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
+
+
+class UserMfa(Base):
+    """Two-step login with an authenticator app. It applies once `confirmed_at` is set."""
+
+    __tablename__ = "user_mfa"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    secret: Mapped[str] = mapped_column(EncryptedText("user_mfa.secret"), nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_step: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)  # a code works once
+    recovery_hashes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+
+
+class UserIdentity(Base):
+    """A sign-in account elsewhere (Google) that opens this one."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (UniqueConstraint("provider", "subject", name="uq_identity_subject"), UniqueConstraint("user_id", "provider", name="uq_identity_user"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class PasswordResetToken(Base):
-    """Single-use reset link. Only a hash is stored; the token itself exists only in the email."""
+    """Single-use emailed link (reset a password, or confirm an address). Only a hash is stored; the token exists only in the email."""
 
     __tablename__ = "password_reset_tokens"
 
@@ -84,6 +116,7 @@ class PasswordResetToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False, default="reset", server_default="reset")  # reset | verify
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 

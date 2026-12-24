@@ -51,6 +51,8 @@ PROFILE = "profile"  # emptied by _erase_therapist
 
 ON_ERASE: dict[tuple[str, str], str] = {
     ("password_reset_tokens", "user_id"): DELETE,
+    ("user_mfa", "user_id"): DELETE,
+    ("user_identities", "user_id"): DELETE,
     ("account_deletions", "user_id"): KEEP,
     ("practice_invites", "created_by"): KEEP,
     ("practice_invites", "accepted_user_id"): KEEP,
@@ -156,6 +158,8 @@ def deletion_status(db: Session = Depends(get_db), user: User = Depends(get_curr
 
 @router.post("/account/deletion", response_model=DeletionOut, dependencies=[Depends(account_rate_limit)])
 def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> DeletionOut:
+    if not user.has_password:
+        raise HTTPException(status_code=409, detail="Set a password for your account first, then delete it")
     if not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=403, detail="Your password is not correct")
     row = db.get(AccountDeletion, user.id)

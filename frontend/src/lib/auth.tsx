@@ -3,7 +3,9 @@ import { api, ApiError, SIGNED_OUT, type User } from "./api";
 
 interface AuthState {
   user: User | null; loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  /** A ticket instead of a user means the person must still enter a code from their authenticator app. */
+  login: (email: string, password: string) => Promise<User | { ticket: string }>;
+  secondStep: (ticket: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
   /** The server already ended the session; forget it here too. */
   endSession: () => void;
@@ -51,7 +53,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const r = await api<{ user: User }>("/auth/login", { method: "POST", json: { email, password } });
+    const r = await api<{ user: User | null; ticket?: string }>("/auth/login", { method: "POST", json: { email, password } });
+    if (!r.user) return { ticket: r.ticket! };
+    setSignedOut("no");
+    setUser(r.user);
+    return r.user;
+  }, []);
+  const secondStep = useCallback(async (ticket: string, code: string) => {
+    const r = await api<{ user: User }>("/auth/login/second-step", { method: "POST", json: { ticket, code } });
     setSignedOut("no");
     setUser(r.user);
     return r.user;
@@ -62,5 +71,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endSession();
   }, [endSession]);
 
-  return <Ctx.Provider value={{ user, loading, login, logout, endSession, setUser, signedOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, secondStep, logout, endSession, setUser, signedOut }}>{children}</Ctx.Provider>;
 }

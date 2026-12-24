@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { homeFor, useAuth } from "@/lib/auth";
 import { useFetch } from "@/lib/useFetch";
 
 type Message = { message: string };
@@ -67,6 +68,27 @@ export function ResetPassword() {
             <Button className="w-full" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
           </form>
         )}
+    </div>
+  );
+}
+
+export function VerifyEmail() {
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "");
+  const { user, setUser } = useAuth();
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => { window.history.replaceState(null, "", window.location.pathname); }, []);
+  async function confirm() {
+    setError(null);
+    try { setDone((await api<Message>("/auth/email/verify", { method: "POST", json: { token } })).message); if (user) setUser({ ...user, email_verified: true }); } catch (e) { setError(e); }
+  }
+  // A button, not an automatic request: mail scanners open links, and this one works once.
+  return (
+    <div className="mx-auto max-w-sm space-y-6">
+      <h1 className="text-2xl font-semibold">Confirm your email</h1>
+      {done ? <><p role="status">{done}</p><Button asChild><Link to={user ? homeFor(user.role) : "/login"}>Continue</Link></Button></>
+        : !token ? <p>This link is incomplete. You can ask for a new one on your <Link className="text-primary underline" to="/account">account page</Link>.</p>
+          : <>{error != null && <ErrorMsg error={error} />}<Button className="w-full" onClick={() => void confirm()}>Confirm my email</Button></>}
     </div>
   );
 }

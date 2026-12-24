@@ -25,6 +25,7 @@ from backend.app.auth import (
     hash_password,
     require_roles,
     set_session_cookie,
+    signed_in_recently,
     verify_password,
 )
 from backend.app.db import get_db, system_privileges
@@ -60,6 +61,7 @@ from backend.app.schemas import (
     UserLogin,
     UserOut,
 )
+from backend.app.signin import account_emails_enabled, google_available, second_step_ticket, stage_verification
 from backend.app.verification import ensure_profile
 
 router = APIRouter(tags=["accounts"])
@@ -76,10 +78,6 @@ def _now() -> datetime:
 
 def _sha(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
-
-
-def account_emails_enabled() -> bool:
-    return os.getenv("ACCOUNT_EMAILS", "0") == "1" and bool(os.getenv("SMTP_HOST"))
 
 
 def _spend_the_same_time(password: str) -> None:
@@ -101,7 +99,7 @@ def _audit(db: Session, user: User, action: str) -> None:
 
 
 @router.post("/auth/register", response_model=UserOut, dependencies=[Depends(account_rate_limit)])
-def register(payload: UserCreate, db: Session = Depends(get_db)) -> User:
+def register(payload: UserCreate, background: BackgroundTasks, db: Session = Depends(get_db)) -> User:
     if payload.role not in SELF_REGISTER_ROLES:
         raise HTTPException(status_code=403, detail="Role cannot be self-registered")
     if db.query(User).filter(User.email == payload.email.lower()).first():
@@ -116,8 +114,11 @@ def register(payload: UserCreate, db: Session = Depends(get_db)) -> User:
         raise HTTPException(status_code=400, detail="User already exists") from exc
     if user.role == UserRole.therapist:
         ensure_profile(db, user)
+    event = stage_verification(db, user)
     db.commit()
     db.refresh(user)
+    if event is not None:
+        background.add_task(outbox.dispatch, event)
     return user
 
 
@@ -133,6 +134,9 @@ def login(payload: UserLogin, request: Request, db: Session = Depends(get_db)) -
             raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes and try again.",
                                 headers={"Retry-After": str(FAILED_LOGIN_WINDOW)})
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    ticket = second_step_ticket(db, user)
+    if ticket is not None:
+        return JSONResponse({"message": "One more step", "user": None, "ticket": ticket})
     return _signed_in(request, user)
 
 
@@ -144,8 +148,8 @@ def _demo_mode() -> bool:
 
 
 @router.get("/config")
-def public_config() -> dict[str, object]:
-    return {"demo_mode": _demo_mode(), "password_reset": account_emails_enabled()}
+def public_config(request: Request) -> dict[str, object]:
+    return {"demo_mode": _demo_mode(), "password_reset": account_emails_enabled(), "google": google_available(request)}
 
 
 @router.post("/auth/demo-login")
@@ -193,14 +197,19 @@ def update_me(payload: AccountUpdateIn, db: Session = Depends(get_db), user: Use
 def _set_password(db: Session, user: User, password: str, action: str) -> None:
     """Every session ends and every outstanding reset link stops working."""
     user.password_hash = hash_password(password)
+    user.has_password = True
     user.token_version += 1
-    db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)).values(used_at=_now()))
+    db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id, PasswordResetToken.purpose == "reset",
+                                                PasswordResetToken.used_at.is_(None)).values(used_at=_now()))
     _audit(db, user, action)
 
 
 @router.post("/auth/password/change", dependencies=[Depends(account_rate_limit)])
 def change_password(payload: PasswordChangeIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> JSONResponse:
-    if not verify_password(payload.current_password, user.password_hash):
+    if not user.has_password:  # signed up with Google: a first password needs a sign-in from the last few minutes instead
+        if not signed_in_recently(request):
+            raise HTTPException(status_code=403, detail="Please log out, log in with Google again, and then set your password")
+    elif not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=403, detail="Your current password is not correct")
     _set_password(db, user, payload.new_password, "account.password_change")
     db.commit()
@@ -230,11 +239,12 @@ def forgot_password(payload: PasswordForgotIn, background: BackgroundTasks, db: 
 
 @router.post("/auth/password/reset", response_model=MessageResponse, dependencies=[Depends(account_rate_limit)])
 def reset_password(payload: PasswordResetIn, db: Session = Depends(get_db)) -> MessageResponse:
-    row = db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == _sha(payload.token)).with_for_update())
+    row = db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == _sha(payload.token), PasswordResetToken.purpose == "reset").with_for_update())
     user = db.get(User, row.user_id) if row else None
     if row is None or user is None or row.used_at is not None or row.expires_at <= _now() or not user.is_active:
         raise HTTPException(status_code=410, detail="This link has expired or was already used. Please ask for a new one.")
     _set_password(db, user, payload.new_password, "account.password_reset")
+    user.email_verified_at = user.email_verified_at or _now()  # they read an email sent there
     db.commit()
     return MessageResponse(message="Your password has been changed. Please log in.")
 

@@ -40,7 +40,7 @@ class PasswordResetIn(BaseModel):
 
 
 class PasswordChangeIn(BaseModel):
-    current_password: str = Field(max_length=200)
+    current_password: str = Field(default="", max_length=200)  # empty only for an account that has none yet
     new_password: NewPassword
 
 
@@ -55,6 +55,8 @@ class UserOut(BaseModel):
     role: str
     language: str
     name: str | None = None
+    email_verified: bool = False
+    has_password: bool = True
 
 
 class PracticeDraft(BaseModel):

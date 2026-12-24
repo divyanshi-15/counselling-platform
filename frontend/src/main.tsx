@@ -51,6 +51,7 @@ const TherapistClient = lazy(() => import("@/pages/therapist/Client"));
 const Account = lazy(() => import("@/pages/Account"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const ForgotPassword = lazy(() => import("@/pages/Password").then((m) => ({ default: m.ForgotPassword })));
+const VerifyEmail = lazy(() => import("@/pages/Password").then((m) => ({ default: m.VerifyEmail })));
 const ResetPassword = lazy(() => import("@/pages/Password").then((m) => ({ default: m.ResetPassword })));
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -71,6 +72,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/account" element={<Account />} />
             <Route path="/client" element={<ClientDashboard />} />
             <Route path="/client/book/:therapistId" element={<Book />} />

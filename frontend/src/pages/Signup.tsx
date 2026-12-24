@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleButton } from "@/components/GoogleButton";
 import { ErrorMsg } from "@/components/states";
 import { api } from "@/lib/api";
 import { landingFor, useAuth } from "@/lib/auth";
@@ -23,7 +24,8 @@ export default function Signup() {
     setBusy(true); setError(null);
     try {
       await api("/auth/register", { method: "POST", json: f });
-      const role = (await login(f.email, f.password)).role;
+      const signedIn = await login(f.email, f.password);
+      const role = "role" in signedIn ? signedIn.role : f.role;
       nav(role === "therapist" && pendingInvite() ? "/invitation" : await landingFor(role));
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
@@ -46,6 +48,7 @@ export default function Signup() {
         {error != null && <ErrorMsg error={error} />}
         <Button className="w-full" disabled={busy}>Create account</Button>
       </form>
+      <GoogleButton role={f.role} />
       <p className="text-sm">Have an account? <Link className="text-primary underline" to="/login">Log in</Link></p>
     </div>
   );

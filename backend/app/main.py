@@ -111,6 +111,7 @@ from backend.app.schemas import (
 from backend.app.screening import router as screening_router
 from backend.app.security import assert_safe_secrets, is_cross_site_write
 from backend.app.session_notes import save_notes, session_payload, therapist_booking
+from backend.app.signin import router as signin_router
 from backend.app.skills import router as skills_router
 from backend.app.verification import _practice_name, ensure_profile, profile_dict
 from backend.app.verification import router as verification_router
@@ -163,6 +164,7 @@ async def request_context(request: Request, call_next):
 
 
 app.include_router(accounts_router)
+app.include_router(signin_router)
 app.include_router(consents_router)
 app.include_router(calls_router)
 app.include_router(notetaker_router)

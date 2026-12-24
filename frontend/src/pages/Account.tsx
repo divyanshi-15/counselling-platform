@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import type { Schemas } from "./client/common";
+import { Security } from "./Security";
 
 /** Shared busy, error and success state for the small forms below. */
 function useAction() {
@@ -45,23 +46,23 @@ function Details({ user }: { user: User }) {
   );
 }
 
-function Password() {
+function Password({ first }: { first: boolean }) {
   const t = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const a = useAction();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (await a.run(() => api("/auth/password/change", { method: "POST", json: { current_password: current, new_password: next } }))) { setCurrent(""); setNext(""); }
+    if (await a.run(() => api("/auth/password/change", { method: "POST", json: { current_password: current, new_password: next } }))) { setCurrent(""); setNext(""); if (first) window.location.reload(); }
   }
   return (
-    <Card><CardHeader><CardTitle>{t("accPassword")}</CardTitle></CardHeader><CardContent>
+    <Card><CardHeader><CardTitle>{t(first ? "accFirstPassword" : "accPassword")}</CardTitle></CardHeader><CardContent>
       <form className="space-y-3" onSubmit={(e) => void submit(e)}>
-        <div className="space-y-1"><Label htmlFor="current">{t("accCurrent")}</Label><Input id="current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
+        {first ? <p className="text-sm text-muted-foreground">{t("accFirstHint")}</p> : <div className="space-y-1"><Label htmlFor="current">{t("accCurrent")}</Label><Input id="current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} /></div>}
         <div className="space-y-1"><Label htmlFor="next">{t("accNew")}</Label><Input id="next" type="password" autoComplete="new-password" minLength={8} maxLength={200} required value={next} onChange={(e) => setNext(e.target.value)} /></div>
         {a.error != null && <ErrorMsg error={a.error} />}
         {a.ok && <p role="status" className="text-sm">{t("accPasswordDone")}</p>}
-        <Button disabled={a.busy}>{t("accPassword")}</Button>
+        <Button disabled={a.busy}>{t(first ? "accFirstPassword" : "accPassword")}</Button>
       </form>
     </CardContent></Card>
   );
@@ -138,7 +139,7 @@ export default function Account() {
     <div className="space-y-4">
       <PageHeader title={t("accTitle")} />
       <div className="grid items-start gap-4 md:grid-cols-2">
-        <Details user={user} /><Password /><Devices />
+        <Details user={user} /><Security /><Password first={!user.has_password} /><Devices />
         {user.role === "client" && <MyData />}
         {user.role !== "admin" && <DeleteAccount role={user.role} />}
       </div>

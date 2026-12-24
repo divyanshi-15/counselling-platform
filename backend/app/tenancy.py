@@ -106,6 +106,8 @@ EXEMPT_TABLES: dict[str, str] = {
     "consent_records": "a client's own agreements; they apply to the account, not to one practice",
     "notifications": "belongs to a global account; holds a kind and a link, no content",
     "password_reset_tokens": "belongs to a global account; holds only a hash",
+    "user_mfa": "belongs to a global account",
+    "user_identities": "belongs to a global account",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
     "kb_documents": "shared knowledge base (practice-specific content arrives with M2-11)",
