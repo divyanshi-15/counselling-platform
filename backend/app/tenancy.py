@@ -92,14 +92,13 @@ TENANT_TABLES: dict[str, Resolver] = {
 }
 
 # Tables that already carried practice_id before M1-09 (they set it explicitly).
-ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "agent_runs", "jobs", "llm_usage"}
+ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "agent_runs", "jobs", "llm_usage", "contact_messages"}
 
 # Deliberately not tenant-scoped, with the reason.
 EXEMPT_TABLES: dict[str, str] = {
     "users": "accounts are global; a person can be a client of several practices",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
-    "contact_messages": "platform inbox for the public contact form, admin only",
     "kb_documents": "shared knowledge base (practice-specific content arrives with M2-11)",
     "kb_chunks": "shared knowledge base",
     "exercises": "shared exercise library",

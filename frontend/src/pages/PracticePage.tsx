@@ -55,12 +55,13 @@ export default function PracticePage() {
           {therapists.data?.items.map((t) => <TherapistCard key={t.id} t={t} />)}
         </div>
       </section>
-      <ContactForm practiceName={practice.name} />
+      <ContactForm practiceName={practice.name} slug={practice.slug} />
     </div>
   );
 }
 
-function ContactForm({ practiceName }: { practiceName: string }) {
+function ContactForm({ practiceName, slug }: { practiceName: string; slug: string }) {
+  const [key] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -70,7 +71,7 @@ function ContactForm({ practiceName }: { practiceName: string }) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      setResult(await api("/practices/contact", { method: "POST", json: { ...form, practice: practiceName } }));
+      setResult(await api("/practices/contact", { method: "POST", headers: { "Idempotency-Key": key }, json: { ...form, practice: practiceName, slug } }));
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
 
@@ -81,9 +82,9 @@ function ContactForm({ practiceName }: { practiceName: string }) {
         <p role="status" className={result.status === "crisis" ? "rounded-md border-2 border-destructive p-4 font-semibold" : "rounded-md border p-4"}>{result.message}</p>
       ) : (
         <form onSubmit={submit} className="max-w-md space-y-3">
-          <div className="space-y-1"><Label htmlFor="c-name">Name</Label><Input id="c-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div className="space-y-1"><Label htmlFor="c-email">Email</Label><Input id="c-email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-          <div className="space-y-1"><Label htmlFor="c-msg">Message</Label><Textarea id="c-msg" required value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
+          <div className="space-y-1"><Label htmlFor="c-name">Name</Label><Input id="c-name" required maxLength={100} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+          <div className="space-y-1"><Label htmlFor="c-email">Email</Label><Input id="c-email" type="email" required maxLength={254} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+          <div className="space-y-1"><Label htmlFor="c-msg">Message</Label><Textarea id="c-msg" required maxLength={1500} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
           {error != null && <ErrorMsg error={error} />}
           <Button disabled={busy}>{busy ? "Sending…" : "Send"}</Button>
         </form>

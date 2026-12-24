@@ -13,7 +13,7 @@ from backend.app.clinical import raise_risk_alert, scan_client_text
 from backend.app.db import get_db
 from backend.app.models import Alert, Assignment, Checkin, Exercise, User, UserRole
 from backend.app.ratelimit import client_rate_limit
-from backend.app.safety import CRISIS_MESSAGE
+from backend.app.safety import crisis_message
 from backend.app.schemas import AssignmentsOut, CheckinOut, ExerciseTemplateOut
 
 RUNNER_TOOLS = ("save_checkin", "flag_risk")
@@ -128,7 +128,7 @@ def submit_checkin(assignment_id: int, payload: CheckinIn, db: Session = Depends
         db.flush()
         flag_risk(db, a, hit)
         db.commit()
-        return with_notice({"status": "crisis", "message": CRISIS_MESSAGE})
+        return with_notice({"status": "crisis", "message": crisis_message(user.language)})
     responses = _validate_responses(exercise.template_en, payload.responses)
     row = save_checkin(db, a, responses)
     db.commit()

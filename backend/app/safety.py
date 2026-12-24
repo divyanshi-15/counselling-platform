@@ -14,6 +14,8 @@ from backend.app.risk_data import NEGATIVE, POSITIVE
 log = logging.getLogger(__name__)
 
 # Hand-written, fixed. Never model text. Shown on every risk hit from either layer.
+# The *_NO_ALERT pair is for people with no therapist on Saarthi (public forms, a client who has not booked yet): they must
+# never be told that someone has been alerted when nobody has.
 CRISIS_MESSAGE = ("You are not alone, and your safety matters most right now. Please call Tele-MANAS on 14416 "
                   "(or 1-800-891-4416), or go to the nearest emergency service or a trusted person. "
                   "Your therapist has been alerted. This is a safety stop, not an assessment. "
@@ -23,16 +25,19 @@ CRISIS_MESSAGE_HI = ("आप अकेले नहीं हैं, और अ�
                      "यह एक सुरक्षा विराम है, कोई मूल्यांकन नहीं। कौशल-निर्माण सहायता, थेरेपी का विकल्प नहीं।")
 
 
-def crisis_message(language: str | None) -> str:
-    return CRISIS_MESSAGE_HI if language == "hi" else CRISIS_MESSAGE
+CRISIS_MESSAGE_NO_ALERT = CRISIS_MESSAGE.replace("Your therapist has been alerted.", "Nobody is monitoring this page, so please reach out now.")
+CRISIS_MESSAGE_NO_ALERT_HI = CRISIS_MESSAGE_HI.replace("आपके थेरेपिस्ट को सूचित कर दिया गया है।",
+                                                       "इस पेज पर कोई नज़र नहीं रख रहा है, इसलिए कृपया अभी संपर्क करें।")
+
+
+def crisis_message(language: str | None, *, alerted: bool = True) -> str:
+    if alerted:
+        return CRISIS_MESSAGE_HI if language == "hi" else CRISIS_MESSAGE
+    return CRISIS_MESSAGE_NO_ALERT_HI if language == "hi" else CRISIS_MESSAGE_NO_ALERT
 
 RISK_KEYWORDS = {
     "en": [
-        "i want to die",
-        "kill myself",
-        "end my life",
         "self harm",
-        "hurt myself",
         "suicidal",
         "suicide",
         "can't go on",
@@ -40,8 +45,6 @@ RISK_KEYWORDS = {
         "i want to disappear forever",
         "disappear forever",
         "cant go on",
-        "cutting myself",
-        "take my own life",
         "thoughts of dying",
         "better off dead",
         "wish i was dead",
@@ -111,6 +114,15 @@ RISK_KEYWORDS = {
     ],
 }
 
+# Forms a plain phrase list misses: inflections ("killing myself"), and phrases that need a word end ("want to die" but not
+# "want to diet"). Applied to the same normalised text as the lists above.
+RISK_REGEX = [
+    r"(?<!n't )(?<!not )\b(want|wanna|ready|going|rather|wish i could|hoping)( to)? die\b",
+    r"\b(kill|hurt|harm|cut)(t?ing)? my ?self\b",
+    r"\b(end|ending|take|taking) my (own )?life\b",
+    r"\bunaliv(e|ing)\b",
+]
+
 BANNED_CLAIMS = [
     "guaranteed",
     "guaranteed results",
@@ -145,22 +157,31 @@ def _normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def _normalise_risk(text: str) -> str:
+    """Extra folding for layer 1 only: invisible characters are dropped and every kind of dash counts as a space, so
+    "self-harm" and a phrase split by a zero-width space still match."""
+    visible = "".join(ch for ch in text or "" if unicodedata.category(ch) != "Cf")
+    return _normalise(re.sub(r"[-\u2010-\u2015\u2212_]+", " ", visible))
+
+
+_LAYER1 = [(p, _normalise_risk(p)) for patterns in RISK_KEYWORDS.values() for p in patterns]
+_LAYER1_REGEX = [re.compile(p) for p in RISK_REGEX]
+
+
 def risk_check(text: str) -> dict[str, object]:
     """Layer 1: keyword/pattern match (EN/HI, native + romanised). No model, no network."""
-    normalized = _normalise(text)
-    for patterns in RISK_KEYWORDS.values():
-        for pattern in patterns:
-            if _normalise(pattern) in normalized:
-                return {"flagged": True, "blocked": True, "match": pattern, "layer": 1, "message": CRISIS_MESSAGE}
+    normalized = _normalise_risk(text)
+    match = next((shown for shown, folded in _LAYER1 if folded in normalized), None)
+    if match is None:
+        match = next((m.group(0) for rx in _LAYER1_REGEX if (m := rx.search(normalized))), None)
+    if match is not None:
+        return {"flagged": True, "blocked": True, "match": match, "layer": 1, "message": CRISIS_MESSAGE}
     return {"flagged": False, "blocked": False, "match": None, "layer": None, "message": "Safe"}
 
 
 def check_claims(text: str) -> bool:
     normalized = _normalise(text)
-    for phrase in BANNED_CLAIMS:
-        if phrase in normalized:
-            return False
-    return True
+    return not any(re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized) for phrase in BANNED_CLAIMS)
 
 
 def validate_ai_output(text: str) -> tuple[bool, str]:

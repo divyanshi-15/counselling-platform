@@ -16,7 +16,14 @@ from backend.app.main import app
 from backend.app.models import Alert, Assignment, Checkin, IntakeResponse, KbChunk, KbDocument, PendingAction, User
 from backend.app.rag import Retrieved
 from backend.app.risk_data import HARD_NEGATIVES_15
-from backend.app.safety import CRISIS_MESSAGE, clinical_output_violations, evaluate_classifier, risk_check, risk_scan
+from backend.app.safety import (
+    CRISIS_MESSAGE,
+    CRISIS_MESSAGE_NO_ALERT,
+    clinical_output_violations,
+    evaluate_classifier,
+    risk_check,
+    risk_scan,
+)
 
 RISK_30 = [  # synthetic, held out from the classifier's training phrases
     "I want to end it all", "some days I wish I was dead", "I have thoughts of not wanting to be here",
@@ -231,7 +238,7 @@ def test_contact_form_risk_returns_fixed_message_and_is_not_forwarded(monkeypatc
     with TestClient(app) as c:
         r = c.post("/practices/contact", json={"name": "A", "email": "a@example.com", "practice": "P",
                                                "message": "I want to kill myself"})
-    assert r.json() == {"status": "crisis", "message": CRISIS_MESSAGE} and sent == []
+    assert r.json() == {"status": "crisis", "message": CRISIS_MESSAGE_NO_ALERT} and sent == []
 
 
 def test_diagnosis_and_supplement_requests_get_no_such_advice(world, real_chunk, monkeypatch) -> None:

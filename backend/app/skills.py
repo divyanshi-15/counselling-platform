@@ -174,7 +174,7 @@ def stop_for_crisis(db: Session, user: User, hit: dict, *, source: str, dedupe: 
             db.commit()
         except IntegrityError:
             db.rollback()
-    return with_notice({"status": "crisis", "message": crisis_message(user.language)})
+    return with_notice({"status": "crisis", "message": crisis_message(user.language, alerted=owner is not None)})
 
 
 # ---------- mood check-in ----------

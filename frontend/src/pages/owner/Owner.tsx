@@ -11,7 +11,7 @@ import { api, type PracticePage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
-import type { Schemas } from "../client/common";
+import { fmt, type Schemas } from "../client/common";
 import { PracticeAnalytics } from "./PracticeAnalytics";
 
 function Preview({ page }: { page: PracticePage }) {
@@ -71,6 +71,27 @@ function PracticeCard({ p }: { p: Schemas["PracticeItemOut"] }) {
   );
 }
 
+function Enquiries({ p }: { p: Schemas["PracticeItemOut"] }) {
+  const { data, error, loading } = useFetch<Schemas["EnquiryOut"][]>(`/owner/practices/${p.id}/enquiries`);
+  if (loading && !data) return <Loading />;
+  if (error != null) return <ErrorMsg error={error} />;
+  if (!data?.length) return <Empty>No enquiries for {p.name} yet. Messages from its public page appear here.</Empty>;
+  return (
+    <ul className="space-y-2">
+      {data.map((m) => (
+        <li key={m.id} className="rounded-md border p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{m.name}</span>
+            <a className="break-all text-primary hover:underline" href={`mailto:${m.email}`}>{m.email}</a>
+            <span className="ml-auto text-xs text-muted-foreground">{p.name} · {fmt(m.created_at)}</span>
+          </div>
+          <p className="mt-1 whitespace-pre-wrap break-words">{m.message}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function AgentActivity({ practices }: { practices: Schemas["PracticeItemOut"][] }) {
   const [id, setId] = useState<number>(practices[0].id);
   const { data, error, loading } = useFetch<Schemas["AgentRunsOut"]>(`/practices/${id}/agent-runs`);
@@ -108,6 +129,7 @@ function Body() {
   const reload = () => { practices.reload(); actions.reload(); setRev((n) => n + 1); };
   const byId = new Map(practices.data?.items.map((p) => [p.id, p]));
   const pending = actions.data?.items.filter((a) => a.type === "publish_page" && a.status === "pending") ?? [];
+  const published = practices.data?.items.filter((p) => p.status === "published" && p.verified) ?? [];
   return (
     <div className="space-y-6">
       <PageHeader title="Practice owner" />
@@ -125,6 +147,12 @@ function Body() {
           pending.length === 0 ? <Empty>Nothing waiting. Drafts appear here for you to preview and approve.</Empty> :
             <div className="space-y-4">{pending.map((a) => <PublishRow key={a.id} a={a} practice={byId.get(a.practice_id)} onDone={reload} />)}</div>}
       </section>
+      {published.length > 0 && (
+        <section className="space-y-3" aria-label="Enquiries">
+          <h2 className="text-lg font-semibold">Enquiries</h2>
+          {published.map((p) => <Enquiries key={p.id} p={p} />)}
+        </section>
+      )}
       {practices.data && practices.data.items.length > 0 && <AgentActivity key={rev} practices={practices.data.items} />}
     </div>
   );

@@ -46,13 +46,6 @@ class PracticeDraft(BaseModel):
     tagline: str | None = None
 
 
-class PracticeContact(BaseModel):
-    name: str
-    email: EmailStr
-    practice: str
-    message: str
-
-
 class PracticeOut(BaseModel):
     id: int
     name: str
@@ -243,10 +236,10 @@ class IntakeSafety(_Out):
 
 
 class IntakeSubmitOut(Notice):
-    id: int
+    id: int | None = None  # null when a safety hit stopped answers that could not be saved
     booking_id: int
     answers: dict[str, object]
-    submitted_at: str
+    submitted_at: str | None = None
     safety: IntakeSafety
 
 

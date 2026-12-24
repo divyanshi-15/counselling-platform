@@ -11,7 +11,7 @@ from backend.app.auth import create_access_token, hash_password
 from backend.app.db import SessionLocal
 from backend.app.main import app
 from backend.app.models import ContactMessage, Practice, User
-from backend.app.safety import CRISIS_MESSAGE
+from backend.app.safety import CRISIS_MESSAGE_NO_ALERT
 
 client = TestClient(app)
 TAG = "ctt" + uuid4().hex[:8]
@@ -114,7 +114,7 @@ def test_crisis_text_is_never_rate_limited(smtp):
     assert [post().status_code for _ in range(5)] == [200] * 5
     assert post().status_code == 429  # ordinary messages are limited...
     r = post(message=CRISIS)
-    assert r.status_code == 200 and r.json() == {"status": "crisis", "message": CRISIS_MESSAGE}  # ...a crisis never is
+    assert r.status_code == 200 and r.json() == {"status": "crisis", "message": CRISIS_MESSAGE_NO_ALERT}  # ...a crisis never is
     assert any(row.high_priority for row in rows())
     smtp.send_message.assert_called()  # only the five ordinary messages were emailed
     assert smtp.send_message.call_count == 5
@@ -154,7 +154,7 @@ def test_header_injection_is_stripped(smtp):
 
 def test_safety_hit_fixed_message_flagged_not_emailed(smtp):
     r = post(message=f"{TAG} I want to kill myself")
-    assert r.json() == {"status": "crisis", "message": CRISIS_MESSAGE} and "14416" in r.json()["message"]
+    assert r.json() == {"status": "crisis", "message": CRISIS_MESSAGE_NO_ALERT} and "14416" in r.json()["message"]
     [row] = rows()
     assert row.high_priority and row.email_status == "skipped"
     smtp.send_message.assert_not_called()

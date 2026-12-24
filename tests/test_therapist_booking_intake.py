@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from unittest.mock import MagicMock, patch
@@ -218,6 +219,8 @@ def test_double_booking_same_slot_fails_and_unique_constraint_enforces_it(scenar
 
 def test_confirmation_emails_are_exactly_once_per_recipient_and_contain_no_clinical_data(monkeypatch, scenario) -> None:
     monkeypatch.setenv("SMTP_HOST", "smtp.test")
+    monkeypatch.setenv("SMTP_PORT", "1025")
+    monkeypatch.setenv("SMTP_SECURE", "none")
     monkeypatch.setenv("SMTP_USER", "demo-user")
     monkeypatch.setenv("SMTP_PASS", "demo-pass")
     monkeypatch.setenv("SMTP_FROM", "demo@example.com")
@@ -225,7 +228,7 @@ def test_confirmation_emails_are_exactly_once_per_recipient_and_contain_no_clini
     smtp_context = MagicMock()
     smtp_context.__enter__.return_value = smtp
     smtp_context.__exit__.return_value = False
-    with patch("backend.app.main.smtplib.SMTP", return_value=smtp_context):
+    with patch("backend.app.outbox.smtplib.SMTP", return_value=smtp_context):
         result = scenario["client"].post("/bookings", json={"availability_slot_id": scenario["slot_a"].id},
                                          headers=headers(scenario, "client"))
         assert result.status_code == 200, result.text
@@ -241,7 +244,8 @@ def test_confirmation_emails_are_exactly_once_per_recipient_and_contain_no_clini
     recipients = {message["To"] for message in messages}
     assert recipients == {scenario["identities"]["client"]["email"], scenario["identities"]["therapist_a"]["email"]}
     assert len({message["To"] for message in messages}) == 2
-    time_text = result.json()["starts_at"]
+    starts = datetime.fromisoformat(result.json()["starts_at"]).astimezone(timezone(timedelta(hours=5, minutes=30)))
+    time_text = starts.strftime("%A %d %B %Y, %I:%M %p IST")
     for message in messages:
         assert message.get_content() == (
             f"Practice: {scenario['practice_a'].name}\n"
@@ -277,7 +281,7 @@ def test_room_name_unique_per_booking_and_not_derived_from_id(scenario) -> None:
     room_b = c.get(f"/bookings/{id_b}/room", headers=headers(scenario, "other_client")).json()["room_name"]
     assert room_a != room_b
     for room, bid in ((room_a, id_a), (room_b, id_b)):
-        assert len(room) >= 3 + 32 and str(bid) not in room.removeprefix("cp-")[:8]
+        assert re.fullmatch(r"cp-[0-9a-f]{64}", room)  # 32 random bytes, nothing about the booking
         assert room != f"cp-{bid}" and "booking" not in room
 
 

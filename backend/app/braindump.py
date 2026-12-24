@@ -19,7 +19,7 @@ from backend.app.exercises import CRISIS_LINE, NOTICE, with_notice
 from backend.app.llm_budget import llm_scope
 from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, Exercise, PendingAction, TherapistProfile, User, UserRole
 from backend.app.ratelimit import client_rate_limit
-from backend.app.safety import CRISIS_MESSAGE, clinical_output_violations, render_prompt_data
+from backend.app.safety import clinical_output_violations, crisis_message, render_prompt_data
 
 router = APIRouter()
 client_only = require_roles(UserRole.client)
@@ -139,9 +139,9 @@ def propose_draft(db: Session, text: str) -> tuple[str, dict[str, Any] | None]:
                   "summary": draft.summary}
 
 
-def _out(status: str) -> dict[str, Any]:
+def _out(status: str, *, language: str | None = None, alerted: bool = True) -> dict[str, Any]:
     status = "shared" if status == "ok" else status
-    message = {"crisis": CRISIS_MESSAGE, "ai_unavailable": AI_UNAVAILABLE, "error": DRAFT_ERROR}.get(status, SHARED)
+    message = {"crisis": crisis_message(language, alerted=alerted), "ai_unavailable": AI_UNAVAILABLE, "error": DRAFT_ERROR}.get(status, SHARED)
     return with_notice({"status": status, "message": message, "shared": status != "crisis"})
 
 
@@ -155,7 +155,7 @@ def submit_brain_dump(payload: BrainDumpIn, idempotency_key: str | None = Header
     if prior is not None:
         return _out(prior.payload.get("outcome", "ok"))
     if risk_alert_exists(db, key):
-        return _out("crisis")
+        return _out("crisis", language=user.language)
 
     owner = client_therapist(db, user.id)
     hit = scan_client_text(payload.text)  # layers 1 and 2, before anything else; no model, no model text stored
@@ -167,7 +167,7 @@ def submit_brain_dump(payload: BrainDumpIn, idempotency_key: str | None = Header
             db.commit()
         except IntegrityError:
             db.rollback()
-        return _out("crisis")
+        return _out("crisis", language=user.language, alerted=owner is not None)
     if owner is None:
         raise HTTPException(status_code=409, detail="Book a session first so your note has someone to go to")
 

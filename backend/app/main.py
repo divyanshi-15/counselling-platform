@@ -5,20 +5,18 @@ import json
 import logging
 import os
 import re
-import smtplib
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
-from email.message import EmailMessage
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import fake_llm, job_handlers, jobs  # noqa: F401  (job_handlers registers job kinds)
+from backend.app import fake_llm, job_handlers, jobs, outbox  # noqa: F401  (job_handlers registers job kinds)
 from backend.app.admin_queue import router as admin_queue_router
 from backend.app.agents.copilot import CopilotError, prepare_my_day
 from backend.app.agents.launch import run_launch_agent
@@ -36,9 +34,9 @@ from backend.app.auth import (
 )
 from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
-from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
+from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, risk_alert_exists, scan_client_text
 from backend.app.contact import router as contact_router
-from backend.app.db import engine, get_db
+from backend.app.db import engine, get_db, system_privileges
 from backend.app.exercises import approved_exercises, template_for, with_notice
 from backend.app.exercises import router as exercises_router
 from backend.app.jobs_api import router as jobs_router
@@ -70,9 +68,9 @@ from backend.app.models import (
 )
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
-from backend.app.ratelimit import client_rate_limit, contact_rate_limit
+from backend.app.ratelimit import client_rate_limit
 from backend.app.redis_client import redis_status
-from backend.app.safety import CRISIS_MESSAGE, check_claims, clinical_output_violations, render_prompt_data, risk_scan, validate_ai_output
+from backend.app.safety import check_claims, clinical_output_violations, crisis_message, render_prompt_data, risk_scan, validate_ai_output
 from backend.app.schemas import (
     AdminTherapistsOut,
     AgentRunsOut,
@@ -102,7 +100,6 @@ from backend.app.schemas import (
     OvernightStatusOut,
     OwnerActionsOut,
     PendingActionOut,
-    PracticeContact,
     PracticeDraft,
     PracticeDraftOut,
     PracticeOut,
@@ -421,7 +418,8 @@ def _booking_for_participant(db: Session, booking_id: int, user: User) -> tuple[
     booking = db.query(Booking).filter(Booking.id == booking_id).first()
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
-    slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == booking.availability_slot_id).first()
+    with system_privileges(db):  # a client keeps their session even if the practice is later unlisted; access is decided just below
+        slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == booking.availability_slot_id).first()
     profile = db.query(TherapistProfile).filter(TherapistProfile.id == slot.therapist_id).first() if slot else None
     allowed = (
         user.role == UserRole.admin
@@ -435,31 +433,18 @@ def _booking_for_participant(db: Session, booking_id: int, user: User) -> tuple[
     return booking, slot, profile
 
 
-def _send_booking_confirmation(client: User, therapist: User, practice: Practice, slot: AvailabilitySlot) -> str:
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_pass = os.getenv("SMTP_PASS")
-    if not smtp_host or not smtp_user or not smtp_pass:
-        return "not_configured"
+_IST = timezone(timedelta(hours=5, minutes=30))  # every listed practice is in India; the offset has no DST
 
-    starts_at = slot.starts_at.isoformat()
-    recipients = [(client.email, "Your counselling session is confirmed"), (therapist.email, "A client booked a session")]
-    try:
-        with smtplib.SMTP(smtp_host, int(os.getenv("SMTP_PORT", "1025"))) as connection:
-            connection.login(smtp_user, smtp_pass)
-            for recipient, subject in recipients:
-                message = EmailMessage()
-                message["Subject"] = subject
-                message["From"] = os.getenv("SMTP_FROM", smtp_user)
-                message["To"] = recipient
-                message.set_content(
-                    f"Practice: {practice.name}\nTherapist: {therapist.name or therapist.email}\n"
-                    f"Session time: {starts_at}\n"
-                )
-                connection.send_message(message)
-    except (OSError, smtplib.SMTPException):
-        return "failed"
-    return "sent"
+
+def _stage_booking_confirmation(db: Session, booking: Booking, client: User, therapist: User, practice: Practice,
+                                slot: AvailabilitySlot) -> list[int]:
+    """Two emails, staged in the booking's transaction and sent through the outbox (TLS, timeout, retries). No clinical data."""
+    when = slot.starts_at.astimezone(_IST).strftime("%A %d %B %Y, %I:%M %p IST")
+    body = f"Practice: {practice.name}\nTherapist: {therapist.name or therapist.email}\nSession time: {when}\n"
+    people = {"client": (client.email, "Your counselling session is confirmed"),
+              "therapist": (therapist.email, "A client booked a session")}
+    return [outbox.add(db, "email", f"booking:{booking.id}:{who}", {"to": to, "subject": subject, "body": body}).id
+            for who, (to, subject) in people.items()]
 
 
 @app.get("/")
@@ -764,17 +749,19 @@ def public_therapist_availability(
         raise HTTPException(status_code=403, detail="Access denied")
     if _public_therapist_query(db, therapist_id).first() is None:
         raise HTTPException(status_code=404, detail="Therapist not found")
-    booked_slot_ids = db.query(Booking.availability_slot_id)
-    slots = (
-        db.query(AvailabilitySlot)
-        .filter(
-            AvailabilitySlot.therapist_id == therapist_id,
-            AvailabilitySlot.starts_at > datetime.now(timezone.utc),
-            ~AvailabilitySlot.id.in_(booked_slot_ids),
+    # Row-level security hides other clients' bookings from this viewer, so "is it taken?" is asked as trusted code.
+    # Only slot times leave this block, never who booked them.
+    with system_privileges(db):
+        slots = (
+            db.query(AvailabilitySlot)
+            .filter(
+                AvailabilitySlot.therapist_id == therapist_id,
+                AvailabilitySlot.starts_at > datetime.now(timezone.utc),
+                ~select(Booking.id).where(Booking.availability_slot_id == AvailabilitySlot.id).exists(),
+            )
+            .order_by(AvailabilitySlot.starts_at.asc())
+            .all()
         )
-        .order_by(AvailabilitySlot.starts_at.asc())
-        .all()
-    )
     return {"items": [{"id": slot.id, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat()} for slot in slots]}
 
 
@@ -860,15 +847,18 @@ def create_booking(
     if db.query(Booking).filter(Booking.availability_slot_id == slot.id).first() is not None:
         raise HTTPException(status_code=409, detail="Availability slot is already booked")
 
+    profile, therapist, practice = public_row
     booking = Booking(client_id=current_user.id, availability_slot_id=slot.id, status="confirmed")
     db.add(booking)
     try:
+        db.flush()
+        events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Availability slot is already booked") from exc
-    profile, therapist, practice = public_row
-    email_status = _send_booking_confirmation(current_user, therapist, practice, slot)
+    sent = [outbox.email_status(outbox.dispatch(event_id)) for event_id in events]
+    email_status = next((s for s in ("failed", "not_configured") if s in sent), "sent")
     return {"id": booking.id, "status": booking.status, "therapist_id": profile.id,
             "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat(),
             "confirmation_email": email_status}
@@ -915,6 +905,14 @@ def save_intake_form(
     return {"id": form.id, "therapist_id": profile.id, "fields": form.fields_json}
 
 
+def _intake_form(db: Session, profile: TherapistProfile) -> IntakeForm:
+    with system_privileges(db):  # the caller was already checked as a participant in this booking
+        form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
+    if form is None:
+        raise HTTPException(status_code=404, detail="Intake form not found")
+    return form
+
+
 @app.get("/bookings/{booking_id}/intake-form", response_model=IntakeFormOut)
 def get_booking_intake_form(
     booking_id: int,
@@ -922,9 +920,7 @@ def get_booking_intake_form(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, object]:
     booking, _, profile = _booking_for_participant(db, booking_id, current_user)
-    form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        raise HTTPException(status_code=404, detail="Intake form not found")
+    form = _intake_form(db, profile)
     return {"booking_id": booking.id, "fields": form.fields_json}
 
 
@@ -937,19 +933,27 @@ def submit_booking_intake_response(
     current_user: User = Depends(require_roles(UserRole.client)),
 ) -> dict[str, object]:
     booking, _, profile = _booking_for_participant(db, booking_id, current_user)
-    form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        raise HTTPException(status_code=404, detail="Intake form not found")
+    form = _intake_form(db, profile)
+    submitted = db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first() is not None
+    risk = scan_client_text(payload.answers)  # before validation: an incomplete form must not swallow a crisis
     fields = {field["id"]: field for field in form.fields_json}
     unknown_answers = set(payload.answers) - set(fields)
     missing_answers = {field_id for field_id, field in fields.items() if field.get("required", False)} - set(payload.answers)
+    if risk and (submitted or unknown_answers or missing_answers):  # cannot be saved, but still stops and alerts
+        digest = hashlib.sha256(risk["text"].encode()).hexdigest()[:16]
+        key = f"risk:intake:{booking.id}:{digest}"
+        if not risk_alert_exists(db, key):
+            raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id, source="intake_response",
+                             source_id=None, match=risk["match"], text=risk["text"], dedupe_key=key)
+            db.commit()
+        return with_notice({"id": None, "booking_id": booking.id, "answers": payload.answers, "submitted_at": None,
+                            "safety": {"flagged": True, "message": crisis_message(current_user.language)}})
     if unknown_answers or missing_answers:
         raise HTTPException(status_code=422, detail="Answers must match the intake form fields")
-    if db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first() is not None:
+    if submitted:
         raise HTTPException(status_code=409, detail="Intake response already submitted")
     response = IntakeResponse(booking_id=booking.id, client_id=current_user.id, answers_json=payload.answers)
     db.add(response)
-    risk = scan_client_text(payload.answers)
     if risk:
         db.flush()
         raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id,
@@ -962,7 +966,7 @@ def submit_booking_intake_response(
     db.refresh(response)
     return with_notice({"id": response.id, "booking_id": response.booking_id, "answers": response.answers_json,
                         "submitted_at": response.submitted_at.isoformat(),
-                        "safety": {"flagged": bool(risk), "message": CRISIS_MESSAGE if risk else None}})
+                        "safety": {"flagged": bool(risk), "message": crisis_message(current_user.language) if risk else None}})
 
 
 @app.get("/bookings/{booking_id}/intake-response", response_model=IntakeResponseOut)
@@ -984,18 +988,20 @@ def client_dashboard(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.client)),
 ) -> dict[str, object]:
-    rows = (
-        db.query(Booking, AvailabilitySlot, TherapistProfile, User, Practice)
-        .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
-        .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-        .join(User, User.id == TherapistProfile.user_id)
-        .join(Practice, Practice.id == TherapistProfile.practice_id)
-        .filter(Booking.client_id == current_user.id)
-        .order_by(AvailabilitySlot.starts_at.asc())
-        .all()
-    )
+    with system_privileges(db):  # own bookings only; slots of an unlisted practice are otherwise hidden from its clients
+        rows = (
+            db.query(Booking, AvailabilitySlot, TherapistProfile, User, Practice)
+            .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
+            .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
+            .join(User, User.id == TherapistProfile.user_id)
+            .join(Practice, Practice.id == TherapistProfile.practice_id)
+            .filter(Booking.client_id == current_user.id)
+            .order_by(AvailabilitySlot.starts_at.asc())
+            .all()
+        )
     now = datetime.now(timezone.utc)
-    upcoming = next((row for row in rows if row[0].status == "confirmed" and row[1].starts_at >= now), None)
+    # until it ends, not until it starts: the client still needs the join link five minutes in
+    upcoming = next((row for row in rows if row[0].status == "confirmed" and row[1].ends_at >= now), None)
     selected = upcoming or (rows[-1] if rows else None)
     if selected is None:
         return with_notice({"practice": None, "therapist": None, "upcoming_session": None,
@@ -1153,33 +1159,6 @@ def reject_pending_action(
     return _pending_action_result(action)
 
 
-@app.post("/practices/contact")
-def contact_practice(payload: PracticeContact, request: Request) -> dict[str, str]:
-    if scan_client_text({"name": payload.name, "message": payload.message}):
-        # Fixed crisis text, never rate limited; the message is not forwarded or saved, so there is nothing to flood.
-        return {"status": "crisis", "message": CRISIS_MESSAGE}
-    contact_rate_limit(request)
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_pass = os.getenv("SMTP_PASS")
-    smtp_from = os.getenv("SMTP_FROM", smtp_user or "noreply@localhost")
-    if not smtp_host or not smtp_user or not smtp_pass:
-        return {"status": "queued", "message": "Contact request captured; demo SMTP is not configured."}
-
-    message = EmailMessage()
-    message["Subject"] = f"New contact request for {payload.practice}"
-    message["From"] = smtp_from
-    message["To"] = smtp_from
-    message.set_content(
-        f"Name: {payload.name}\nEmail: {payload.email}\nPractice: {payload.practice}\n\n{payload.message}"
-    )
-
-    with smtplib.SMTP(smtp_host, int(os.getenv("SMTP_PORT", "1025"))) as connection:
-        connection.login(smtp_user, smtp_pass)
-        connection.send_message(message)
-    return {"status": "sent", "message": "Contact request sent."}
-
-
 @app.post("/practices/{practice_id}/draft-with-agent", response_model=PracticeDraftOut)
 def draft_practice_with_agent(
     practice_id: int,
@@ -1209,9 +1188,7 @@ def draft_practice_with_agent(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    page_json = json.dumps(result["page"])
-    practice.page_json = page_json
-    db.add(practice)
+    # The draft lives only in the pending action. page_json is what the public page serves, so it changes on approval.
     for run in result.get("agent_runs", []):
         db.add(AgentRun(practice_id=practice.id, run_id=str(run["run_id"]), step=int(run["step"]), tool=str(run["tool"]), summary=str(run["summary"])))
     action = _create_publish_action(db, practice, result["page"], str(result.get("run_id", "")))
