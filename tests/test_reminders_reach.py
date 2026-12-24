@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import jwt
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from test_care_tools import kinds, pair  # noqa: F401
 from test_crypto import _dump
 from test_practice_money_and_calendar import bill, office  # noqa: F401
@@ -149,11 +149,13 @@ def test_browser_notifications(pair, monkeypatch) -> None:
     assert web.post("/account/push", json={"endpoint": "https://redis:6379/"}, headers=h).status_code == 422
     out = web.post("/account/push", json={"endpoint": ENDPOINT}, headers=h).json()
     assert out["push_devices"] == 1 and len(out["push_key"]) == 87
+    with SessionLocal() as db:
+        before = db.scalar(select(func.max(OutboxEvent.id))) or 0
     for text in ("one", "two"):
         web.post(f"/messages/{pair['cid']}", json={"text": text, "key": f"key-{text}-1234"}, headers=pair["therapist"])
     with SessionLocal() as db:
         sub = db.scalar(select(PushSubscription.id).where(PushSubscription.endpoint == ENDPOINT))
-        [event] = db.scalars(select(OutboxEvent).where(OutboxEvent.idempotency_key.like(f"push:{sub}:%"))).all()  # two messages, one buzz
+        [event] = db.scalars(select(OutboxEvent).where(OutboxEvent.idempotency_key.like(f"push:{sub}:%"), OutboxEvent.id > before)).all()  # two messages, one buzz
     calls = []
     monkeypatch.setattr(reach.httpx, "request", lambda method, url, **kw: calls.append((url, kw)) or httpx.Response(410 if len(calls) > 1 else 201))
     assert outbox.dispatch(event.id) == "sent"
