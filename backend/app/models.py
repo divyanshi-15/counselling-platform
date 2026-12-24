@@ -134,6 +134,7 @@ class AccountDeletion(Base):
 
 class Practice(Base):
     __tablename__ = "practices"
+    __table_args__ = (Index("uq_practices_live_domain", "custom_domain", unique=True, postgresql_where=text("domain_live_at IS NOT NULL")),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -169,8 +170,9 @@ class Practice(Base):
     page_inputs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     page_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # custom domain the owner confirmed (pointed at the Saarthi server; booking stays inside Saarthi)
-    custom_domain: Mapped[str | None] = mapped_column(String(253), nullable=True, unique=True, index=True)
+    custom_domain: Mapped[str | None] = mapped_column(String(253), nullable=True, index=True)
     domain_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    domain_live_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # set once DNS proved it (sites.py)
 
 
 class PracticeInvite(Base):

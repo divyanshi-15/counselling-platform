@@ -11,6 +11,7 @@ import { useFetch } from "@/lib/useFetch";
 import { Shell, type Schemas } from "./common";
 import { Avatar } from "@/components/Avatar";
 import { formatAlert, formatEvidence, formatScoreChange } from "@/lib/evidence";
+import { Ask } from "./Ask";
 import { Item9Chip, ScoresPair } from "./Overnight";
 import { Homework, Screening } from "./CareTools";
 import { ClientInvoices } from "./Payments";
@@ -98,6 +99,7 @@ function Body() {
       <Card><CardHeader><CardTitle>Overview</CardTitle></CardHeader><CardContent><Overview clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent><Screening clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Homework</CardTitle></CardHeader><CardContent><Homework clientId={clientId} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Ask about this client</CardTitle></CardHeader><CardContent><Ask key={clientId} clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Resources</CardTitle></CardHeader><CardContent><ClientResources clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Invoices</CardTitle></CardHeader><CardContent><ClientInvoices clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Mood and sleep, last 14 days</CardTitle></CardHeader><CardContent><MoodTrendCard clientId={clientId} /></CardContent></Card>

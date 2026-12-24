@@ -1,8 +1,17 @@
-{$DOMAIN:localhost} {
+# Practices can use their own web address. Caddy asks the API first and gets a certificate only for an address that a
+# published, verified practice has proved is theirs, so nobody can make this server request certificates for other names.
+{
+    on_demand_tls {
+        ask http://api:8000/internal/domain-check
+    }
+}
+
+# {args[0]}: how long browsers must insist on HTTPS. For a practice's own address it never covers their other subdomains.
+(app) {
     encode gzip
 
     header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        Strict-Transport-Security "{args[0]}"
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
@@ -30,6 +39,18 @@
         try_files {path} /index.html
         file_server
     }
+}
+
+{$DOMAIN:localhost} {
+    import app "max-age=31536000; includeSubDomains"
+}
+
+# Every other HTTPS name: a practice's own address, or nothing at all.
+https:// {
+    tls {
+        on_demand
+    }
+    import app "max-age=31536000"
 }
 
 # www -> apex redirect. WWW_HOST is "www.<domain>, " only when WWW_REDIRECT=1; otherwise only

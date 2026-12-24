@@ -267,7 +267,7 @@ def _erase_owner(db: Session, user: User) -> list[str]:
             db.delete(doc)
         db.execute(delete(ContactMessage).where(ContactMessage.practice_id == practice.id))
         practice.status, practice.verified, practice.verification_status = "draft", False, "draft"
-        practice.address = practice.custom_domain = practice.domain_confirmed_at = None
+        practice.address = practice.custom_domain = practice.domain_confirmed_at = practice.domain_live_at = None
     return files
 
 

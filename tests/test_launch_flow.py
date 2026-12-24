@@ -231,7 +231,7 @@ def test_no_dns_or_purchase_without_approval_confirmation_and_flag(world, monkey
         assert client.post(f"{base}/confirm", headers=h, json={"domain": "unrelated.com"}).status_code == 422
         assert client.post(f"{base}/confirm", headers=h, json={"domain": "northstar.com"}).status_code == 200
         state = client.get(f"/owner/practices/{world['pid']}/launch", headers=h).json()
-        assert {(r["type"], r["name"]) for r in state["dns_plan"]["records"]} == {("A", "@"), ("CNAME", "www")}
+        assert {(r["type"], r["name"]) for r in state["dns_plan"]["records"]} == {("A", "@"), ("CNAME", "www"), ("TXT", "_saarthi")}
         assert client.post(f"{base}/apply-dns", headers=h | {"Idempotency-Key": "k1"}).status_code == 403  # confirmed, flag still off
         assert {m for m, _ in calls} <= {"GET"}
         monkeypatch.setenv("GODADDY_ALLOW_DNS_WRITE", "1")
@@ -239,7 +239,7 @@ def test_no_dns_or_purchase_without_approval_confirmation_and_flag(world, monkey
         r2 = client.post(f"{base}/apply-dns", headers=h | {"Idempotency-Key": "k1"})
     assert r1.status_code == r2.status_code == 200
     writes = [(m, u) for m, u in calls if m != "GET"]
-    assert [m for m, _ in writes] == ["PUT", "PUT"]  # once, not replayed
+    assert [m for m, _ in writes] == ["PUT", "PUT", "PUT"]  # once, not replayed
     assert writes[0][1].endswith("/v1/domains/northstar.com/records/A/@") and writes[1][1].endswith("/records/CNAME/www")
     assert not any("purchase" in u for _, u in calls)
 

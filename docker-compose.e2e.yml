@@ -6,6 +6,7 @@ services:
       APP_ENV: development
       FAKE_LLM: "1"
       PAYMENTS_FAKE: "1"
+      SAARTHI_SERVER_IP: 203.0.113.7
       SMS_PROVIDER: console
       DEMO_MODE: "1"
       SCHEDULER_ENABLED: "0"

@@ -9,6 +9,7 @@ import { Loading } from "@/components/states";
 import { Bell } from "@/components/Bell";
 import { Footer } from "@/components/Footer";
 import { Mark, Wordmark } from "@/components/Wordmark";
+import { useSite } from "@/lib/site";
 
 export const CRISIS_NOTICE = "If you are in crisis or thinking of harming yourself, call Tele-MANAS 14416 now.";
 export const SUPPORT_NOTICE = "This is skill-building support, not a replacement for therapy.";
@@ -19,10 +20,12 @@ const TITLES: [string, string][] = [["/login", "Log in"], ["/forgot-password", "
 
 export function Layout() {
   const { pathname } = useLocation();
+  const own = useSite()?.name;  // a practice's own web address carries its name, and does not list other therapists
   useEffect(() => {
     const hit = TITLES.find(([p]) => pathname.startsWith(p));
-    document.title = hit ? `${hit[1]} · Saarthi` : "Saarthi";
-  }, [pathname]);
+    const site = own ?? "Saarthi";
+    document.title = hit ? `${hit[1]} · ${site}` : site;
+  }, [pathname, own]);
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const wide = pathname === "/" || pathname.startsWith("/directory") || pathname.startsWith("/p/");
@@ -32,7 +35,7 @@ export function Layout() {
     <div className="min-h-screen flex flex-col">
       <header className="print:hidden sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
         <div className={`mx-auto flex h-16 ${box} items-center justify-between gap-2 px-4 sm:px-6`}>
-          <Link to="/" aria-label="Saarthi home"><Mark className="sm:hidden" /><Wordmark className="hidden sm:inline-flex" /></Link>
+          {own ? <Link to="/" className="truncate font-semibold">{own}</Link> : <Link to="/" aria-label="Saarthi home"><Mark className="sm:hidden" /><Wordmark className="hidden sm:inline-flex" /></Link>}
           {user ? (
             <nav className="flex items-center gap-1 text-sm sm:gap-2">
               <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to={homeFor(user.role)}><Avatar name={user.name} size={24} />My space</Link></Button>
@@ -43,7 +46,7 @@ export function Layout() {
           ) : (
             <>
               <nav className="hidden items-center gap-2 text-sm md:flex">
-                <Button variant="ghost" asChild><Link to="/directory">Find a therapist</Link></Button>
+                {!own && <Button variant="ghost" asChild><Link to="/directory">Find a therapist</Link></Button>}
                 <Button variant="ghost" asChild><Link to="/login">Log in</Link></Button>
                 <Button variant="accent" asChild><Link to="/signup">Sign up</Link></Button>
               </nav>
@@ -55,7 +58,7 @@ export function Layout() {
         </div>
         {!user && open && (
           <nav id="mobile-nav" className={`mx-auto flex ${box} flex-col gap-1 border-t px-4 py-3 text-sm sm:px-6 md:hidden`}>
-            <Button variant="ghost" className="justify-start" asChild><Link to="/directory">Find a therapist</Link></Button>
+            {!own && <Button variant="ghost" className="justify-start" asChild><Link to="/directory">Find a therapist</Link></Button>}
             <Button variant="ghost" className="justify-start" asChild><Link to="/login">Log in</Link></Button>
             <Button variant="accent" asChild><Link to="/signup">Sign up</Link></Button>
           </nav>

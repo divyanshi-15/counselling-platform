@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,14 @@ import { TherapistCard } from "@/components/TherapistCard";
 import { api, type PracticeItem, type TherapistItem } from "@/lib/api";
 import { useFetch } from "@/lib/useFetch";
 
-export default function PracticePage() {
-  const { slug } = useParams();
+export default function PracticePage({ own }: { own?: string }) {
+  const params = useParams();
+  const slug = own ?? params.slug;
   const { data, error, loading } = useFetch<{ practice: PracticeItem }>(`/p/${slug}`);
   const practice = data?.practice;
   const therapists = useFetch<{ items: (TherapistItem)[] }>("/therapists/public", practice ? { practice_id: practice.id } : undefined);
+
+  useEffect(() => { if (practice) document.title = practice.name; }, [practice]);
 
   if (loading) return <Loading />;
   if (error != null || !practice) return <ErrorMsg error={error ?? new Error("Practice not found.")} />;

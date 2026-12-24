@@ -4,6 +4,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { Layout } from "@/components/Layout";
 import { AuthProvider } from "@/lib/auth";
+import { SiteProvider, useSite } from "@/lib/site";
+import { Loading } from "@/components/states";
 import Home from "@/pages/Home";
 
 // Each page is its own download, so a visitor to the public site never fetches the clinical screens or the chart library.
@@ -62,13 +64,20 @@ const ForgotPassword = lazy(() => import("@/pages/Password").then((m) => ({ defa
 const VerifyEmail = lazy(() => import("@/pages/Password").then((m) => ({ default: m.VerifyEmail })));
 const ResetPassword = lazy(() => import("@/pages/Password").then((m) => ({ default: m.ResetPassword })));
 
+/** At a practice's own web address the first page is that practice. */
+function Front() {
+  const site = useSite();
+  if (!site) return <Loading />;
+  return site.slug ? <PracticePage own={site.slug} /> : <Home />;
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AuthProvider>
+      <SiteProvider><AuthProvider>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Front />} />
             <Route path="/privacy" element={<Legal />} />
             <Route path="/terms" element={<Legal />} />
             <Route path="/safety" element={<Legal />} />
@@ -130,7 +139,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
-      </AuthProvider>
+      </AuthProvider></SiteProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

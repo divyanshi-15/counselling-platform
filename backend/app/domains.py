@@ -31,8 +31,8 @@ class DomainCheck:
 
 @dataclass(frozen=True)
 class DnsRecord:
-    type: str  # A | CNAME
-    name: str  # "@" or "www"
+    type: str  # A | CNAME | TXT
+    name: str  # "@", "www" or "_saarthi"
     data: str
     ttl: int = 600
 
@@ -51,12 +51,14 @@ def dns_write_enabled() -> bool:
     return os.getenv("GODADDY_ALLOW_DNS_WRITE", "0") == "1"
 
 
-def dns_plan(domain: str) -> dict[str, object]:
+def dns_plan(domain: str, proof: str | None = None) -> dict[str, object]:
     """Data only: the records that point the domain at the Saarthi server."""
     ip = (os.getenv("SAARTHI_SERVER_IP") or "").strip()
     if not ip:
         return {"domain": domain, "records": [], "note": "SAARTHI_SERVER_IP is not configured, so no records can be planned."}
     records = [DnsRecord("A", "@", ip), DnsRecord("CNAME", "www", "@")]
+    if proof:  # shows which practice the domain belongs to (sites.py)
+        records.append(DnsRecord("TXT", "_saarthi", proof))
     return {"domain": domain, "records": [r.__dict__ for r in records],
             "note": "Nothing is changed until you confirm the domain and apply these records."}
 

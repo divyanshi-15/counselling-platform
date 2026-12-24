@@ -15,6 +15,7 @@ import { useFetch } from "@/lib/useFetch";
 import { fmt, type Schemas } from "../client/common";
 import { Billing } from "./Billing";
 import { PracticeAnalytics } from "./PracticeAnalytics";
+import { WebAddress } from "./WebAddress";
 
 function Preview({ page }: { page: PracticePage }) {
   return (
@@ -144,6 +145,7 @@ function Body() {
           !practices.data?.items.length ? <Empty>No practices yet. Start by setting one up above.</Empty> :
             <ul className="space-y-2">{practices.data.items.map((p) => <PracticeCard key={p.id} p={p} />)}</ul>}
       </section>
+      {!!practices.data?.items.length && <section className="space-y-3"><h2 className="text-lg font-semibold">Your own web address</h2>{practices.data.items.map((p) => <WebAddress key={p.id} p={p} />)}</section>}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Pages waiting for your approval</h2>
         {actions.loading && !actions.data ? <Loading /> : actions.error != null ? <ErrorMsg error={actions.error} /> :

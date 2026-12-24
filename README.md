@@ -70,10 +70,10 @@ Editing a licence after verification returns the therapist to review. Verificati
 
 | Role | Features |
 |---|---|
-| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; homework with due dates and feedback; screening questionnaires; messages with their therapist; video sessions; invoices with UPI QR and receipts; calendar files; notifications; insights; English/Hindi; reminders; move or cancel a session; download of their own data. Crisis notice on every page |
-| Therapist | Credentials and document submission; availability; bookings and intake; session notes (brain dump); AI briefing with cited knowledge; case plans; screening (PHQ-9, GAD-7, DASS-21, K10, PCL-5); homework from the library or their own; weekly hours and time off; invoices and payment confirmation; messages; video sessions with a consented AI note-taker; approve/reject exercise releases and plan updates; skill-building journeys; overnight alerts (plateau, low homework, untouched goal, risk) |
-| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings, enquiries from the practice page and practice analytics, UPI and GST details, payments received and owed (no client names). No clinical data |
-| Admin | Verification queue for therapists and practices with completeness checks, review decisions, audit log, secure document download |
+| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; homework with due dates and feedback; screening questionnaires; messages with their therapist; video sessions; invoices with UPI QR and receipts; calendar files; notifications; insights; English/Hindi; reminders in the app and by email, text, WhatsApp or browser; card and UPI checkout; session packages; group sessions; waitlist; resources from their therapist; a review they can keep private; files in messages; move or cancel a session; download of their own data. Crisis notice on every page |
+| Therapist | Credentials and document submission; availability; bookings and intake; session notes (brain dump); AI briefing with cited knowledge; case plans; screening (PHQ-9, GAD-7, DASS-21, K10, PCL-5); homework from the library or their own; weekly hours and time off; invoices and payment confirmation; messages; video sessions with a consented AI note-taker; group sessions with a video room; waitlist; packages and refunds; a resource library; questions about a client answered from that client's own records, with citations; approve/reject exercise releases and plan updates; skill-building journeys; overnight alerts (plateau, low homework, untouched goal, risk) |
+| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings, enquiries from the practice page and practice analytics, UPI and GST details, payments received and owed (no client names), their own Razorpay account, the practice page on their own web address. No clinical data |
+| Admin | Verification queue for therapists and practices with completeness checks, review decisions, client reviews to check before they are public, audit log, secure document download |
 
 ## Access-control matrix
 
@@ -128,6 +128,7 @@ Prerequisites: Docker with Compose, GNU make. Node is needed only for `make e2e`
 | `SESSION_MAX_HOURS` | An active session is renewed for at most this long | `12` |
 | `CLIENT_CHANGE_NOTICE_HOURS` | How close to the start a client can still move or cancel a session | `12` |
 | `GODADDY_ALLOW_DNS_WRITE` | Allow DNS writes after owner confirmation | `0` |
+| `SAARTHI_SERVER_IP` | Public address of the server; switches on practices' own web addresses | empty |
 | `TRUST_PROXY` | Trust `X-Forwarded-For` behind Caddy | `0` |
 
 All other variables are documented in [.env.example](.env.example).
@@ -158,26 +159,29 @@ A practice owner describes their practice in a sentence. The launch agent propos
 
 ## Known limitations
 
-- Serving a practice on its own domain is not built; pages are served at `/p/<slug>`.
+- A practice's own web address needs `SAARTHI_SERVER_IP` and has not been tried with a real domain and certificate. Links in emails, and Google sign-in, always use the main Saarthi address.
 - Domain availability is a link out to GoDaddy search, not a live check.
 - The welcome email is a draft for the owner to send; Saarthi does not send it. Therapist invitation emails are sent over SMTP.
 - Contact-form messages that look like a crisis are saved, not emailed.
 - Email is delivered at-least-once through a transactional outbox: after a crash in the narrow window between a provider accepting a message and the system recording it, a message can be sent twice.
 - Token budgets cover tokens, not currency; cost per practice is recorded only when `LLM_PRICE_IN_PER_MTOK` and `LLM_PRICE_OUT_PER_MTOK` are set.
 - The Hindi post-check is a word list, not a classifier, and will miss paraphrases.
-- Email addresses are not verified at sign-up, and there is no multi-factor sign-in yet.
+- Two-step sign-in is optional for every role. Email confirmation needs `ACCOUNT_EMAILS=1` and working SMTP.
 - Encryption covers clinical text. Names, emails, booking times and scores totals stay readable to the database, and note embeddings can hint at a note's topic.
 - A deleted account stays in database backups until those expire (7 days). The three-year record retention default needs legal confirmation.
-- Video sessions are one to one. On networks that block direct connections they need the relay in the `video` compose profile, which has not been tested on a public server.
+- One-to-one and group video connect browsers directly, so large groups need a fast connection. On networks that block direct connections they need the relay in the `video` compose profile, which has not been tested on a public server.
 - The note-taker transcribes on the server (about 2 GB of memory). Speech recognition makes mistakes, more so in mixed Hindi and English, so the therapist checks every draft.
 - Screening questionnaires are in English only: a Hindi version needs a validated translation. Scores are ranges for a therapist to interpret, never a diagnosis.
-- Messages refresh every 15 seconds and carry text only, no files. Notifications are in the app; there is no email, SMS or phone push for them.
-- Payments go straight from the client to the practice (UPI, cash, bank). There is no payment gateway, so a therapist confirms each payment by hand; there are no refunds, packages or automatic late-cancellation fees. Whether GST applies needs an accountant.
+- Messages refresh every 15 seconds. Files (PDF, JPG, PNG, up to 5 MB) are encrypted but not scanned for malware, and nobody checks inside them for urgent messages.
+- Text, WhatsApp and browser reminders stay off until a provider and keys are set; none has been tried with a live provider.
+- Answers about a client come only from the records listed under them. The checks reject wrong references and numbers, not every wrong reading, so the therapist confirms each one. With risk language in the records there is no answer.
+- Public reviews need the client's consent and an admin's check. Some professional bodies do not allow client testimonials; confirm before using them.
+- Online payment goes through each practice's own Razorpay account, test keys only until `RAZORPAY_ALLOW_LIVE=1`, and has been tested only against a stand-in. UPI, cash and bank payments are still confirmed by hand. Whether GST applies needs an accountant.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.
 
 ## Roadmap
 
-**Product:** serve verified practices on their own domains; in-app welcome email sending; more regional languages; exercise swap in the approval inbox.
+**Product:** in-app welcome email sending; more regional languages; exercise swap in the approval inbox.
 **Security and compliance:** DPDP Act compliance work; malware scanning for uploads; document cleanup on user deletion.
 **Platform:** admin queue pagination and search; resend invite.

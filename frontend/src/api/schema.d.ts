@@ -2973,6 +2973,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/practices/{practice_id}/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Domain */
+        get: operations["get_domain_owner_practices__practice_id__domain_get"];
+        /** Set Domain */
+        put: operations["set_domain_owner_practices__practice_id__domain_put"];
+        post?: never;
+        /** Remove Domain */
+        delete: operations["remove_domain_owner_practices__practice_id__domain_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/domain/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Domain */
+        post: operations["check_domain_owner_practices__practice_id__domain_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Site
+         * @description Which practice this web address belongs to, if any. The home page shows that practice instead of Saarthi's own.
+         */
+        get: operations["site_site_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/domain-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domain Check
+         * @description Asked by Caddy before it requests a certificate. It reveals only what opening the address would.
+         */
+        get: operations["domain_check_internal_domain_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_clients__client_id__ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contact": {
         parameters: {
             query?: never;
@@ -3789,15 +3882,22 @@ export interface components {
             /** Feedback */
             feedback?: string | null;
         };
-        /** AskIn */
-        AskIn: {
+        /** AskOut */
+        AskOut: {
+            /** Status */
+            status: string;
+            /** Message */
+            message?: string | null;
             /**
-             * Type
-             * @enum {string}
+             * Points
+             * @default []
              */
-            type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
-            /** Due On */
-            due_on?: string | null;
+            points: components["schemas"]["Point"][];
+            /**
+             * Records
+             * @default []
+             */
+            records: components["schemas"]["Record"][];
         };
         /** AssessmentIn */
         AssessmentIn: {
@@ -6071,6 +6171,13 @@ export interface components {
             /** Update Notes Label */
             update_notes_label?: string | null;
         };
+        /** Point */
+        Point: {
+            /** Text */
+            text: string;
+            /** Refs */
+            refs: string[];
+        };
         /** PracticeAnalyticsOut */
         PracticeAnalyticsOut: {
             /** Bookings Per Week */
@@ -6454,6 +6561,17 @@ export interface components {
             push_key?: string | null;
             /** Push Devices */
             push_devices: number;
+        };
+        /** Record */
+        Record: {
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** When */
+            when?: string | null;
+            /** Text */
+            text: string;
         };
         /** RecoveryOut */
         RecoveryOut: {
@@ -6925,6 +7043,51 @@ export interface components {
             shared_at: string;
             /** Opened At */
             opened_at: string | null;
+        };
+        /** SiteDomainIn */
+        SiteDomainIn: {
+            /** Domain */
+            domain: string;
+        };
+        /** SiteDomainOut */
+        SiteDomainOut: {
+            /** Ready */
+            ready: boolean;
+            /** Domain */
+            domain?: string | null;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /**
+             * Public
+             * @default false
+             */
+            public: boolean;
+            /**
+             * Records
+             * @default []
+             */
+            records: components["schemas"]["SiteRecord"][];
+        };
+        /** SiteOut */
+        SiteOut: {
+            /** Slug */
+            slug?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** SiteRecord */
+        SiteRecord: {
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** Data */
+            data: string;
+            /** Ok */
+            ok?: boolean | null;
         };
         /** SlotOut */
         SlotOut: {
@@ -7439,6 +7602,11 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** AskIn */
+        backend__app__agents__ask__AskIn: {
+            /** Question */
+            question: string;
+        };
         /** MemberOut */
         backend__app__groups__MemberOut: {
             /** Id */
@@ -7506,6 +7674,16 @@ export interface components {
              * @enum {string}
              */
             decision: "published" | "declined";
+        };
+        /** AskIn */
+        backend__app__screening__AskIn: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
+            /** Due On */
+            due_on?: string | null;
         };
     };
     responses: never;
@@ -10903,7 +11081,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AskIn"];
+                "application/json": components["schemas"]["backend__app__screening__AskIn"];
             };
         };
         responses: {
@@ -13457,6 +13635,218 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DnsApplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_domain_owner_practices__practice_id__domain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteDomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_domain_owner_practices__practice_id__domain_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDomainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteDomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_domain_owner_practices__practice_id__domain_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteDomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_domain_owner_practices__practice_id__domain_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteDomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    site_site_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+        };
+    };
+    domain_check_internal_domain_check_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_clients__client_id__ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__app__agents__ask__AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
                 };
             };
             /** @description Validation Error */

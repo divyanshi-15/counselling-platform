@@ -62,6 +62,12 @@ def complete(system: str, text: str) -> str:
             "faq": [{"question": "What should I expect?", "answer": "Warm, clear, step-by-step support."}],
             "what_to_expect": ["A collaborative plan", "Simple next steps between sessions"],
         })
+    if system.startswith("You answer a licensed therapist's question"):
+        titles = dict(re.findall(r'"ref": "(R\d+)", "title": "([^"]+)"', text))
+        words = {w for w in re.findall(r"[a-z]{4,}", text.rsplit("QUESTION from the therapist:", 1)[1].lower())}
+        ref = next((r for r, title in titles.items() if words & set(re.findall(r"[a-z]{4,}", title.lower()))), None)
+        return json.dumps({"found": True, "points": [{"text": "This is covered in the record cited here; please read it in full.", "refs": [ref]}]}
+                          if ref else {"found": False, "points": []})
     if system.startswith("You draft session notes"):
         return json.dumps({"summary": "The client described the past week and sleep.",
                            "discussed": [{"text": "Sleep and the evening routine.", "lines": [0, 1]}],

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from backend.app import fake_llm, job_handlers, jobs, outbox, transcribe  # noqa: F401  (job_handlers registers job kinds)
 from backend.app.accounts import router as accounts_router
 from backend.app.admin_queue import router as admin_queue_router
+from backend.app.agents.ask import router as ask_router
 from backend.app.agents.copilot import CopilotError, prepare_my_day
 from backend.app.agents.launch import run_launch_agent
 from backend.app.agents.monitor import overnight_status, run_overnight_check
@@ -119,6 +120,7 @@ from backend.app.screening import router as screening_router
 from backend.app.security import assert_safe_secrets, is_cross_site_write
 from backend.app.session_notes import save_notes, session_payload, therapist_booking
 from backend.app.signin import router as signin_router
+from backend.app.sites import router as sites_router
 from backend.app.skills import router as skills_router
 from backend.app.verification import _practice_name, ensure_profile, profile_dict
 from backend.app.verification import router as verification_router
@@ -201,6 +203,8 @@ app.include_router(verification_router)
 app.include_router(admin_queue_router)
 app.include_router(practice_setup_router)
 app.include_router(launch_router)
+app.include_router(sites_router)
+app.include_router(ask_router)
 app.include_router(contact_router)
 app.include_router(jobs_router)
 
@@ -1031,7 +1035,7 @@ def therapist_agent_runs(
     current_user: User = Depends(require_roles(UserRole.therapist)),
 ) -> dict[str, object]:
     rows = (db.query(AgentRun).filter(AgentRun.actor_user_id == current_user.id,
-                                         AgentRun.agent.in_(("copilot", "monitor")))
+                                         AgentRun.agent.in_(("copilot", "monitor", "ask")))
             .order_by(AgentRun.created_at.desc(), AgentRun.step.asc()).limit(200).all())
     return {"items": [{"run_id": r.run_id, "step": r.step, "tool": r.tool, "summary": r.summary,
                        "created_at": r.created_at.isoformat()} for r in rows]}

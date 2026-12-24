@@ -97,6 +97,13 @@ def _practice(db: Session, practice_id: int, user: User) -> Practice:
     return practice
 
 
+def _dns_plan(practice: Practice) -> dict[str, Any]:
+    from backend.app.sites import proof  # sites uses the owner checks in this file
+
+    domain = str(practice.custom_domain)
+    return domains.dns_plan(domain, proof(practice.id, domain))
+
+
 def _plan_actions(db: Session, practice_id: int) -> list[PendingAction]:
     return (db.query(PendingAction).filter(PendingAction.practice_id == practice_id, PendingAction.type == "launch_plan")
             .order_by(PendingAction.id.desc()).all())
@@ -204,7 +211,7 @@ def launch_state(practice_id: int, db: Session = Depends(get_db), user: User = D
     return {"slug_locked": practice.status == "published", "current_slug": practice.slug, "custom_domain": practice.custom_domain,
             "domain_confirmed_at": practice.domain_confirmed_at.isoformat() if practice.domain_confirmed_at else None,
             "dns_write_enabled": domains.dns_write_enabled(),
-            "dns_plan": domains.dns_plan(practice.custom_domain) if practice.custom_domain else None,
+            "dns_plan": _dns_plan(practice) if practice.custom_domain else None,
             "latest": _action_out(latest) if latest else None}
 
 
@@ -267,13 +274,11 @@ def confirm_domain(practice_id: int, payload: DomainIn, db: Session = Depends(ge
     options = {o["domain"]: o for a in approved for o in a.payload["plan"]["domains"]}
     if domain not in options or options[domain]["status"] == "taken":
         raise HTTPException(status_code=422, detail="Choose an available domain from an approved launch plan")
+    if domain != practice.custom_domain:
+        practice.domain_live_at = None
     practice.custom_domain, practice.domain_confirmed_at = domain, datetime.now(timezone.utc)
     db.add(AuditLog(action="launch.domain_confirm", actor_id=user.id, entity_type="practice", entity_id=practice.id, details={"domain": domain}))
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="That domain is already used by another practice") from None
+    db.commit()
     return launch_state(practice_id, db, user)
 
 
@@ -287,7 +292,7 @@ def apply_dns(practice_id: int, idempotency_key: str | None = Header(default=Non
         raise HTTPException(status_code=409, detail="Confirm a domain first")
     if not idempotency_key:
         raise HTTPException(status_code=409, detail="An Idempotency-Key header is required")
-    plan = domains.dns_plan(practice.custom_domain)
+    plan = _dns_plan(practice)
     records = plan["records"]
     if not records:
         raise HTTPException(status_code=409, detail=str(plan["note"]))

@@ -23,6 +23,7 @@ PUBLIC = {
     ("GET", "/p/{slug}"), ("GET", "/practices/public"),
     ("POST", "/payments/razorpay/{practice_id}"),  # tests/test_payments_online.py: HMAC of the body with the practice's own secret
     ("GET", "/resources"), ("GET", "/resources/{resource_id}"), ("GET", "/therapists/{therapist_id}/reviews"),  # tests/test_resources_reviews_files.py
+    ("GET", "/site"), ("GET", "/internal/domain-check"),  # tests/test_sites_ask.py
     ("GET", "/groups"),  # open groups of listed therapists; no member is named (tests/test_groups_waitlist.py)
     ("GET", "/therapists/{therapist_id}/packages"),  # prices of listed therapists only
     ("GET", "/therapists/public"), ("GET", "/therapists/public/{therapist_id}"),
