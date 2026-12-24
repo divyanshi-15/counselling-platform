@@ -29,7 +29,7 @@ from backend.app.auth import require_roles
 from backend.app.db import get_db
 from backend.app.llm_budget import llm_scope
 from backend.app.models import AuditLog, Practice, PracticeInvite, TherapistProfile, User, UserRole, VerificationDocument
-from backend.app.ratelimit import PER_PRACTICE, client_rate_limit, rate_limit
+from backend.app.ratelimit import PER_PRACTICE, invite_rate_limit, rate_limit
 from backend.app.safety import clinical_output_violations
 from backend.app.schemas import PublicPracticePage
 from backend.app.verification import MAX_DOCS_PER_THERAPIST as MAX_DOCS
@@ -562,14 +562,14 @@ def _load_invite(db: Session, token: str, user: User, *, lock: bool = False) -> 
     return row
 
 
-@router.post("/invitations/preview", dependencies=[Depends(client_rate_limit)], response_model=InvitePreviewOut)
+@router.post("/invitations/preview", dependencies=[Depends(invite_rate_limit)], response_model=InvitePreviewOut)
 def preview_invitation(payload: TokenIn, db: Session = Depends(get_db), user: User = Depends(therapist_only)):
     row = _load_invite(db, payload.token, user)
     practice = db.get(Practice, row.practice_id)
     return {"practice_name": practice.name, "city": practice.city, "invited_email": row.email, "expires_at": row.expires_at}
 
 
-@router.post("/invitations/accept", dependencies=[Depends(client_rate_limit)], response_model=InviteAcceptOut)
+@router.post("/invitations/accept", dependencies=[Depends(invite_rate_limit)], response_model=InviteAcceptOut)
 def accept_invitation(payload: TokenIn, db: Session = Depends(get_db), user: User = Depends(therapist_only)):
     row = _load_invite(db, payload.token, user, lock=True)
     practice = db.get(Practice, row.practice_id)
@@ -589,7 +589,7 @@ def accept_invitation(payload: TokenIn, db: Session = Depends(get_db), user: Use
     return {"practice_id": practice.id, "practice_name": practice.name, "therapist_id": profile.id}
 
 
-@router.post("/invitations/decline", dependencies=[Depends(client_rate_limit)], response_model=InviteDeclineOut)
+@router.post("/invitations/decline", dependencies=[Depends(invite_rate_limit)], response_model=InviteDeclineOut)
 def decline_invitation(payload: TokenIn, db: Session = Depends(get_db), user: User = Depends(therapist_only)):
     row = _load_invite(db, payload.token, user, lock=True)
     row.status, row.decided_at = "declined", _now()

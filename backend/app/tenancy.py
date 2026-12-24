@@ -89,6 +89,7 @@ TENANT_TABLES: dict[str, Resolver] = {
     "journey_step_progress": _parent_practice("journey_assignments", "assignment_id"),
     "screening_requests": _by_therapist_user,
     "messages": _by_therapist_user,
+    "invoices": _by_therapist_user,
     "call_sessions": _parent_practice("bookings", "booking_id"),
     "session_recordings": _parent_practice("bookings", "booking_id"),
     "mood_checkins": lambda conn, row: _client_practice(conn, row.client_id),

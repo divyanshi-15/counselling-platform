@@ -30,6 +30,7 @@ from backend.app.auth import (
     require_therapist_of_client,
     therapist_has_client,
 )
+from backend.app.billing import router as billing_router
 from backend.app.bookings import booking_for_participant, public_therapist_query, therapist_payload
 from backend.app.bookings import router as bookings_router
 from backend.app.braindump import DraftEdit
@@ -76,6 +77,7 @@ from backend.app.practice_setup import generate_unique_slug as _generate_unique_
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.redis_client import redis_status
 from backend.app.safety import check_claims, clinical_output_violations, warm_up
+from backend.app.schedule import router as schedule_router
 from backend.app.schemas import (
     AdminTherapistsOut,
     AgentRunsOut,
@@ -165,6 +167,8 @@ app.include_router(consents_router)
 app.include_router(calls_router)
 app.include_router(notetaker_router)
 app.include_router(homework_router)
+app.include_router(billing_router)
+app.include_router(schedule_router)
 app.include_router(messages_router)
 app.include_router(notifications_router)
 app.include_router(screening_router)

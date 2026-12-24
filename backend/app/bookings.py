@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from backend.app import outbox
 from backend.app.auth import get_current_user, get_optional_current_user, require_roles
+from backend.app.billing import invoice_for_booking, void_for_booking
 from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text
 from backend.app.db import get_db, system_privileges
 from backend.app.exercises import approved_exercises, with_notice
@@ -282,6 +283,7 @@ def create_booking(
         db.flush()
         events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
         notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
+        invoice_for_booking(db, booking, profile, slot.starts_at)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -335,6 +337,7 @@ def cancel_booking(booking_id: int, db: Session = Depends(get_db),
     booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, current_user.id
     if current_user.role == UserRole.therapist:
         slot.withdrawn_at = now
+    void_for_booking(db, booking.id)
     db.add(AuditLog(action="booking.cancel", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
                     details={"by": str(current_user.role)}))
     events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",

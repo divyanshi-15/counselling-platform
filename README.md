@@ -70,9 +70,9 @@ Editing a licence after verification returns the therapist to review. Verificati
 
 | Role | Features |
 |---|---|
-| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; homework with due dates and feedback; screening questionnaires; messages with their therapist; video sessions; notifications; insights; English/Hindi; reminders; move or cancel a session; download of their own data. Crisis notice on every page |
-| Therapist | Credentials and document submission; availability; bookings and intake; session notes (brain dump); AI briefing with cited knowledge; case plans; screening (PHQ-9, GAD-7, DASS-21, K10, PCL-5); homework from the library or their own; messages; video sessions with a consented AI note-taker; approve/reject exercise releases and plan updates; skill-building journeys; overnight alerts (plateau, low homework, untouched goal, risk) |
-| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings, enquiries from the practice page and practice analytics. No clinical data |
+| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; homework with due dates and feedback; screening questionnaires; messages with their therapist; video sessions; invoices with UPI QR and receipts; calendar files; notifications; insights; English/Hindi; reminders; move or cancel a session; download of their own data. Crisis notice on every page |
+| Therapist | Credentials and document submission; availability; bookings and intake; session notes (brain dump); AI briefing with cited knowledge; case plans; screening (PHQ-9, GAD-7, DASS-21, K10, PCL-5); homework from the library or their own; weekly hours and time off; invoices and payment confirmation; messages; video sessions with a consented AI note-taker; approve/reject exercise releases and plan updates; skill-building journeys; overnight alerts (plateau, low homework, untouched goal, risk) |
+| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings, enquiries from the practice page and practice analytics, UPI and GST details, payments received and owed (no client names). No clinical data |
 | Admin | Verification queue for therapists and practices with completeness checks, review decisions, audit log, secure document download |
 
 ## Access-control matrix
@@ -172,6 +172,7 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - The note-taker transcribes on the server (about 2 GB of memory). Speech recognition makes mistakes, more so in mixed Hindi and English, so the therapist checks every draft.
 - Screening questionnaires are in English only: a Hindi version needs a validated translation. Scores are ranges for a therapist to interpret, never a diagnosis.
 - Messages refresh every 15 seconds and carry text only, no files. Notifications are in the app; there is no email, SMS or phone push for them.
+- Payments go straight from the client to the practice (UPI, cash, bank). There is no payment gateway, so a therapist confirms each payment by hand; there are no refunds, packages or automatic late-cancellation fees. Whether GST applies needs an accountant.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.
 

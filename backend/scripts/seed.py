@@ -9,12 +9,14 @@ import json
 import secrets
 import sys
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.app import rag
 from backend.app.auth import hash_password
+from backend.app.billing import create_invoice
 from backend.app.config import settings
 from backend.app.db import SessionLocal
 from backend.app.models import (
@@ -254,6 +256,7 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
                               total=total, taken_at=now - timedelta(days=days_ago, minutes=idx)))
     if spec["notes"]:
         _care_tools(db, therapist.id, client.id, now)
+        _invoices(db, profile, client.id, now)
     plan_age = max([22] + [d + 1 for d, _ in spec["notes"][:1]]) if spec["notes"] else 2
     db.add(CasePlan(client_id=client.id, therapist_user_id=therapist.id, version=1, approach=spec["approach"],
                     formulation_text=spec["formulation"], goals_json=spec["goals"],
@@ -284,6 +287,18 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
         db.add(PendingAction(practice_id=profile.practice_id, type=kind, status="pending", assignee_user_id=therapist.id,
                              idempotency_key=f"seed:pending:{client.id}:{kind}:{extra['exercise']}",
                              payload={"client_id": client.id, "seed": True, **extra}))
+
+
+def _invoices(db: Session, therapist: TherapistProfile, client_id: int, now: datetime) -> None:
+    """One settled fee and one still to pay."""
+    practice = db.get(Practice, therapist.practice_id)
+    if practice is None:
+        return
+    practice.billing = {"legal_name": practice.name, "address": practice.address or "", "upi_id": "practice@sample", "gstin": "", "tax_percent": "0", "invoice_on_booking": False}
+    fee = Decimal(therapist.fee or 1500)
+    paid = create_invoice(db, client_id=client_id, therapist=therapist, amount=fee, description="Session", key=f"seed-paid-{client_id}")
+    paid.status, paid.method, paid.reference, paid.paid_at, paid.created_at = "paid", "upi", "UTR000000000001", now - timedelta(days=6), now - timedelta(days=8)
+    create_invoice(db, client_id=client_id, therapist=therapist, amount=fee, description="Session", key=f"seed-due-{client_id}", due_on=(now + timedelta(days=5)).date())
 
 
 def _care_tools(db: Session, therapist_id: int, client_id: int, now: datetime) -> None:

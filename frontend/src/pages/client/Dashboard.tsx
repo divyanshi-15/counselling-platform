@@ -18,7 +18,7 @@ function SkillSpace() {
   const t = useT();
   const journeys = useFetch<Schemas["ClientJourneysOut"]>("/client/journeys");
   const tiles: [Key, Key, string][] = [
-    ["msgTitle", "msgHint", "/client/messages"], ["scrTitle", "scrHint", "/client/screening"], ["checkin", "checkinHint", "/client/check-in"], ["journal", "journalHint", "/client/journal"],
+    ["sesTitle", "sesHint", "/client/sessions"], ["payTitle", "payHint", "/client/invoices"], ["msgTitle", "msgHint", "/client/messages"], ["scrTitle", "scrHint", "/client/screening"], ["checkin", "checkinHint", "/client/check-in"], ["journal", "journalHint", "/client/journal"],
     ["journeys", "journeysHint", "/client/journeys"], ["insights", "insightsHint", "/client/insights"],
     ["reminders", "remindersHint", "/client/reminders"]];
   return (

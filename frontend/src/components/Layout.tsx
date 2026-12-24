@@ -30,7 +30,7 @@ export function Layout() {
   useEffect(() => setOpen(false), [pathname]);
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+      <header className="print:hidden sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
         <div className={`mx-auto flex h-16 ${box} items-center justify-between gap-2 px-4 sm:px-6`}>
           <Link to="/" aria-label="Saarthi home"><Mark className="sm:hidden" /><Wordmark className="hidden sm:inline-flex" /></Link>
           {user ? (
@@ -62,7 +62,7 @@ export function Layout() {
         )}
       </header>
       {user?.role === "client" && (
-        <div className="border-b bg-primary-soft text-sm text-center px-4 py-2">
+        <div className="print:hidden border-b bg-primary-soft text-sm text-center px-4 py-2">
           <p className="font-medium">{user.language === "hi" ? CRISIS_NOTICE_HI : CRISIS_NOTICE}</p>
           <p className="text-muted-foreground">{user.language === "hi" ? SUPPORT_NOTICE_HI : SUPPORT_NOTICE}</p>
         </div>

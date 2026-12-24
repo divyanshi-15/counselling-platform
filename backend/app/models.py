@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -9,6 +10,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Computed,
     Date,
     DateTime,
@@ -16,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     TypeDecorator,
@@ -122,6 +125,9 @@ class Practice(Base):
     fee_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
     hours: Mapped[str | None] = mapped_column(Text, nullable=True)
     years_operating: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # how clients pay (billing.BillingDetails), and the number of the last invoice sent
+    billing: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    last_invoice: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # editable page draft (AI proposes, the owner edits; publishing copies it into page_json)
     page_tagline: Mapped[str | None] = mapped_column(String(200), nullable=True)
     page_text: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -770,6 +776,37 @@ class Notification(Base):
     link: Mapped[str] = mapped_column(String(200), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Invoice(Base):
+    """A session fee. `issuer` is a copy of the practice's details on the day, so an old invoice never changes. Amounts are in paise."""
+    __tablename__ = "invoices"
+    __table_args__ = (UniqueConstraint("practice_id", "number", name="uq_invoice_number"),
+                      UniqueConstraint("therapist_user_id", "client_key", name="uq_invoice_once"),
+                      Index("uq_invoice_live_booking", "booking_id", unique=True, postgresql_where=text("status <> 'void'")),
+                      CheckConstraint("subtotal > 0 AND tax >= 0 AND total = subtotal + tax", name="ck_invoice_amounts"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"), nullable=True)
+    number: Mapped[str] = mapped_column(String(24), nullable=False)
+    description: Mapped[str] = mapped_column(EncryptedText("invoices.description"), nullable=False)
+    subtotal: Mapped[int] = mapped_column(Integer, nullable=False)
+    tax_percent: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False, default=0, server_default="0")
+    tax: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    issuer: Mapped[dict] = mapped_column(JSON, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # due | reported | paid | void
+    method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reference: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    client_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    reported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 from backend.app import tenancy  # noqa: E402  (registers the practice_id default on tenant tables)

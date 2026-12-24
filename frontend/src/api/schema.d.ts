@@ -444,6 +444,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Invoices */
+        get: operations["my_invoices_client_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Invoice */
+        get: operations["one_invoice_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Client Says Paid
+         * @description The client's word that they paid. The invoice waits for the therapist to confirm.
+         */
+        post: operations["client_says_paid_invoices__invoice_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Therapist Invoices */
+        get: operations["therapist_invoices_therapists_me_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Invoice */
+        post: operations["send_invoice_clients__client_id__invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Payment */
+        post: operations["confirm_payment_invoices__invoice_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{invoice_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Invoice */
+        post: operations["cancel_invoice_invoices__invoice_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing */
+        get: operations["get_billing_owner_practices__practice_id__billing_get"];
+        /** Set Billing */
+        put: operations["set_billing_owner_practices__practice_id__billing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Invoices */
+        get: operations["owner_invoices_owner_practices__practice_id__invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/availability/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Weekly Hours */
+        post: operations["add_weekly_hours_therapists_me_availability_weekly_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/availability/time-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Time Off */
+        post: operations["take_time_off_therapists_me_availability_time_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Bookings */
+        get: operations["my_bookings_client_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar File
+         * @description An .ics file. It names nobody and does not say what the session is: shared calendars are often visible to family or colleagues.
+         */
+        get: operations["calendar_file_bookings__booking_id__calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages": {
         parameters: {
             query?: never;
@@ -2742,6 +2970,72 @@ export interface components {
              */
             ends_at: string;
         };
+        /** BillingDetails */
+        "BillingDetails-Input": {
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Upi Id
+             * @default
+             */
+            upi_id: string;
+            /**
+             * Gstin
+             * @default
+             */
+            gstin: string;
+            /**
+             * Tax Percent
+             * @default 0
+             */
+            tax_percent: number | string;
+            /**
+             * Invoice On Booking
+             * @default false
+             */
+            invoice_on_booking: boolean;
+        };
+        /** BillingDetails */
+        "BillingDetails-Output": {
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Upi Id
+             * @default
+             */
+            upi_id: string;
+            /**
+             * Gstin
+             * @default
+             */
+            gstin: string;
+            /**
+             * Tax Percent
+             * @default 0
+             */
+            tax_percent: string;
+            /**
+             * Invoice On Booking
+             * @default false
+             */
+            invoice_on_booking: boolean;
+        };
         /** Body_upload_document_therapists_me_documents_post */
         Body_upload_document_therapists_me_documents_post: {
             /** Doc Type */
@@ -3017,6 +3311,36 @@ export interface components {
             /** Completed At */
             completed_at?: string | null;
         };
+        /** ClientBooking */
+        ClientBooking: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Therapist Id */
+            therapist_id: number;
+            /** Therapist */
+            therapist: string;
+            /** Past */
+            past: boolean;
+            /** Can Change */
+            can_change: boolean;
+        };
+        /** ClientBookingsOut */
+        ClientBookingsOut: {
+            /** Items */
+            items: components["schemas"]["ClientBooking"][];
+        };
         /** ClientDashboardOut */
         ClientDashboardOut: {
             /** Notice */
@@ -3075,6 +3399,16 @@ export interface components {
             ok: boolean;
             /** Count */
             count?: number | null;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "upi" | "cash" | "bank" | "card" | "other";
+            /** Reference */
+            reference?: string | null;
         };
         /** ConsentIn */
         ConsentIn: {
@@ -3723,6 +4057,83 @@ export interface components {
              */
             expires_at: string;
         };
+        /** InvoiceIn */
+        InvoiceIn: {
+            /** Amount */
+            amount: number | string;
+            /** Description */
+            description: string;
+            /** Due On */
+            due_on?: string | null;
+            /** Key */
+            key: string;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Description */
+            description: string;
+            /** Therapist */
+            therapist: string;
+            /** Client */
+            client: string;
+            /** Client Id */
+            client_id: number;
+            issuer: components["schemas"]["Issuer"];
+            /** Subtotal */
+            subtotal: number;
+            /** Tax Percent */
+            tax_percent: number;
+            /** Tax */
+            tax: number;
+            /** Total */
+            total: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "reported" | "paid" | "void";
+            /** Method */
+            method?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Upi Id */
+            upi_id?: string | null;
+            /** Upi Link */
+            upi_link?: string | null;
+        };
+        /** InvoicesOut */
+        InvoicesOut: {
+            /** Items */
+            items: components["schemas"]["InvoiceOut"][];
+        };
+        /** Issuer */
+        Issuer: {
+            /** Name */
+            name: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Gstin
+             * @default
+             */
+            gstin: string;
+        };
         /** JobOut */
         JobOut: {
             /** Id */
@@ -4223,6 +4634,42 @@ export interface components {
             /** Items */
             items: components["schemas"]["OwnerActionItem"][];
         };
+        /** OwnerInvoice */
+        OwnerInvoice: {
+            /** Number */
+            number: string;
+            /** Therapist */
+            therapist: string;
+            /** Total */
+            total: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "reported" | "paid" | "void";
+            /** Method */
+            method?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /** OwnerInvoicesOut */
+        OwnerInvoicesOut: {
+            /** Received This Month */
+            received_this_month: number;
+            /** Outstanding */
+            outstanding: number;
+            /** To Confirm */
+            to_confirm: number;
+            /** Items */
+            items: components["schemas"]["OwnerInvoice"][];
+        };
         /** PageIn */
         PageIn: {
             /** Tagline */
@@ -4251,6 +4698,11 @@ export interface components {
             inputs_changed: boolean;
             /** Updated At */
             updated_at?: string | null;
+        };
+        /** PaidByClientIn */
+        PaidByClientIn: {
+            /** Reference */
+            reference: string;
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -5222,6 +5674,26 @@ export interface components {
             /** Items */
             items: components["schemas"]["ThreadItem"][];
         };
+        /** TimeOffIn */
+        TimeOffIn: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
+        /** TimeOffOut */
+        TimeOffOut: {
+            /** Removed */
+            removed: number;
+            /** Booked */
+            booked: number;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -5368,6 +5840,43 @@ export interface components {
             completed: number;
             /** Total */
             total: number;
+        };
+        /** WeeklyIn */
+        WeeklyIn: {
+            /** Days */
+            days: number[];
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /**
+             * Length Minutes
+             * @default 50
+             */
+            length_minutes: number;
+            /**
+             * Gap Minutes
+             * @default 10
+             */
+            gap_minutes: number;
+            /**
+             * Weeks
+             * @default 4
+             */
+            weeks: number;
+        };
+        /** WeeklyOut */
+        WeeklyOut: {
+            /** Added */
+            added: number;
+            /** Skipped */
+            skipped: number;
         };
         /** WelcomeEmail */
         WelcomeEmail: {
@@ -6231,6 +6740,436 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HomeworkOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invoices_client_invoices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicesOut"];
+                };
+            };
+        };
+    };
+    one_invoice_invoices__invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_says_paid_invoices__invoice_id__paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaidByClientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    therapist_invoices_therapists_me_invoices_get: {
+        parameters: {
+            query?: {
+                client_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_invoice_clients__client_id__invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_payment_invoices__invoice_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_invoice_invoices__invoice_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_owner_practices__practice_id__billing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingDetails-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_billing_owner_practices__practice_id__billing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingDetails-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingDetails-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    owner_invoices_owner_practices__practice_id__invoices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerInvoicesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_weekly_hours_therapists_me_availability_weekly_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_time_off_therapists_me_availability_time_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeOffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_bookings_client_bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientBookingsOut"];
+                };
+            };
+        };
+    };
+    calendar_file_bookings__booking_id__calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -145,9 +145,11 @@ def within_limit(limiter, request: Request) -> bool:
 
 
 PER_USER = {"ip": 1, "user": 1}
+PER_PERSON = {"ip": 5, "user": 1}  # signed-in pages: several people share one address at a clinic, a college or on mobile data
 PER_PRACTICE = {"ip": 1, "user": 1, "practice": 3}
 
-client_rate_limit = rate_limit("client", "RATE_LIMIT_CLIENT_PER_MIN", 60, scopes=PER_USER)
+client_rate_limit = rate_limit("client", "RATE_LIMIT_CLIENT_PER_MIN", 60, scopes=PER_PERSON)
+invite_rate_limit = rate_limit("invite", "RATE_LIMIT_INVITE_PER_MIN", 60, scopes=PER_USER)  # open without signing in, so it stays strict
 login_rate_limit = rate_limit("login", "RATE_LIMIT_LOGIN_PER_MIN", 30)
 account_rate_limit = rate_limit("account", "RATE_LIMIT_ACCOUNT_PER_HOUR", 40, window_seconds=3600)
 contact_rate_limit = rate_limit("contact", "RATE_LIMIT_CONTACT_PER_MIN", 5)

@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
@@ -9,6 +11,55 @@ import { useFetch } from "@/lib/useFetch";
 import { Shell, fmt, type Schemas } from "./common";
 
 const SLOT_MINUTES = 50;
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function Weekly({ onDone }: { onDone: () => void }) {
+  const [days, setDays] = useState([0, 1, 2, 3, 4]);
+  const [f, setF] = useState({ start: "10:00", end: "17:00", length_minutes: "50", gap_minutes: "10", weeks: "4" });
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const field = (k: keyof typeof f, label: string, extra: object) => <div className="space-y-1"><Label htmlFor={k}>{label}</Label><Input id={k} required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></div>;
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError(null); setMsg("");
+    try {
+      const r = await api<Schemas["WeeklyOut"]>("/therapists/me/availability/weekly", { method: "POST", json: { days, ...f } });
+      setMsg(`Added ${r.added} slots.${r.skipped ? ` ${r.skipped} overlapped your calendar and were left out.` : ""}`); onDone();
+    } catch (err) { setError(err); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={(e) => void add(e)} className="space-y-3">
+      <fieldset className="flex flex-wrap gap-2"><legend className="mb-1 text-sm font-medium">Days</legend>{DAYS.map((d, i) => (
+        <label key={d} className="cursor-pointer rounded-full border px-3 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:ring-2"><input type="checkbox" className="sr-only" checked={days.includes(i)} onChange={() => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i])} />{d}</label>))}</fieldset>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{field("start", "From", { type: "time" })}{field("end", "To", { type: "time" })}{field("length_minutes", "Session (min)", { type: "number", min: 20, max: 180 })}{field("gap_minutes", "Break (min)", { type: "number", min: 0, max: 120 })}{field("weeks", "Weeks ahead", { type: "number", min: 1, max: 12 })}</div>
+      <p className="text-sm text-muted-foreground">Times are Indian Standard Time.</p>
+      {error != null && <ErrorMsg error={error} />}{msg && <p role="status" className="text-sm">{msg}</p>}
+      <Button disabled={busy || !days.length}>Add weekly hours</Button>
+    </form>
+  );
+}
+
+function TimeOff({ onDone }: { onDone: () => void }) {
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setError(null); setMsg("");
+    try {
+      const r = await api<Schemas["TimeOffOut"]>("/therapists/me/availability/time-off", { method: "POST", json: { first_day: first, last_day: last } });
+      setMsg(`Took ${r.removed} open slots off your calendar.${r.booked ? ` ${r.booked} booked session${r.booked > 1 ? "s stay" : " stays"}: cancel from Bookings if you need to.` : ""}`); onDone();
+    } catch (err) { setError(err); }
+  }
+  return (
+    <form onSubmit={(e) => void go(e)} className="space-y-3"><div className="flex flex-wrap items-end gap-3">
+      <div className="space-y-1"><Label htmlFor="off-first">First day off</Label><Input id="off-first" type="date" required value={first} onChange={(e) => setFirst(e.target.value)} /></div>
+      <div className="space-y-1"><Label htmlFor="off-last">Last day off</Label><Input id="off-last" type="date" required min={first} value={last} onChange={(e) => setLast(e.target.value)} /></div>
+      <Button variant="outline">Take time off</Button></div>
+      {error != null && <ErrorMsg error={error} />}{msg && <p role="status" className="text-sm">{msg}</p>}</form>
+  );
+}
 
 function Body() {
   const { data, error, loading, reload } = useFetch<Schemas["MySlotsOut"]>("/therapists/me/availability");
@@ -32,9 +83,16 @@ function Body() {
     catch (err) { setActionError(err); } finally { setBusy(false); }
   }
 
+  const byDay = new Map<string, Schemas["MySlotsOut"]["items"]>();
+  data?.items.forEach((s) => {
+    const day = new Date(s.starts_at).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+    byDay.set(day, [...(byDay.get(day) ?? []), s]);
+  });
   return (
     <div className="space-y-4">
       <PageHeader title="Availability" />
+      <Card><CardHeader><CardTitle>Weekly hours</CardTitle></CardHeader><CardContent><Weekly onDone={reload} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Time off</CardTitle></CardHeader><CardContent><TimeOff onDone={reload} /></CardContent></Card>
       <form onSubmit={(e) => void add(e)} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="slot-start">New slot starts ({SLOT_MINUTES} minutes)</Label>
@@ -43,13 +101,17 @@ function Body() {
         <Button disabled={busy || !when}>Add slot</Button>
       </form>
       {actionError != null && <ErrorMsg error={actionError} />}
-      {loading ? <Loading /> : error != null || !data ? <ErrorMsg error={error} /> : data.items.length === 0 ? <Empty>No upcoming slots.</Empty> : (
-        <ul className="space-y-2">
-          {data.items.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm">
-              <span>{fmt(s.starts_at)}</span>
-              {s.booked ? <span className="text-muted-foreground">Booked</span>
-                : <Button variant="outline" disabled={busy} aria-label={`Remove slot ${fmt(s.starts_at)}`} onClick={() => void remove(s.id)}>Remove</Button>}
+      {loading && !data ? <Loading /> : error != null || !data ? <ErrorMsg error={error} /> : data.items.length === 0 ? <Empty>No upcoming slots.</Empty> : (
+        <ul className="divide-y rounded-xl border bg-card">
+          {[...byDay].map(([day, slots]) => (
+            <li key={day} className="flex flex-wrap items-center gap-2 p-3 text-sm">
+              <span className="w-32 font-medium">{day}</span>
+              {slots.map((s) => {
+                const time = new Date(s.starts_at).toLocaleTimeString([], { timeStyle: "short" });
+                return s.booked ? <span key={s.id} className="rounded-full border border-primary bg-primary-soft px-3 py-1">{time} · booked</span>
+                  : <span key={s.id} className="inline-flex items-center gap-1 rounded-full border pl-3">{time}
+                    <button type="button" disabled={busy} aria-label={`Remove slot ${fmt(s.starts_at)}`} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50" onClick={() => void remove(s.id)}><X className="h-4 w-4" /></button></span>;
+              })}
             </li>
           ))}
         </ul>

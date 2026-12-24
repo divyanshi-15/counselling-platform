@@ -1,6 +1,10 @@
 import { useAuth } from "./auth";
 
 const en = {
+  sesTitle: "My sessions", sesHint: "Join, move, or add a session to your calendar.", sesNext: "Coming up", sesPast: "Earlier", sesCancelled: "cancelled", sesCalendar: "Add to calendar",
+  payTitle: "Payments", payHint: "Invoices and receipts.", payNone: "No invoices.", payNow: "Pay", pay_due: "to pay", pay_reported: "being checked", pay_paid: "Paid", pay_void: "Cancelled", payInvoice: "Invoice", payReceipt: "Receipt", payTotal: "Total",
+  payHow: "Scan this with any UPI app. The money goes straight to your practice.", payUpiId: "UPI ID", payOpenApp: "Open UPI app", payAsk: "Your practice has not added online payment details. Ask them how to pay.", payRef: "Transaction number (UTR)", payDone: "I have paid",
+  payWaiting: "Thank you. Your therapist will confirm once the payment arrives.", payPrint: "Print or save as PDF",
   bell: "Notifications", bellNone: "Nothing new.", n_homework: "New homework from your therapist", n_homework_done: "A client finished their homework", n_homework_feedback: "Feedback on your homework",
   n_screening: "Your therapist sent you a questionnaire", n_screening_done: "A client completed a questionnaire", n_message: "New message", n_session_booked: "New session booked", n_session_changed: "A session was moved",
   n_session_cancelled: "A session was cancelled", n_invoice: "New invoice", n_payment_reported: "A client says they have paid", n_payment_confirmed: "Your payment was received", n_review: "New feedback about a session", n_resource: "Your therapist shared something to read",
@@ -68,6 +72,10 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  sesTitle: "मेरे सत्र", sesHint: "सत्र से जुड़ें, समय बदलें या कैलेंडर में जोड़ें।", sesNext: "आने वाले", sesPast: "पहले के", sesCancelled: "रद्द", sesCalendar: "कैलेंडर में जोड़ें",
+  payTitle: "भुगतान", payHint: "बिल और रसीदें।", payNone: "कोई बिल नहीं।", payNow: "भुगतान करें", pay_due: "बाकी", pay_reported: "जाँच हो रही है", pay_paid: "भुगतान हो गया", pay_void: "रद्द", payInvoice: "बिल", payReceipt: "रसीद", payTotal: "कुल",
+  payHow: "इसे किसी भी UPI ऐप से स्कैन करें। पैसा सीधे आपके क्लिनिक को जाता है।", payUpiId: "UPI ID", payOpenApp: "UPI ऐप खोलें", payAsk: "आपके क्लिनिक ने ऑनलाइन भुगतान की जानकारी नहीं दी है। उनसे पूछें कि भुगतान कैसे करें।", payRef: "ट्रांज़ैक्शन नंबर (UTR)", payDone: "मैंने भुगतान कर दिया",
+  payWaiting: "धन्यवाद। भुगतान पहुँचने पर आपके थेरेपिस्ट पुष्टि करेंगे।", payPrint: "प्रिंट करें या PDF में सहेजें",
   bell: "सूचनाएँ", bellNone: "कुछ नया नहीं है।", n_homework: "आपके थेरेपिस्ट से नया अभ्यास", n_homework_done: "एक क्लाइंट ने अभ्यास पूरा किया", n_homework_feedback: "आपके अभ्यास पर प्रतिक्रिया",
   n_screening: "आपके थेरेपिस्ट ने एक प्रश्नावली भेजी है", n_screening_done: "एक क्लाइंट ने प्रश्नावली पूरी की", n_message: "नया संदेश", n_session_booked: "नया सत्र बुक हुआ", n_session_changed: "एक सत्र का समय बदला गया",
   n_session_cancelled: "एक सत्र रद्द हुआ", n_invoice: "नया बिल", n_payment_reported: "एक क्लाइंट ने भुगतान की सूचना दी", n_payment_confirmed: "आपका भुगतान मिल गया", n_review: "एक सत्र पर नई प्रतिक्रिया", n_resource: "आपके थेरेपिस्ट ने पढ़ने के लिए कुछ साझा किया",

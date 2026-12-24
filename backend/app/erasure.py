@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from backend.app import jobs, notetaker, outbox
 from backend.app.auth import get_current_user, hash_password, verify_password
+from backend.app.billing import void_for_booking
 from backend.app.bookings import CANCELLED, notify_change, session_time
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
 from backend.app.jobs import job_handler
@@ -69,6 +70,8 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("notifications", "user_id"): DELETE,
     ("screening_requests", "client_id"): KEEP,  # goes with the assessments it asked for
     ("screening_requests", "therapist_user_id"): KEEP,
+    ("invoices", "client_id"): KEEP,  # accounts have to be kept; the invoice shows no name once the account is erased
+    ("invoices", "therapist_user_id"): KEEP,
     ("messages", "client_id"): KEEP,  # what a client and therapist said to each other is part of the record
     ("messages", "therapist_user_id"): KEEP,
     ("call_sessions", "client_id"): KEEP,
@@ -168,6 +171,7 @@ def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: U
         db.add(row)
         for booking, slot, profile in _upcoming(db, user) if user.role == UserRole.client else []:
             booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, user.id
+            void_for_booking(db, booking.id)
             events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
                                     kind="session_cancelled", actor_id=user.id)
         db.add(AuditLog(action="account.deletion_requested", actor_id=user.id, entity_type="user", entity_id=user.id, details={}))

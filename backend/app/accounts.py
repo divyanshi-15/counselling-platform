@@ -38,6 +38,7 @@ from backend.app.models import (
     ConsentRecord,
     Exercise,
     IntakeResponse,
+    Invoice,
     JournalEntry,
     Message,
     MoodCheckin,
@@ -277,6 +278,8 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(ConsentRecord).where(ConsentRecord.user_id == user.id).order_by(ConsentRecord.id))],
         "messages": [{"from": "you" if m.sender == "client" else "therapist", "text": m.text, "sent_at": iso(m.created_at)} for m in db.scalars(
             select(Message).where(Message.client_id == user.id).order_by(Message.id))],
+        "invoices": [{"number": i.number, "for": i.description, "total_rupees": i.total / 100, "status": i.status, "sent_at": iso(i.created_at)} for i in db.scalars(
+            select(Invoice).where(Invoice.client_id == user.id).order_by(Invoice.id))],
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},
     }
     _audit(db, user, "account.export")

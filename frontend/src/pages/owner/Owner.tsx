@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { fmt, type Schemas } from "../client/common";
+import { Billing } from "./Billing";
 import { PracticeAnalytics } from "./PracticeAnalytics";
 
 function Preview({ page }: { page: PracticePage }) {
@@ -135,6 +136,7 @@ function Body() {
     <div className="space-y-6">
       <PageHeader title="Practice owner" />
       <PracticeAnalytics />
+      {!!practices.data?.items.length && <section className="space-y-3"><h2 className="text-lg font-semibold">Payments</h2>{practices.data.items.map((p) => <Billing key={p.id} practice={p} />)}</section>}
       <NewPractice />
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">My practices</h2>

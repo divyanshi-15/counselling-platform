@@ -57,6 +57,14 @@ def test_user_limit_follows_the_user_across_ips_and_spares_others() -> None:
     assert c.get("/ping", headers=bearer("b@example.com") | {"X-Forwarded-For": "10.1.0.200"}).status_code == 200
 
 
+def test_people_sharing_one_address_do_not_block_each_other() -> None:
+    c = make_app("person", 3, scopes=ratelimit.PER_PERSON)
+    wifi = {"X-Forwarded-For": "10.2.0.1"}
+    for name in "abcde":
+        assert hits(c, 3, **bearer(f"{name}@example.com"), **wifi) == [200, 200, 200]
+    assert hits(c, 1, **bearer("f@example.com"), **wifi) == [429]  # the address itself still has a ceiling
+
+
 def test_practice_limit_is_shared_by_users_and_ips() -> None:
     c = make_app("practice", 2, scopes=ratelimit.PER_PRACTICE)  # per-practice allowance is 3x = 6
     codes = [c.get("/practice/7", headers=bearer(f"u{i}@example.com") | {"X-Forwarded-For": f"10.2.0.{i}"}).status_code
