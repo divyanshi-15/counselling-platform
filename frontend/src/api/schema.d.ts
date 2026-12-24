@@ -195,6 +195,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Consents */
+        get: operations["my_consents_client_consents_get"];
+        put?: never;
+        /** Decide Consent */
+        post: operations["decide_consent_client_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Call Details */
+        get: operations["call_details_bookings__booking_id__call_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Client */
+        post: operations["ask_client_bookings__booking_id__note_taker_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Client Decides
+         * @description Saying no at any point before the notes are finished stops the recording and deletes the sound and the transcript.
+         */
+        post: operations["client_decides_bookings__booking_id__note_taker_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/part": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Part
+         * @description The browser's recorder is starting, or starting again after a reload.
+         */
+        post: operations["start_part_bookings__booking_id__note_taker_part_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Piece */
+        post: operations["upload_piece_bookings__booking_id__note_taker_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish */
+        post: operations["finish_bookings__booking_id__note_taker_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Draft */
+        get: operations["read_draft_bookings__booking_id__note_taker_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Draft
+         * @description The therapist's edited text becomes the session note. Repeating it after that is an ordinary save.
+         */
+        post: operations["accept_draft_bookings__booking_id__note_taker_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/note-taker/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard Draft */
+        post: operations["discard_draft_bookings__booking_id__note_taker_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability": {
         parameters: {
             query?: never;
@@ -315,23 +495,6 @@ export interface paths {
          * @description Move to another open time with the same therapist. The booking keeps its intake answers and its room.
          */
         post: operations["reschedule_booking_bookings__booking_id__reschedule_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookings/{booking_id}/room": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Booking Room */
-        get: operations["get_booking_room_bookings__booking_id__room_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2023,6 +2186,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Text */
+            text: string;
+        };
         /** AccountUpdateIn */
         AccountUpdateIn: {
             /** Name */
@@ -2471,6 +2639,51 @@ export interface components {
             /** Items */
             items: components["schemas"]["BriefingItem"][];
         };
+        /** CallOut */
+        CallOut: {
+            /** Booking Id */
+            booking_id: number;
+            /** Client Id */
+            client_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /** Is Open */
+            is_open: boolean;
+            /** Other Name */
+            other_name: string;
+            /** Needs Consent */
+            needs_consent: boolean;
+            /** Consent Title */
+            consent_title: string;
+            /** Consent Text */
+            consent_text: string;
+            /** Note Taker */
+            note_taker?: string | null;
+            /** Note Taker Title */
+            note_taker_title: string;
+            /** Note Taker Text */
+            note_taker_text: string;
+            /** Ice Servers */
+            ice_servers: components["schemas"]["IceServer"][];
+        };
         /** CaseGoal */
         CaseGoal: {
             /** Id */
@@ -2604,6 +2817,36 @@ export interface components {
             /** Count */
             count?: number | null;
         };
+        /** ConsentIn */
+        ConsentIn: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "online_sessions";
+            /** Granted */
+            granted: boolean;
+        };
+        /** ConsentItem */
+        ConsentItem: {
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Granted */
+            granted: boolean;
+            /** Decided At */
+            decided_at?: string | null;
+        };
+        /** ConsentsOut */
+        ConsentsOut: {
+            /** Items */
+            items: components["schemas"]["ConsentItem"][];
+        };
         /** ContactIn */
         ContactIn: {
             /** Name */
@@ -2676,6 +2919,11 @@ export interface components {
             /** Fee */
             fee?: number | null;
             practice: components["schemas"]["PracticeRef"];
+        };
+        /** DecisionIn */
+        DecisionIn: {
+            /** Granted */
+            granted: boolean;
         };
         /** DeletionIn */
         DeletionIn: {
@@ -2807,6 +3055,13 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** DraftItem */
+        DraftItem: {
+            /** Text */
+            text: string;
+            /** Lines */
+            lines: number[];
+        };
         /** DraftOut */
         DraftOut: {
             /** Status */
@@ -2904,6 +3159,15 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IceServer */
+        IceServer: {
+            /** Urls */
+            urls: string[];
+            /** Username */
+            username?: string | null;
+            /** Credential */
+            credential?: string | null;
         };
         /** IdeaIn */
         IdeaIn: {
@@ -3411,6 +3675,36 @@ export interface components {
         MySlotsOut: {
             /** Items */
             items: components["schemas"]["MySlotOut"][];
+        };
+        /** NoteDraft */
+        NoteDraft: {
+            /** Summary */
+            summary: string;
+            /** Discussed */
+            discussed?: components["schemas"]["DraftItem"][];
+            /** Client Reported */
+            client_reported?: components["schemas"]["DraftItem"][];
+            /** Agreed */
+            agreed?: components["schemas"]["DraftItem"][];
+        };
+        /** NoteTakerOut */
+        NoteTakerOut: {
+            /** Available */
+            available: boolean;
+            /** Status */
+            status?: string | null;
+            /** Message */
+            message?: string | null;
+            /**
+             * Risk Flag
+             * @default false
+             */
+            risk_flag: boolean;
+            draft?: components["schemas"]["NoteDraft"] | null;
+            /** Draft Text */
+            draft_text?: string | null;
+            /** Transcript */
+            transcript?: components["schemas"]["TranscriptLine"][];
         };
         /** OvernightClient */
         OvernightClient: {
@@ -4040,11 +4334,6 @@ export interface components {
             /** Reviewed At */
             reviewed_at?: string | null;
         };
-        /** RoomOut */
-        RoomOut: {
-            /** Room Name */
-            room_name: string;
-        };
         /** RunOut */
         RunOut: {
             /** Run Id */
@@ -4220,6 +4509,13 @@ export interface components {
             /** Bookings */
             bookings: number;
         };
+        /** StatusOut */
+        StatusOut: {
+            /** Status */
+            status: string;
+            /** Part */
+            part?: number | null;
+        };
         /** StepIn */
         StepIn: {
             /** Week */
@@ -4390,6 +4686,15 @@ export interface components {
         TokenIn: {
             /** Token */
             token: string;
+        };
+        /** TranscriptLine */
+        TranscriptLine: {
+            /** T */
+            t: number;
+            /** Who */
+            who: string;
+            /** Text */
+            text: string;
         };
         /** TrendEntry */
         TrendEntry: {
@@ -4899,6 +5204,353 @@ export interface operations {
             };
         };
     };
+    my_consents_client_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentsOut"];
+                };
+            };
+        };
+    };
+    decide_consent_client_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_details_bookings__booking_id__call_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_client_bookings__booking_id__note_taker_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_decides_bookings__booking_id__note_taker_consent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_part_bookings__booking_id__note_taker_part_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_piece_bookings__booking_id__note_taker_audio_post: {
+        parameters: {
+            query: {
+                part: number;
+                seq: number;
+            };
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_bookings__booking_id__note_taker_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_draft_bookings__booking_id__note_taker_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTakerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_draft_bookings__booking_id__note_taker_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionNotesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_bookings__booking_id__note_taker_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_availability_therapists_me_availability_get: {
         parameters: {
             query?: never;
@@ -5118,37 +5770,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingChangeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_booking_room_bookings__booking_id__room_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                booking_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoomOut"];
                 };
             };
             /** @description Validation Error */

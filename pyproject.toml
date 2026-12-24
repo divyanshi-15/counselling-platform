@@ -23,6 +23,8 @@ dependencies = [
   "python-multipart>=0.0.9",
   "redis>=5.0",
   "arq>=0.26",
+  "faster-whisper>=1.1",
+  "av<17",  # faster-whisper 1.2 passes an option that newer PyAV removed
 ]
 
 [project.optional-dependencies]

@@ -54,7 +54,7 @@ def test_a_cancelled_booking_gives_no_access(world) -> None:
     assert web.get(f"/clients/{client_id}/journal", headers=world["therapist"]).status_code == 200
     web.post(f"/bookings/{booking}/cancel", headers=world["client"])
     assert web.get(f"/clients/{client_id}/journal", headers=world["therapist"]).status_code == 403
-    for path in ("room", "intake-form", "intake-response"):
+    for path in ("call", "intake-form", "intake-response"):
         for who in ("client", "therapist"):
             assert web.get(f"/bookings/{booking}/{path}", headers=world[who]).status_code == 409, (path, who)
 
@@ -96,15 +96,14 @@ def test_a_started_session_cannot_be_cancelled(world) -> None:
     assert web.post(f"/bookings/{booking}/cancel", headers=world["therapist"]).status_code == 409
 
 
-def test_reschedule_keeps_the_intake_and_room_and_swaps_the_slots(world, mail) -> None:
+def test_reschedule_keeps_the_intake_and_call_and_swaps_the_slots(world, mail) -> None:
     booking = _book(world).json()["id"]
     web.post(f"/bookings/{booking}/intake-response", json={"answers": {"goals": "sleep", "history": "none"}}, headers=world["client"])
-    room = web.get(f"/bookings/{booking}/room", headers=world["client"]).json()
     mail.clear()
     r = web.post(f"/bookings/{booking}/reschedule", json={"availability_slot_id": world["slots"][1]}, headers=world["client"])
     assert r.status_code == 200, r.text
     assert _open(world) == [world["slots"][0]] and len(mail) == 2
-    assert web.get(f"/bookings/{booking}/room", headers=world["client"]).json() == room
+    assert web.get(f"/bookings/{booking}/call", headers=world["client"]).status_code == 200
     assert web.get(f"/bookings/{booking}/intake-response", headers=world["therapist"]).json()["answers"]["goals"] == "sleep"
     assert web.post(f"/bookings/{booking}/reschedule", json={"availability_slot_id": world["slots"][0]}, headers=world["other"]).status_code in (403, 404)
 

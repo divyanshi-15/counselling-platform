@@ -282,10 +282,6 @@ class IntakeResponseOut(_Out):
     submitted_at: str
 
 
-class RoomOut(_Out):
-    room_name: str
-
-
 # ---------- responses (therapist-facing endpoints) ----------
 
 class TherapistProfileOut(_Out):

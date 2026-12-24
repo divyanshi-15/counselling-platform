@@ -670,6 +670,57 @@ class OutboxEvent(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class ConsentRecord(Base):
+    """What a client agreed to, and when. Rows are only ever added; the newest one for a kind counts."""
+    __tablename__ = "consent_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    version: Mapped[str] = mapped_column(String(16), nullable=False)
+    granted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class CallSession(Base):
+    """Attendance of an online session. No media is stored here."""
+    __tablename__ = "call_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    therapist_joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SessionRecording(Base):
+    """The note-taker's work on one session. The audio is encrypted on disk and deleted once it has been transcribed; the
+    transcript and draft are deleted once the therapist has accepted or discarded them."""
+    __tablename__ = "session_recordings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    # requested | declined | recording | processing | ready | failed | withdrawn | accepted | discarded
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="requested")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    consented_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    consent_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    parts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    transcript: Mapped[list | None] = mapped_column(EncryptedJSON("session_recordings.transcript"), nullable=True)
+    draft_json: Mapped[dict | None] = mapped_column(EncryptedJSON("session_recordings.draft_json"), nullable=True)
+    draft_note: Mapped[str | None] = mapped_column(String(200), nullable=True)  # why there is no draft, or what it leaves out
+    risk_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
 from backend.app import tenancy  # noqa: E402  (registers the practice_id default on tenant tables)
 
 tenancy.install(Base)

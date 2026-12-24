@@ -35,6 +35,7 @@ from backend.app.models import (
     AvailabilitySlot,
     Booking,
     Checkin,
+    ConsentRecord,
     Exercise,
     IntakeResponse,
     JournalEntry,
@@ -271,6 +272,8 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
         "exercise_checkins": [{"exercise": title, "completed_at": iso(c.completed_at), "responses": c.responses_json} for c, title in checkins],
         "assessments": [{"type": r.type, "total": r.total, "taken_at": iso(r.taken_at)} for r in db.scalars(
             select(Assessment).where(Assessment.client_id == user.id).order_by(Assessment.taken_at))],
+        "consents": [{"kind": r.kind, "version": r.version, "granted": r.granted, "at": iso(r.created_at)} for r in db.scalars(
+            select(ConsentRecord).where(ConsentRecord.user_id == user.id).order_by(ConsentRecord.id))],
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},
     }
     _audit(db, user, "account.export")

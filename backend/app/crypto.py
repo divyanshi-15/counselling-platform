@@ -93,6 +93,24 @@ def decrypt(stored: str, column: str) -> str:
         raise DecryptionError(f"A stored value in {column} could not be decrypted") from exc
 
 
+def encrypt_bytes(data: bytes, purpose: str) -> bytes:
+    """For files: `<key id>:<nonce><sealed bytes>`."""
+    key_id, master = next(iter(_keys().items()))
+    nonce = os.urandom(12)
+    return f"{key_id}:".encode() + nonce + AESGCM(_derive(master, purpose)).encrypt(nonce, data, purpose.encode())
+
+
+def decrypt_bytes(blob: bytes, purpose: str) -> bytes:
+    key_id, _, rest = blob.partition(b":")
+    master = _keys().get(key_id.decode(errors="replace"))
+    if master is None:
+        raise DecryptionError(f"No key for a {purpose} file")
+    try:
+        return AESGCM(_derive(master, purpose)).decrypt(rest[:12], rest[12:], purpose.encode())
+    except InvalidTag as exc:
+        raise DecryptionError(f"A {purpose} file could not be decrypted") from exc
+
+
 def seal_json(value: Any, column: str, clear: tuple[str, ...] = ()) -> dict[str, Any]:
     """`clear` keys stay outside the envelope because queries filter on them; they may only ever be ids."""
     visible = {k: value[k] for k in clear if k in value} if isinstance(value, dict) else {}

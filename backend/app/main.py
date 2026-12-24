@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import fake_llm, job_handlers, jobs, outbox  # noqa: F401  (job_handlers registers job kinds)
+from backend.app import fake_llm, job_handlers, jobs, outbox, transcribe  # noqa: F401  (job_handlers registers job kinds)
 from backend.app.accounts import router as accounts_router
 from backend.app.admin_queue import router as admin_queue_router
 from backend.app.agents.copilot import CopilotError, prepare_my_day
@@ -33,7 +33,9 @@ from backend.app.bookings import booking_for_participant, public_therapist_query
 from backend.app.bookings import router as bookings_router
 from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
+from backend.app.calls import router as calls_router
 from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
+from backend.app.consents import router as consents_router
 from backend.app.contact import router as contact_router
 from backend.app.crypto import assert_keys_configured
 from backend.app.db import engine, get_db
@@ -64,6 +66,7 @@ from backend.app.models import (
     User,
     UserRole,
 )
+from backend.app.notetaker import router as notetaker_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.redis_client import redis_status
@@ -99,6 +102,7 @@ from backend.app.schemas import (
     TherapistProfileOut,
 )
 from backend.app.security import assert_safe_secrets, is_cross_site_write
+from backend.app.session_notes import save_notes, session_payload, therapist_booking
 from backend.app.skills import router as skills_router
 from backend.app.verification import _practice_name, ensure_profile, profile_dict
 from backend.app.verification import router as verification_router
@@ -109,6 +113,7 @@ async def lifespan(_: FastAPI):
     fake_llm.assert_safe_config()
     assert_safe_secrets()
     assert_keys_configured()
+    transcribe.assert_safe_config()
     yield
 
 
@@ -148,6 +153,9 @@ async def request_context(request: Request, call_next):
 
 
 app.include_router(accounts_router)
+app.include_router(consents_router)
+app.include_router(calls_router)
+app.include_router(notetaker_router)
 app.include_router(bookings_router)
 app.include_router(erasure_router)
 app.include_router(exercises_router)
@@ -767,19 +775,6 @@ def practice_agent_runs(
 
 # ---------- 4b: session notes, assessments, case plans, copilot (therapist of the client only) ----------
 
-def _therapist_booking(db: Session, booking_id: int, user: User) -> tuple[Booking, TherapistProfile]:
-    if user.role != UserRole.therapist:
-        raise HTTPException(status_code=403, detail="Access denied")
-    booking, _, profile = booking_for_participant(db, booking_id, user)
-    return booking, profile
-
-
-def _session_payload(row: TherapySession) -> dict[str, object]:
-    return {"id": row.id, "booking_id": row.booking_id, "client_id": row.client_id, "source": row.note_source,
-            "raw_notes": row.raw_notes, "structured": row.structured_json, "structured_status": row.structured_status,
-            "risk_flag": row.risk_flag, "updated_at": row.updated_at.isoformat()}
-
-
 @app.put("/bookings/{booking_id}/session-notes", response_model=SessionNotesOut)
 def save_session_notes(
     booking_id: int,
@@ -787,27 +782,8 @@ def save_session_notes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, object]:
-    booking, profile = _therapist_booking(db, booking_id, current_user)
-    row = db.query(TherapySession).filter(TherapySession.booking_id == booking.id).first()
-    if row is None:
-        row = TherapySession(booking_id=booking.id, client_id=booking.client_id, therapist_user_id=current_user.id)
-    row.raw_notes = payload.raw_notes
-    row.note_source = payload.source
-    row.structured_json = None  # any AI structuring is stale once notes change
-    row.structured_status = "none"
-    row.updated_at = datetime.now(timezone.utc)
-    risk = scan_client_text(payload.raw_notes)  # transcripts contain client speech
-    row.risk_flag = bool(risk)
-    db.add(row)
-    db.flush()
-    if risk:
-        raise_risk_alert(db, therapist_user_id=current_user.id, client_id=booking.client_id,
-                         source="session_notes", source_id=row.id, match=risk["match"], text=risk["text"])
-    db.commit()
-    # Embedding is slow, so it runs as a job after the notes are saved. The job re-reads the notes, so the latest always win.
-    jobs.enqueue("rag.index_session", {"session_id": row.id}, practice_id=profile.practice_id, user_id=current_user.id,
-                 idempotency_key=f"rag-index:{row.id}:{hashlib.sha256(payload.raw_notes.encode()).hexdigest()[:24]}")
-    return _session_payload(row) | {"safety": {"flagged": bool(risk), "message": risk["message"] if risk else None}}
+    booking, profile = therapist_booking(db, booking_id, current_user)
+    return save_notes(db, booking, profile, current_user, payload.raw_notes, payload.source)
 
 
 @app.get("/bookings/{booking_id}/session-notes", response_model=SessionNotesOut)
@@ -816,11 +792,11 @@ def get_session_notes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, object]:
-    booking, _ = _therapist_booking(db, booking_id, current_user)
+    booking, _ = therapist_booking(db, booking_id, current_user)
     row = db.query(TherapySession).filter(TherapySession.booking_id == booking.id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Session notes not found")
-    return _session_payload(row)
+    return session_payload(row)
 
 
 @app.post("/clients/{client_id}/assessments", response_model=AssessmentOut)

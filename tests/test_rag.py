@@ -201,7 +201,9 @@ def test_kb_migration_columns_types_and_indexes() -> None:
     with engine.connect() as conn:
         cols = {r[0]: (r[1], r[2]) for r in conn.execute(text(
             "SELECT column_name, udt_name, is_generated FROM information_schema.columns "
-            "WHERE table_name IN ('kb_chunks', 'case_memory_chunks')"))}
+            "WHERE table_name = 'kb_chunks'"))}
+        memory_tsv = conn.execute(text("SELECT is_generated FROM information_schema.columns "
+                                       "WHERE table_name = 'case_memory_chunks' AND column_name = 'tsv'")).scalar()
         dims = conn.execute(text(
             "SELECT format_type(atttypid, atttypmod) FROM pg_attribute "
             "WHERE attrelid = 'kb_chunks'::regclass AND attname = 'embedding'")).scalar()
@@ -210,6 +212,7 @@ def test_kb_migration_columns_types_and_indexes() -> None:
         mem_fks = insp.get_foreign_keys("case_memory_chunks")
     assert cols["embedding"][0] == "vector" and dims == "vector(384)"
     assert cols["tsv"] == ("tsvector", "ALWAYS")
+    assert memory_tsv == "NEVER"  # Postgres only ever sees hashed words for case notes
     assert {"ix_kb_chunks_tsv", "ix_kb_chunks_approach_language"} <= kb_idx
     assert any(fk["constrained_columns"] == ["client_id"] and fk["referred_table"] == "users" for fk in mem_fks)
 

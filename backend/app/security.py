@@ -5,6 +5,7 @@ import os
 from urllib.parse import urlsplit
 
 from fastapi import Request
+from starlette.requests import HTTPConnection
 
 from backend.app.config import settings
 
@@ -29,8 +30,13 @@ def is_cross_site_write(request: Request) -> bool:
         return False
     if request.headers.get("sec-fetch-site") == "cross-site":
         return True
+    return not is_our_origin(request)
+
+
+def is_our_origin(request: HTTPConnection) -> bool:
+    """No Origin header means the caller is not a browser."""
     origin = request.headers.get("origin")
     if not origin:
-        return False
+        return True
     allowed = {request.headers.get("host", "").lower(), urlsplit(os.getenv("PUBLIC_BASE_URL", "")).netloc.lower()} - {""}
-    return urlsplit(origin).netloc.lower() not in allowed
+    return urlsplit(origin).netloc.lower() in allowed

@@ -17,7 +17,7 @@ from pydantic import Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from backend.app import jobs, outbox
+from backend.app import jobs, notetaker, outbox
 from backend.app.auth import get_current_user, hash_password, verify_password
 from backend.app.bookings import CANCELLED, notify_change, session_time
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
@@ -65,6 +65,11 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("assessments", "client_id"): KEEP,
     ("assessments", "recorded_by"): KEEP,
     ("alerts", "client_id"): KEEP,
+    ("consent_records", "user_id"): KEEP,
+    ("call_sessions", "client_id"): KEEP,
+    ("call_sessions", "therapist_user_id"): KEEP,
+    ("session_recordings", "client_id"): DELETE,  # unaccepted transcripts and drafts; accepted ones live in the session notes
+    ("session_recordings", "therapist_user_id"): DELETE,
     ("alerts", "therapist_user_id"): KEEP,
     # derived by software from the records above, so nothing is lost by erasing them
     ("case_memory_chunks", "client_id"): DELETE,
@@ -223,6 +228,7 @@ def erase(db: Session, user_id: int) -> bool:
         return False
     old_email, role = user.email, user.role
     files = _erase_therapist(db, user) if role == UserRole.therapist else _erase_owner(db, user) if role == UserRole.practice_owner else []
+    notetaker.delete_audio_of(db, user_id)
     for (table, column), rule in ON_ERASE.items():
         if rule == DELETE:
             t = Base.metadata.tables[table]

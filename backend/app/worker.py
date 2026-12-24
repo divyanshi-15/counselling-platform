@@ -12,7 +12,7 @@ from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import erasure, job_handlers, jobs, outbox
+from backend.app import erasure, job_handlers, jobs, notetaker, outbox
 from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.redis_client import redis_url
 
@@ -36,7 +36,7 @@ async def _run_claimed(job_id: int, job: Any) -> None:
     try:
         if handler is None:
             raise LookupError(f"no handler registered for job kind '{job.kind}'")
-        await asyncio.wait_for(asyncio.to_thread(handler, dict(job.payload)), timeout=jobs.JOB_TIMEOUT_SECONDS)
+        await asyncio.wait_for(asyncio.to_thread(handler, dict(job.payload)), timeout=jobs.TIMEOUTS.get(job.kind, jobs.JOB_TIMEOUT_SECONDS))
     except Exception as exc:  # noqa: BLE001 - every failure is recorded, then retried or dead-lettered
         delay = await asyncio.to_thread(jobs.fail, job_id, exc)
         if delay is None:
@@ -73,6 +73,11 @@ async def erasures(ctx: dict[str, Any]) -> int:
     return await asyncio.to_thread(erasure.enqueue_due)
 
 
+async def abandoned_recordings(ctx: dict[str, Any]) -> int:
+    """Recordings whose browser went away: use what was uploaded, and never keep audio for more than a day."""
+    return await asyncio.to_thread(notetaker.sweep)
+
+
 async def nightly(ctx: dict[str, Any]) -> int:
     """Fan the overnight check out into one job per therapist."""
     return await asyncio.to_thread(job_handlers.enqueue_nightly)
@@ -94,10 +99,10 @@ class WorkerSettings:
     functions = [run_job]
     cron_jobs = [cron(sweep, second=0, run_at_startup=True, unique=True),  # once a minute
                  cron(relay_outbox, second=30, run_at_startup=True, unique=True),
-                 cron(erasures, minute=15, second=0, unique=True), *_scheduled()]
+                 cron(erasures, minute=15, second=0, unique=True), cron(abandoned_recordings, minute={5, 35}, second=0, unique=True), *_scheduled()]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
-    job_timeout = jobs.JOB_TIMEOUT_SECONDS + 30
+    job_timeout = max([jobs.JOB_TIMEOUT_SECONDS, *jobs.TIMEOUTS.values()]) + 30
     keep_result = 0  # so a finished job's id can be delivered again (requeue)
     health_check_interval = 30
     max_jobs = 10

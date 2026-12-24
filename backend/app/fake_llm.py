@@ -62,6 +62,11 @@ def complete(system: str, text: str) -> str:
             "faq": [{"question": "What should I expect?", "answer": "Warm, clear, step-by-step support."}],
             "what_to_expect": ["A collaborative plan", "Simple next steps between sessions"],
         })
+    if system.startswith("You draft session notes"):
+        return json.dumps({"summary": "The client described the past week and sleep.",
+                           "discussed": [{"text": "Sleep and the evening routine.", "lines": [0, 1]}],
+                           "client_reported": [{"text": "Still lies awake; writing worries down in the evening helped a little.", "lines": [1]}],
+                           "agreed": [{"text": "Write worries down for ten minutes before bed on weekdays.", "lines": [2, 3]}]})
     if system.startswith("You turn a client's private note"):
         return json.dumps({"themes": ["worry about the week ahead", "difficulty switching off"],
                            "mood_tags": ["anxious", "tired"], "exercise_kb_slug": "worry-postponement",

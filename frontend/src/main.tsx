@@ -28,7 +28,8 @@ const Book = lazy(() => import("@/pages/client/Book"));
 const Intake = lazy(() => import("@/pages/client/Intake"));
 const Exercise = lazy(() => import("@/pages/client/Exercise"));
 const BrainDump = lazy(() => import("@/pages/client/BrainDump"));
-const Session = lazy(() => import("@/pages/client/Session"));
+const ClientCall = lazy(() => import("@/pages/Call").then((m) => ({ default: m.ClientCall })));
+const TherapistCall = lazy(() => import("@/pages/Call").then((m) => ({ default: m.TherapistCall })));
 const skill = (name: "CheckIn" | "Insights" | "Journal" | "Journeys" | "Reminders") => lazy(() => import("@/pages/client/Skills").then((m) => ({ default: m[name] })));
 const CheckIn = skill("CheckIn");
 const Insights = skill("Insights");
@@ -70,7 +71,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/client/intake/:bookingId" element={<Intake />} />
             <Route path="/client/exercise/:assignmentId" element={<Exercise />} />
             <Route path="/client/brain-dump" element={<BrainDump />} />
-            <Route path="/client/session/:bookingId" element={<Session />} />
+            <Route path="/client/session/:bookingId" element={<ClientCall />} />
             <Route path="/client/check-in" element={<CheckIn />} />
             <Route path="/client/journal" element={<Journal />} />
             <Route path="/client/journeys" element={<Journeys />} />
@@ -83,6 +84,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/therapist/profile" element={<TherapistProfilePage />} />
             <Route path="/therapist/bookings" element={<Bookings />} />
             <Route path="/therapist/bookings/:bookingId" element={<BookingDetail />} />
+            <Route path="/therapist/session/:bookingId" element={<TherapistCall />} />
             <Route path="/therapist/clients/:clientId" element={<TherapistClient />} />
             <Route path="/owner" element={<Owner />} />
             <Route path="/owner/setup/:id" element={<PracticeSetup />} />

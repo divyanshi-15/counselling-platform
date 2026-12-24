@@ -1,6 +1,12 @@
 import { useAuth } from "./auth";
 
 const en = {
+  callTitle: "Session with {name}", callOpens: "The room opens on", callClosed: "This session has finished.", callAgree: "I have read this and I agree", callContinue: "Continue", callJoin: "Join now", callYou: "You",
+  callMute: "Mute", callUnmute: "Unmute", callCamOff: "Camera off", callCamOn: "Camera on", callShare: "Share screen", callShareStop: "Stop sharing", callLeave: "Leave",
+  callConnecting: "Connecting…", callWaitTherapist: "Waiting for {name}. This page will connect by itself.", callWaitAdmit: "Your therapist is here and will let you in shortly.", callLinkFailed: "The connection was lost.",
+  callEnded: "The session has ended.", callReplaced: "You opened this session in another tab or device.", callFailed: "The connection was lost and could not be restored.", callAgain: "Try again",
+  callBlocked: "We cannot use your microphone. Allow the camera and microphone in your browser, then reload this page.", callNoCamera: "No camera was found, so you will join with sound only.",
+  noteOn: "AI note-taker is on", noteYes: "Yes, that is fine", noteNo: "No, please don't", noteStop: "Stop the AI note-taker and delete the recording",
   delTitle: "Delete my account", delHint: "Erase your account and everything you wrote here.", delStart: "Delete my account", delConfirm: "Delete my account",
   delGrace: "You have {n} days to change your mind: just log in and choose to keep your account.", delSessions: "Your upcoming sessions are cancelled now. Your journal, check-ins and homework are erased.",
   delRecords: "Your therapist must keep session notes and assessments for {n} years. They stay without your name or contact details, only your therapist can read them, and then they are deleted too.",
@@ -54,6 +60,12 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  callTitle: "{name} के साथ सत्र", callOpens: "कमरा खुलेगा:", callClosed: "यह सत्र समाप्त हो चुका है।", callAgree: "मैंने यह पढ़ लिया है और मैं सहमत हूँ", callContinue: "आगे बढ़ें", callJoin: "अभी जुड़ें", callYou: "आप",
+  callMute: "आवाज़ बंद करें", callUnmute: "आवाज़ चालू करें", callCamOff: "कैमरा बंद करें", callCamOn: "कैमरा चालू करें", callShare: "स्क्रीन दिखाएँ", callShareStop: "स्क्रीन दिखाना बंद करें", callLeave: "बाहर जाएँ",
+  callConnecting: "जोड़ा जा रहा है…", callWaitTherapist: "{name} की प्रतीक्षा है। यह पेज अपने आप जुड़ जाएगा।", callWaitAdmit: "आपके थेरेपिस्ट आ गए हैं और आपको जल्द ही अंदर लेंगे।", callLinkFailed: "कनेक्शन टूट गया।",
+  callEnded: "सत्र समाप्त हो गया।", callReplaced: "आपने यह सत्र किसी दूसरे टैब या डिवाइस पर खोला है।", callFailed: "कनेक्शन टूट गया और दोबारा नहीं जुड़ सका।", callAgain: "फिर से कोशिश करें",
+  callBlocked: "हम आपका माइक्रोफ़ोन इस्तेमाल नहीं कर पा रहे। ब्राउज़र में कैमरा और माइक्रोफ़ोन की अनुमति दें, फिर पेज दोबारा खोलें।", callNoCamera: "कैमरा नहीं मिला, इसलिए आप केवल आवाज़ से जुड़ेंगे।",
+  noteOn: "एआई नोट-टेकर चालू है", noteYes: "हाँ, ठीक है", noteNo: "नहीं, कृपया न करें", noteStop: "एआई नोट-टेकर रोकें और रिकॉर्डिंग हटाएँ",
   delTitle: "मेरा खाता हटाएँ", delHint: "अपना खाता और यहाँ लिखी हर बात मिटाएँ।", delStart: "मेरा खाता हटाएँ", delConfirm: "मेरा खाता हटाएँ",
   delGrace: "मन बदलने के लिए आपके पास {n} दिन हैं: बस लॉग इन करें और अपना खाता रखने का विकल्प चुनें।", delSessions: "आपके आगामी सत्र अभी रद्द हो जाएँगे। आपका जर्नल, चेक-इन और अभ्यास मिटा दिए जाएँगे।",
   delRecords: "आपके थेरेपिस्ट को सत्र के नोट्स और आकलन {n} साल तक रखने होते हैं। वे आपके नाम या संपर्क के बिना रहते हैं, केवल आपके थेरेपिस्ट उन्हें पढ़ सकते हैं, और फिर वे भी हटा दिए जाते हैं।",

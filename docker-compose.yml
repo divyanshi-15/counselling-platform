@@ -67,6 +67,7 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     volumes:
       - uploads:/data/uploads
+      - models:/data/models  # the speech model, downloaded once
     healthcheck:
       test: ["CMD", "arq", "--check", "backend.app.worker.WorkerSettings"]
       interval: 30s
@@ -80,6 +81,19 @@ services:
     restart: unless-stopped
     networks:
       - appnet  # no published port
+
+  # Relays video when two browsers cannot reach each other directly (mobile networks, office firewalls).
+  # Start it with: docker compose --profile video up -d
+  turn:
+    image: coturn/coturn:4.6-alpine
+    profiles: ["video"]
+    network_mode: host  # a relay needs a wide port range on the public address
+    command: ["-n", "--log-file=stdout", "--no-cli", "--no-tls", "--no-dtls", "--fingerprint", "--use-auth-secret",
+              "--static-auth-secret=${TURN_SECRET:-}", "--realm=${DOMAIN:-localhost}", "--listening-port=3478",
+              "--min-port=49160", "--max-port=49300", "--external-ip=${TURN_EXTERNAL_IP:-127.0.0.1}", "--total-quota=100", "--stale-nonce",
+              "--no-multicast-peers", "--denied-peer-ip=10.0.0.0-10.255.255.255", "--denied-peer-ip=172.16.0.0-172.31.255.255",
+              "--denied-peer-ip=192.168.0.0-192.168.255.255", "--denied-peer-ip=127.0.0.0-127.255.255.255", "--denied-peer-ip=169.254.0.0-169.254.255.255"]
+    restart: unless-stopped
 
   caddy:
     build:
@@ -104,6 +118,7 @@ volumes:
   redisdata:
   pgdata:
   uploads:
+  models:
   caddy_data:
   caddy_config:
 

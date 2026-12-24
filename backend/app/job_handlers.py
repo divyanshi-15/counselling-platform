@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from backend.app import erasure, jobs
+from backend.app import erasure, jobs, notetaker
 from backend.app.db import SessionLocal
 from backend.app.jobs import job_handler
 from backend.app.models import TherapistProfile, TherapySession, User

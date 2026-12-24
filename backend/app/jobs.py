@@ -30,9 +30,14 @@ JOB_TIMEOUT_SECONDS = 300
 HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {}
 
 
-def job_handler(kind: str):
+TIMEOUTS: dict[str, int] = {}  # seconds, for the few kinds that need longer than JOB_TIMEOUT_SECONDS
+
+
+def job_handler(kind: str, *, timeout: int | None = None):
     """Register a function(payload) -> None as the handler for a job kind."""
     def register(fn):
+        if timeout:
+            TIMEOUTS[kind] = timeout
         HANDLERS[kind] = fn
         return fn
     return register
@@ -199,8 +204,9 @@ def stale_job_ids(*, queued_after: timedelta = timedelta(minutes=2)) -> list[int
     now = _now()
     with SessionLocal() as db:
         waiting = db.scalars(select(Job.id).where(Job.status.in_(("queued", "retrying")), Job.updated_at < now - queued_after)).all()
-        orphaned = db.scalars(select(Job.id).where(Job.status == "running",
-                                                   Job.updated_at < now - timedelta(seconds=JOB_TIMEOUT_SECONDS + 60))).all()
+        running = db.execute(select(Job.id, Job.kind, Job.updated_at).where(
+            Job.status == "running", Job.updated_at < now - timedelta(seconds=JOB_TIMEOUT_SECONDS + 60))).all()
+        orphaned = [i for i, kind, at in running if at < now - timedelta(seconds=TIMEOUTS.get(kind, JOB_TIMEOUT_SECONDS) + 60)]
         if orphaned:
             db.execute(update(Job).where(Job.id.in_(orphaned)).values(status="queued", updated_at=now))
             db.commit()

@@ -168,7 +168,8 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - Email addresses are not verified at sign-up, and there is no multi-factor sign-in yet.
 - Encryption covers clinical text. Names, emails, booking times and scores totals stay readable to the database, and note embeddings can hint at a note's topic.
 - A deleted account stays in database backups until those expire (7 days). The three-year record retention default needs legal confirmation.
-- Session rooms open on the public Jitsi service (meet.jit.si) under an unguessable room name.
+- Video sessions are one to one. On networks that block direct connections they need the relay in the `video` compose profile, which has not been tested on a public server.
+- The note-taker transcribes on the server (about 2 GB of memory). Speech recognition makes mistakes, more so in mixed Hindi and English, so the therapist checks every draft.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.
 

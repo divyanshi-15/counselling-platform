@@ -44,7 +44,6 @@ from backend.app.schemas import (
     IntakeSubmitOut,
     MySlotOut,
     MySlotsOut,
-    RoomOut,
     TherapistBookingsOut,
 )
 
@@ -366,16 +365,6 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
     else:
         slot = old
     return {"id": booking.id, "status": booking.status, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat()}
-
-
-@router.get("/bookings/{booking_id}/room", response_model=RoomOut)
-def get_booking_room(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client, UserRole.therapist)),
-) -> dict[str, str]:
-    booking, _, _ = booking_for_participant(db, booking_id, current_user)
-    return {"room_name": f"cp-{booking.room_token}"}
 
 
 @router.put("/therapists/me/intake-form")

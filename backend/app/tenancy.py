@@ -87,6 +87,8 @@ TENANT_TABLES: dict[str, Resolver] = {
     "journey_steps": _parent_practice("journeys", "journey_id"),
     "journey_assignments": _by_therapist_user,
     "journey_step_progress": _parent_practice("journey_assignments", "assignment_id"),
+    "call_sessions": _parent_practice("bookings", "booking_id"),
+    "session_recordings": _parent_practice("bookings", "booking_id"),
     "mood_checkins": lambda conn, row: _client_practice(conn, row.client_id),
     "journal_entries": lambda conn, row: _client_practice(conn, row.client_id),
 }
@@ -98,6 +100,7 @@ ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "
 EXEMPT_TABLES: dict[str, str] = {
     "users": "accounts are global; a person can be a client of several practices",
     "account_deletions": "belongs to a global account",
+    "consent_records": "a client's own agreements; they apply to the account, not to one practice",
     "password_reset_tokens": "belongs to a global account; holds only a hash",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
