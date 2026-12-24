@@ -60,6 +60,7 @@
 }
 
 @layer base {
+  *, ::before, ::after { border-color: var(--border); } /* Tailwind 4 defaults to the text colour */
   body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
   table, td, th { font-variant-numeric: tabular-nums; }

@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, type User } from "./api";
+import { api, ApiError, SIGNED_OUT, type User } from "./api";
 
 interface AuthState {
   user: User | null; loading: boolean;
   login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** The server already ended the session; forget it here too. */
+  endSession: () => void;
+  setUser: (user: User) => void;
+  signedOut: "no" | "expired" | "chosen";
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -31,6 +35,7 @@ export async function landingFor(role: string): Promise<string> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState<AuthState["signedOut"]>("no");
 
   useEffect(() => {
     api<User>("/auth/me")
@@ -39,15 +44,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const expired = () => setUser((u) => { if (u) setSignedOut("expired"); return null; });
+    window.addEventListener(SIGNED_OUT, expired);
+    return () => window.removeEventListener(SIGNED_OUT, expired);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const r = await api<{ user: User }>("/auth/login", { method: "POST", json: { email, password } });
+    setSignedOut("no");
     setUser(r.user);
     return r.user;
   }, []);
+  const endSession = useCallback(() => { setSignedOut("chosen"); setUser(null); }, []);
   const logout = useCallback(async () => {
     await api("/auth/logout", { method: "POST" });
-    setUser(null);
-  }, []);
+    endSession();
+  }, [endSession]);
 
-  return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, logout, endSession, setUser, signedOut }}>{children}</Ctx.Provider>;
 }

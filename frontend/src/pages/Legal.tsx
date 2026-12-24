@@ -29,7 +29,7 @@ function Privacy() {
     <Section h="AI assistance">
       <p>AI tools draft summaries and suggestions for therapists. Nothing reaches you until a person approves it, and client text is wrapped as data so it cannot give instructions to the model.</p>
     </Section>
-    <Section h="Your choices"><p>You can ask your practice to correct or delete your records at any time.</p></Section>
+    <Section h="Your choices"><p>You can download a copy of your own data from your account page, and ask your practice to correct or delete your records at any time.</p></Section>
   </>);
 }
 
@@ -39,7 +39,7 @@ function Terms() {
     <Section h="Using the service"><p>You must give accurate information and keep your sign-in details private. You may use Saarthi only for lawful purposes.</p></Section>
     <Section h="Not emergency care"><p>The platform is not an emergency service and does not replace therapy. In a crisis, call Tele-MANAS on 14416.</p></Section>
     <Section h="Therapists and practices"><p>Practices and therapists are independent professionals. A verified badge means our team has checked their listing details, not that we guarantee any outcome.</p></Section>
-    <Section h="Bookings"><p>Sessions are agreed between you and your therapist. Please cancel in good time if you cannot attend.</p></Section>
+    <Section h="Bookings"><p>Sessions are agreed between you and your therapist. You can move or cancel a session from your dashboard until shortly before it starts.</p></Section>
     <Section h="AI features"><p>AI output is a draft for a human to review. It does not provide diagnoses or medical advice.</p></Section>
   </>);
 }

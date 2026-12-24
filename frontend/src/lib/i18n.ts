@@ -1,6 +1,18 @@
 import { useAuth } from "./auth";
 
 const en = {
+  accTitle: "My account", accDetails: "Your details", accName: "Name", accLanguage: "Language", accSaved: "Saved.",
+  accPassword: "Change password", accCurrent: "Current password", accNew: "New password (8+ characters)", accPasswordDone: "Password changed. Your other devices were logged out.",
+  accDevices: "Log out everywhere", accDevicesHint: "Use this if you left yourself logged in on a shared or lost device.", accLogoutAll: "Log out on every device",
+  accData: "My data", accDataHint: "Download your account details, sessions, answers, check-ins, journal and exercises as one file. Notes your therapist keeps are not included.", accDownload: "Download my data",
+  dashTitle: "My dashboard", dashPractice: "My practice", dashNoPractice: "No practice yet. Browse practices to book a session.", dashBrowse: "Browse practices", dashTherapist: "My therapist", dashNoTherapist: "Not assigned yet.",
+  dashUpcoming: "Upcoming session", dashNoUpcoming: "No upcoming session.", dashJoin: "Join session", dashIntake: "Intake form",
+  dashDump: "Brain dump", dashDumpHint: "Write down what is on your mind. It is shared with your therapist.", dashDumpOpen: "Write a brain dump",
+  dashExercises: "Approved exercises", dashNoExercises: "No exercises from your therapist yet.",
+  moveSession: "Move session", cancelSession: "Cancel session", cancelAsk: "Cancel this session? Your therapist will be told and the time will open for others.", cancelYes: "Yes, cancel it", cancelNo: "Keep it",
+  changeLate: "It is too close to the start to change this session online. Please contact your practice.",
+  bookTitle: "Book a session", bookNone: "No open slots right now.", bookSelect: "Select", bookConfirm: "Confirm", bookBusy: "Booking…", bookDone: "Booking confirmed", bookIntake: "Fill in intake form",
+  moveTitle: "Move your session", moveHint: "Pick a new time. Your current time is kept until you confirm.", moveDone: "Session moved", moveBack: "Back to my dashboard",
   space: "My skill-building space",
   checkin: "Daily check-in", checkinHint: "How are you feeling today, and how did you sleep?",
   journal: "Journal", journalHint: "Private notes. Only you can see them unless you choose to share one.",
@@ -37,6 +49,18 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  accTitle: "मेरा खाता", accDetails: "आपका विवरण", accName: "नाम", accLanguage: "भाषा", accSaved: "सहेजा गया।",
+  accPassword: "पासवर्ड बदलें", accCurrent: "मौजूदा पासवर्ड", accNew: "नया पासवर्ड (कम से कम 8 अक्षर)", accPasswordDone: "पासवर्ड बदल गया। आपके बाकी डिवाइस लॉग आउट हो गए।",
+  accDevices: "हर जगह से लॉग आउट", accDevicesHint: "अगर आप किसी साझा या खोए हुए डिवाइस पर लॉग इन रह गए हों, तो इसका उपयोग करें।", accLogoutAll: "सभी डिवाइस से लॉग आउट करें",
+  accData: "मेरा डेटा", accDataHint: "अपने खाते का विवरण, सत्र, उत्तर, चेक-इन, जर्नल और अभ्यास एक फ़ाइल में डाउनलोड करें। आपके थेरेपिस्ट के नोट्स इसमें शामिल नहीं हैं।", accDownload: "मेरा डेटा डाउनलोड करें",
+  dashTitle: "मेरा डैशबोर्ड", dashPractice: "मेरी प्रैक्टिस", dashNoPractice: "अभी कोई प्रैक्टिस नहीं। सत्र बुक करने के लिए प्रैक्टिस देखें।", dashBrowse: "प्रैक्टिस देखें", dashTherapist: "मेरे थेरेपिस्ट", dashNoTherapist: "अभी तय नहीं।",
+  dashUpcoming: "अगला सत्र", dashNoUpcoming: "कोई आगामी सत्र नहीं।", dashJoin: "सत्र में जुड़ें", dashIntake: "शुरुआती फ़ॉर्म",
+  dashDump: "मन की बात", dashDumpHint: "जो भी मन में है, लिखें। यह आपके थेरेपिस्ट के साथ साझा होता है।", dashDumpOpen: "मन की बात लिखें",
+  dashExercises: "स्वीकृत अभ्यास", dashNoExercises: "आपके थेरेपिस्ट की ओर से अभी कोई अभ्यास नहीं।",
+  moveSession: "सत्र का समय बदलें", cancelSession: "सत्र रद्द करें", cancelAsk: "यह सत्र रद्द करें? आपके थेरेपिस्ट को सूचना मिलेगी और यह समय दूसरों के लिए खुल जाएगा।", cancelYes: "हाँ, रद्द करें", cancelNo: "रहने दें",
+  changeLate: "सत्र शुरू होने में कम समय बचा है, इसलिए इसे ऑनलाइन नहीं बदला जा सकता। कृपया अपनी प्रैक्टिस से संपर्क करें।",
+  bookTitle: "सत्र बुक करें", bookNone: "अभी कोई समय खाली नहीं है।", bookSelect: "चुनें", bookConfirm: "पक्का करें", bookBusy: "बुक हो रहा है…", bookDone: "बुकिंग पक्की हो गई", bookIntake: "शुरुआती फ़ॉर्म भरें",
+  moveTitle: "अपने सत्र का समय बदलें", moveHint: "नया समय चुनें। पक्का करने तक आपका मौजूदा समय बना रहेगा।", moveDone: "सत्र का समय बदल गया", moveBack: "मेरे डैशबोर्ड पर लौटें",
   space: "मेरा कौशल-निर्माण स्पेस",
   checkin: "दैनिक चेक-इन", checkinHint: "आज आप कैसा महसूस कर रहे हैं, और नींद कैसी रही?",
   journal: "जर्नल", journalHint: "निजी नोट्स। जब तक आप साझा करना न चुनें, केवल आप इन्हें देख सकते हैं।",

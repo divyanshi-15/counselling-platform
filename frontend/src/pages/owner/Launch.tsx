@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Loader2, Pencil, Rocket, X } from "lucide-react";
@@ -245,7 +246,7 @@ export default function Launch() {
   const { user, loading } = useAuth();
   const { id } = useParams();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "practice_owner" || !id) return <Navigate to="/" replace />;
   return <Body id={id} />;
 }

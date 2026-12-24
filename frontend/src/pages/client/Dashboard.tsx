@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { api } from "@/lib/api";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { useFetch } from "@/lib/useFetch";
 import { useT, type Key } from "@/lib/i18n";
@@ -36,46 +38,51 @@ function SkillSpace() {
 }
 
 function Body() {
-  const { data, error, loading } = useFetch<Dash>("/client/dashboard");
+  const t = useT();
+  const { data, error, loading, reload } = useFetch<Dash>("/client/dashboard");
   if (loading) return <Loading />;
   if (error != null || !data) return <ErrorMsg error={error} />;
   return (
     <div className="space-y-6">
-      <PageHeader title="My dashboard" />
+      <PageHeader title={t("dashTitle")} />
       <div className="grid gap-3 md:grid-cols-2">
-        <Card><CardHeader><CardTitle>My practice</CardTitle></CardHeader><CardContent className="text-sm">
+        <Card><CardHeader><CardTitle>{t("dashPractice")}</CardTitle></CardHeader><CardContent className="text-sm">
           {data.practice ? <Link className="underline" to={`/p/${data.practice.slug}`}>{data.practice.name}</Link>
-            : <Empty>No practice yet. <Link className="underline" to="/">Browse practices</Link> to book a session.</Empty>}
+            : <Empty>{t("dashNoPractice")} <Link className="underline" to="/directory?tab=practices">{t("dashBrowse")}</Link></Empty>}
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>My therapist</CardTitle></CardHeader><CardContent className="space-y-1 text-sm">
+        <Card><CardHeader><CardTitle>{t("dashTherapist")}</CardTitle></CardHeader><CardContent className="space-y-1 text-sm">
           {data.therapist ? <><NameWithAvatar name={data.therapist.name}><span className="font-medium">{data.therapist.name}</span></NameWithAvatar><p className="text-muted-foreground">{data.therapist.bio}</p></>
-            : <p className="text-muted-foreground">Not assigned yet.</p>}
+            : <p className="text-muted-foreground">{t("dashNoTherapist")}</p>}
         </CardContent></Card>
       </div>
-      <Card><CardHeader><CardTitle>Upcoming session</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+      <Card><CardHeader><CardTitle>{t("dashUpcoming")}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
         {data.upcoming_session ? (
           <>
             <p>{fmt(data.upcoming_session.starts_at)} – {fmt(data.upcoming_session.ends_at)}</p>
             <div className="flex flex-wrap gap-2">
-              <Button asChild><Link to={`/client/session/${data.upcoming_session.id}`}>Join session</Link></Button>
-              <Button variant="outline" asChild><Link to={`/client/intake/${data.upcoming_session.id}`}>Intake form</Link></Button>
+              <Button asChild><Link to={`/client/session/${data.upcoming_session.id}`}>{t("dashJoin")}</Link></Button>
+              <Button variant="outline" asChild><Link to={`/client/intake/${data.upcoming_session.id}`}>{t("dashIntake")}</Link></Button>
+              {data.upcoming_session.can_change && data.therapist && <Button variant="outline" asChild><Link to={`/client/book/${data.therapist.id}?move=${data.upcoming_session.id}`}>{t("moveSession")}</Link></Button>}
+              {data.upcoming_session.can_change && <ConfirmButton label={t("cancelSession")} question={t("cancelAsk")} yes={t("cancelYes")} no={t("cancelNo")}
+                onConfirm={() => api(`/bookings/${data.upcoming_session!.id}/cancel`, { method: "POST" }).then(reload)} />}
             </div>
+            {!data.upcoming_session.can_change && <p className="text-muted-foreground">{t("changeLate")}</p>}
           </>
-        ) : <p className="text-muted-foreground">No upcoming session.</p>}
+        ) : <p className="text-muted-foreground">{t("dashNoUpcoming")}</p>}
       </CardContent></Card>
-      <Card><CardHeader><CardTitle>Brain dump</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-        <p className="text-muted-foreground">Write down what is on your mind. It is shared with your therapist.</p>
-        <Button variant="outline" asChild><Link to="/client/brain-dump">Write a brain dump</Link></Button>
+      <Card><CardHeader><CardTitle>{t("dashDump")}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+        <p className="text-muted-foreground">{t("dashDumpHint")}</p>
+        <Button variant="outline" asChild><Link to="/client/brain-dump">{t("dashDumpOpen")}</Link></Button>
       </CardContent></Card>
       <SkillSpace />
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Approved exercises</h2>
-        {data.approved_exercises.length === 0 ? <Empty>No exercises from your therapist yet.</Empty> : (
+        <h2 className="mb-2 text-lg font-semibold">{t("dashExercises")}</h2>
+        {data.approved_exercises.length === 0 ? <Empty>{t("dashNoExercises")}</Empty> : (
           <div className="grid gap-3 md:grid-cols-2">
             {data.approved_exercises.map((e) => (
               <Card key={e.assignment_id}><CardContent className="flex items-center justify-between gap-2 pt-4">
                 <div><p className="font-medium">{e.title}</p><Badge>{e.status}</Badge></div>
-                <Button variant="outline" asChild><Link to={`/client/exercise/${e.assignment_id}`}>Open</Link></Button>
+                <Button variant="outline" asChild><Link to={`/client/exercise/${e.assignment_id}`}>{t("open")}</Link></Button>
               </CardContent></Card>
             ))}
           </div>

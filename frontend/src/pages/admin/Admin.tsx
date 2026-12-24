@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import { CheckCircle2, Circle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useState } from "react";
@@ -85,7 +86,7 @@ function Queue() {
 export function RequireAdmin({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "admin") return <Navigate to="/" replace />;
   return <>{children}</>;
 }

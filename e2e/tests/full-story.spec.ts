@@ -32,6 +32,7 @@ test("full story with FAKE_LLM=1", async ({ browser }) => {
   await expect(mine).toHaveCount(before);
 
   // 1. client browses and books a seeded slot
+  await expect(beta.getByRole("heading", { name: "Approved exercises" })).toBeVisible(); // count only once the page has loaded
   const exercisesBefore = await beta.getByRole("link", { name: "Open" }).count();
   await client.goto("/directory");
   await client.getByRole("link", { name: /Calm Minds Counselling/ }).first().click();

@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import { useState } from "react";
 import { Navigate, NavLink, useLocation } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
@@ -16,7 +17,7 @@ export type { Schemas };
 export function RequireTherapist({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "therapist") return <Navigate to="/" replace />;
   return <>{children}</>;
 }

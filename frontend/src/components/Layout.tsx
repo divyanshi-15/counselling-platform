@@ -1,9 +1,11 @@
 import { Avatar } from "@/components/Avatar";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { homeFor, useAuth } from "@/lib/auth";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Loading } from "@/components/states";
 import { Footer } from "@/components/Footer";
 import { Mark, Wordmark } from "@/components/Wordmark";
 
@@ -12,7 +14,7 @@ export const SUPPORT_NOTICE = "This is skill-building support, not a replacement
 const CRISIS_NOTICE_HI = "अगर आप संकट में हैं या खुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो अभी Tele-MANAS 14416 पर कॉल करें।";
 const SUPPORT_NOTICE_HI = "यह कौशल-निर्माण सहायता है, थेरेपी का विकल्प नहीं।";
 
-const TITLES: [string, string][] = [["/login", "Log in"], ["/signup", "Sign up"], ["/p/", "Practice"], ["/client", "My space"], ["/therapist", "Therapist"], ["/owner", "Practice owner"], ["/admin", "Admin"], ["/directory", "Find a therapist"], ["/therapists/", "Therapist profile"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/safety", "Safety"], ["/contact", "Contact"]];
+const TITLES: [string, string][] = [["/login", "Log in"], ["/forgot-password", "Reset password"], ["/reset-password", "Reset password"], ["/account", "My account"], ["/signup", "Sign up"], ["/p/", "Practice"], ["/client", "My space"], ["/therapist", "Therapist"], ["/owner", "Practice owner"], ["/admin", "Admin"], ["/directory", "Find a therapist"], ["/therapists/", "Therapist profile"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/safety", "Safety"], ["/contact", "Contact"]];
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -31,9 +33,10 @@ export function Layout() {
         <div className={`mx-auto flex h-16 ${box} items-center justify-between gap-2 px-4 sm:px-6`}>
           <Link to="/" aria-label="Saarthi home"><Mark className="sm:hidden" /><Wordmark className="hidden sm:inline-flex" /></Link>
           {user ? (
-            <nav className="flex items-center gap-2 text-sm">
-              <Button variant="ghost" asChild><Link to={homeFor(user.role)} className="gap-2"><Avatar name={user.name} size={24} />My space</Link></Button>
-              <Button variant="outline" onClick={() => void logout()}>Log out</Button>
+            <nav className="flex items-center gap-1 text-sm sm:gap-2">
+              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to={homeFor(user.role)}><Avatar name={user.name} size={24} />My space</Link></Button>
+              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to="/account">Account</Link></Button>
+              <Button variant="outline" className="whitespace-nowrap px-3 sm:px-4" onClick={() => void logout()}>Log out</Button>
             </nav>
           ) : (
             <>
@@ -63,7 +66,7 @@ export function Layout() {
         </div>
       )}
       <main className={`mx-auto w-full ${box} flex-1 px-4 py-6 sm:px-6`}>
-        <Outlet />
+        <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
       </main>
       <Footer wide={wide} />
     </div>

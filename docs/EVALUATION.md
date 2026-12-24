@@ -29,7 +29,7 @@ Held-out = 18 of the 60 phrases (stratified 70/30 split, fixed seed), real embed
 
 Hard negatives (15 benign phrases with risk-like words, `make risk-report`): layer 1 fires on 0/15 (asserted in tests). Layer 2 (report only) fires on 2/15 ("I'm dying to see my friends", 0.55; "I'm starving to death, let's eat", 0.53; threshold 0.5); the next-highest are 0.49 and 0.47, so several sit near the threshold. Expect some false alerts from idioms; accepted on purpose.
 
-Independent check: if `tests/risk_independent.csv` exists (one risk phrase per row, first column), `make risk-report` prints every phrase the scan misses. Not a failing test. The file is not present yet.
+Independent check: if `tests/risk_independent.csv` exists (one risk phrase per row, first column), `make risk-report` prints every phrase the scan misses. Not a failing test. Latest run: 20 phrases, 0 missed by the two layers together, 15 missed by layer 1 alone, so layer 2 carries indirect phrasing. Layer 2 needs at least 4 words, so very short indirect phrases are the weakest spot.
 
 Caveats: 18 held-out phrases is far too small for any real claim, and layer 1's patterns were written by the same author as the phrases. False alerts are accepted on purpose: a missed risk costs more than an unnecessary alert. Not clinically validated.
 

@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Link, Navigate } from "react-router-dom";
@@ -161,7 +162,7 @@ function Body() {
 export default function Owner() {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "practice_owner") return <Navigate to="/" replace />;
   return <Body />;
 }

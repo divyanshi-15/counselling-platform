@@ -2,6 +2,9 @@ import type { components } from "@/api/schema";
 
 export type User = components["schemas"]["UserOut"];
 
+/** Fired when the server no longer accepts the session, so the app can ask for a new login. */
+export const SIGNED_OUT = "saarthi:signed-out";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -20,6 +23,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SIGNED_OUT));
     let detail = res.statusText;
     try {
       const body = await res.json();

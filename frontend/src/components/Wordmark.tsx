@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 const MARK = (
   <>
     <path d="M30 40 C14 34 5 25 5 16 C5 10 9.5 6.5 14.5 6.5 C19 6.5 22.5 9.5 24 13.5" fill="none" stroke="#2F7F79" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -16,7 +18,7 @@ export function Mark({ className = "" }: { className?: string }) {
 export function Wordmark({ className = "", compact = false, onDark = false }: { className?: string; compact?: boolean; onDark?: boolean }) {
   if (compact) return <Mark className={className} />;
   return (
-    <span role="img" aria-label="Saarthi" className={`inline-flex items-center gap-2 ${className}`}>
+    <span role="img" aria-label="Saarthi" className={cn("inline-flex items-center gap-2", className)}>
       <svg aria-hidden="true" viewBox="0 0 48 48" className="h-8 w-8 shrink-0">{MARK}</svg>
       <span aria-hidden="true" className={`font-display text-[1.4rem] font-semibold leading-none tracking-tight ${onDark ? "text-white" : "text-foreground"}`}>Saarthi</span>
     </span>

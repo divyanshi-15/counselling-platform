@@ -7,6 +7,8 @@
         X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
         Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        # Scripts only from this site. Inline styles are used by the charts; session rooms open in a new tab, not a frame.
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         -Server
     }
 
@@ -14,8 +16,17 @@
         reverse_proxy api:8000
     }
 
+    # Built files carry a hash in their name, so they never change. A missing one is a 404, not the home page, so a tab
+    # left open across an update gets a clear error it can recover from.
+    handle /assets/* {
+        root * /srv
+        header Cache-Control "public, max-age=31536000, immutable"
+        file_server
+    }
+
     handle {
         root * /srv
+        header Cache-Control "no-cache"
         try_files {path} /index.html
         file_server
     }

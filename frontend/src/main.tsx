@@ -1,39 +1,50 @@
-import Availability from "./pages/therapist/Availability";
-import TherapistProfilePage from "./pages/therapist/Profile";
-import React from "react";
+import React, { lazy } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { Layout } from "@/components/Layout";
 import { AuthProvider } from "@/lib/auth";
 import Home from "@/pages/Home";
-import Directory from "@/pages/Directory";
-import TherapistProfile from "@/pages/TherapistProfile";
-import Legal from "@/pages/Legal";
-import Login from "@/pages/Login";
-import Signup from "@/pages/Signup";
-import PracticePage from "@/pages/PracticePage";
-import Owner from "@/pages/owner/Owner";
-import PracticeSetup from "@/pages/owner/Setup";
-import Launch from "@/pages/owner/Launch";
-import Invitation from "@/pages/therapist/Invitation";
-import Admin from "@/pages/admin/Admin";
-import Contact from "@/pages/Contact";
-import AdminContacts from "@/pages/admin/Contacts";
-import AdminReview from "@/pages/admin/Review";
-import ClientDashboard from "@/pages/client/Dashboard";
-import Book from "@/pages/client/Book";
-import Intake from "@/pages/client/Intake";
-import Exercise from "@/pages/client/Exercise";
-import BrainDump from "@/pages/client/BrainDump";
-import Session from "@/pages/client/Session";
-import { CheckIn, Insights, Journal, Journeys, Reminders } from "@/pages/client/Skills";
-import Today from "@/pages/therapist/Today";
-import Inbox from "@/pages/therapist/Inbox";
-import Activity from "@/pages/therapist/Activity";
-import Bookings from "@/pages/therapist/Bookings";
-import BookingDetail from "@/pages/therapist/BookingDetail";
-import TherapistClient from "@/pages/therapist/Client";
+
+// Each page is its own download, so a visitor to the public site never fetches the clinical screens or the chart library.
+const Availability = lazy(() => import("@/pages/therapist/Availability"));
+const TherapistProfilePage = lazy(() => import("@/pages/therapist/Profile"));
+const Directory = lazy(() => import("@/pages/Directory"));
+const TherapistProfile = lazy(() => import("@/pages/TherapistProfile"));
+const Legal = lazy(() => import("@/pages/Legal"));
+const Login = lazy(() => import("@/pages/Login"));
+const Signup = lazy(() => import("@/pages/Signup"));
+const PracticePage = lazy(() => import("@/pages/PracticePage"));
+const Owner = lazy(() => import("@/pages/owner/Owner"));
+const PracticeSetup = lazy(() => import("@/pages/owner/Setup"));
+const Launch = lazy(() => import("@/pages/owner/Launch"));
+const Invitation = lazy(() => import("@/pages/therapist/Invitation"));
+const Admin = lazy(() => import("@/pages/admin/Admin"));
+const Contact = lazy(() => import("@/pages/Contact"));
+const AdminContacts = lazy(() => import("@/pages/admin/Contacts"));
+const AdminReview = lazy(() => import("@/pages/admin/Review"));
+const ClientDashboard = lazy(() => import("@/pages/client/Dashboard"));
+const Book = lazy(() => import("@/pages/client/Book"));
+const Intake = lazy(() => import("@/pages/client/Intake"));
+const Exercise = lazy(() => import("@/pages/client/Exercise"));
+const BrainDump = lazy(() => import("@/pages/client/BrainDump"));
+const Session = lazy(() => import("@/pages/client/Session"));
+const skill = (name: "CheckIn" | "Insights" | "Journal" | "Journeys" | "Reminders") => lazy(() => import("@/pages/client/Skills").then((m) => ({ default: m[name] })));
+const CheckIn = skill("CheckIn");
+const Insights = skill("Insights");
+const Journal = skill("Journal");
+const Journeys = skill("Journeys");
+const Reminders = skill("Reminders");
+const Today = lazy(() => import("@/pages/therapist/Today"));
+const Inbox = lazy(() => import("@/pages/therapist/Inbox"));
+const Activity = lazy(() => import("@/pages/therapist/Activity"));
+const Bookings = lazy(() => import("@/pages/therapist/Bookings"));
+const BookingDetail = lazy(() => import("@/pages/therapist/BookingDetail"));
+const TherapistClient = lazy(() => import("@/pages/therapist/Client"));
+const Account = lazy(() => import("@/pages/Account"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const ForgotPassword = lazy(() => import("@/pages/Password").then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import("@/pages/Password").then((m) => ({ default: m.ResetPassword })));
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -51,6 +62,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/p/:slug" element={<PracticePage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/account" element={<Account />} />
             <Route path="/client" element={<ClientDashboard />} />
             <Route path="/client/book/:therapistId" element={<Book />} />
             <Route path="/client/intake/:bookingId" element={<Intake />} />
@@ -77,7 +91,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/contact-messages" element={<AdminContacts />} />
             <Route path="/admin/review/:subject/:id" element={<AdminReview />} />
-            <Route path="*" element={<p>Page not found.</p>} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </AuthProvider>

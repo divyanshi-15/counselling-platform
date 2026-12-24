@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import { plain } from "@/lib/evidence";
 import { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
@@ -428,7 +429,7 @@ export default function PracticeSetup() {
   const { id } = useParams();
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "practice_owner") return <Navigate to="/" replace />;
   const n = Number(id);
   if (!Number.isInteger(n) || n < 1) return <p>Practice not found.</p>;

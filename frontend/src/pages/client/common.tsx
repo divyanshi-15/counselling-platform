@@ -1,3 +1,4 @@
+import { LoginRedirect } from "@/components/LoginRedirect";
 import type { components } from "@/api/schema";
 import { Navigate } from "react-router-dom";
 import { Loading } from "@/components/states";
@@ -6,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 export function RequireClient({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <LoginRedirect />;
   if (user.role !== "client") return <Navigate to="/" replace />;
   return <>{children}</>;
 }

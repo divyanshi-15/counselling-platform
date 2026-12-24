@@ -63,16 +63,16 @@ Editing a licence after verification returns the therapist to review. Verificati
 | AI | Anthropic SDK (`MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`) |
 | Retrieval and triage | fastembed `multilingual-e5-small`, scikit-learn logistic regression |
 | Frontend | React, TypeScript, Vite, Tailwind, shadcn/ui |
-| Auth | argon2 password hashing, JWT in an httpOnly cookie |
+| Auth | argon2 password hashing; revocable JWT sessions in an httpOnly, SameSite cookie (Secure over HTTPS); origin check on every change |
 | Infrastructure | Docker Compose (caddy, api, worker, postgres, redis), automatic HTTPS |
 
 ## Features by role
 
 | Role | Features |
 |---|---|
-| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; assigned exercises; insights; English/Hindi; reminders. Crisis notice on every page |
+| Client | Find and book verified therapists; intake; mood check-in; private or shared journal; guided journeys; assigned exercises; insights; English/Hindi; reminders; move or cancel a session; download of their own data. Crisis notice on every page |
 | Therapist | Credentials and document submission; availability; bookings and intake; session notes (brain dump); AI briefing with cited knowledge; case plans and assessments; approve/reject exercise releases and plan updates; skill-building journeys; overnight alerts (plateau, low homework, untouched goal, risk) |
-| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings and practice analytics. No clinical data |
+| Practice owner | Practice setup, editable AI-drafted page, document submission, therapist invites, bookings/listings, enquiries from the practice page and practice analytics. No clinical data |
 | Admin | Verification queue for therapists and practices with completeness checks, review decisions, audit log, secure document download |
 
 ## Access-control matrix
@@ -109,12 +109,13 @@ Prerequisites: Docker with Compose, GNU make. Node is needed only for `make e2e`
 
 1. `cp .env.example .env`, then set `JWT_SECRET`. Set `ANTHROPIC_API_KEY` for live AI; leave it empty and the safety path and manual workflows still work.
 2. `make up`, then `make seed` (idempotent; loads the knowledge base and 14 days of slots).
-3. Open http://localhost (health: http://localhost/health). Seeded logins are in [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) and are for local use only.
-4. `make test` runs pytest against Postgres after `alembic upgrade head`, with the LLM mocked; `make test-rls` runs it again connected as the restricted `app_user` role so row-level security applies to every query. `make e2e` runs the Playwright story on http://localhost:8081. `make api-types` regenerates frontend types.
+3. Open http://localhost (health: http://localhost/api/health). Seeded logins are in [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) and are for local use only.
+4. `make test` runs pytest in parallel shards, each on its own fresh Postgres database after `alembic upgrade head`, with the LLM mocked (`make test ARGS="tests/test_accounts.py"` runs one file); `make test-rls` runs it again connected as the restricted `app_user` role so row-level security applies to every query. `make e2e` runs the Playwright tests on http://localhost:8081. `make api-types` regenerates frontend types.
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `APP_DB_PASSWORD` | Password of the restricted `app_user` database role (created by the migrations); required in production | `app_user` |
+| `APP_ENV` | Set `production` on a public host: the app then refuses the placeholder `JWT_SECRET` and hides its API docs | `development` |
 | `JWT_SECRET` | Signs session tokens; must be changed outside local use | `change-me-in-production` |
 | `ANTHROPIC_API_KEY` | Live model calls | empty |
 | `MODEL_FAST` / `MODEL_SMART` | Model IDs for dev and final runs | `claude-haiku-5-5` / `claude-sonnet-5-5` |
@@ -123,6 +124,9 @@ Prerequisites: Docker with Compose, GNU make. Node is needed only for `make e2e`
 | `SCHEDULER_ENABLED` | Worker cron for the nightly check and reminders (the queue and outbox relay always run) | `0` |
 | `OVERNIGHT_HOUR_UTC` | Hour of the overnight check | `21` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Outgoing email | local relay |
+| `ACCOUNT_EMAILS` | Password reset by email; turn on once SMTP really delivers | `0` |
+| `SESSION_MAX_HOURS` | An active session is renewed for at most this long | `12` |
+| `CLIENT_CHANGE_NOTICE_HOURS` | How close to the start a client can still move or cancel a session | `12` |
 | `GODADDY_ALLOW_DNS_WRITE` | Allow DNS writes after owner confirmation | `0` |
 | `TRUST_PROXY` | Trust `X-Forwarded-For` behind Caddy | `0` |
 
@@ -130,7 +134,7 @@ All other variables are documented in [.env.example](.env.example).
 
 ## Deployment
 
-Docker Compose runs caddy, api and postgres; Caddy issues HTTPS certificates automatically for `DOMAIN`. `/opt/app/deploy.sh` pulls, builds, migrates and health-checks. A nightly cron job takes database and upload backups with 7-day retention. Secrets live only in the server's `.env`. See [DEPLOY.md](DEPLOY.md).
+Docker Compose runs caddy, api, worker, postgres and redis; Caddy issues HTTPS certificates automatically for `DOMAIN`. `/opt/app/deploy.sh` pulls, builds, migrates and health-checks. A nightly cron job takes database and upload backups with 7-day retention. Secrets live only in the server's `.env`. See [DEPLOY.md](DEPLOY.md).
 
 ## Testing and evaluation
 
@@ -161,6 +165,9 @@ A practice owner describes their practice in a sentence. The launch agent propos
 - Email is delivered at-least-once through a transactional outbox: after a crash in the narrow window between a provider accepting a message and the system recording it, a message can be sent twice.
 - Token budgets cover tokens, not currency; cost per practice is recorded only when `LLM_PRICE_IN_PER_MTOK` and `LLM_PRICE_OUT_PER_MTOK` are set.
 - The Hindi post-check is a word list, not a classifier, and will miss paraphrases.
+- Email addresses are not verified at sign-up, and there is no multi-factor sign-in yet.
+- Clients can download their data, but deleting an account is still a manual request to the practice.
+- Session rooms open on the public Jitsi service (meet.jit.si) under an unguessable room name.
 - Risk triage is validated on a small synthetic set only; not clinically validated.
 - Privacy and terms pages and translations are pending legal and linguistic review.
 

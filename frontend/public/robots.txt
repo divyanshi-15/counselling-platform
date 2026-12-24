@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api/
+Disallow: /client
+Disallow: /therapist$
+Disallow: /therapist/
+Disallow: /owner
+Disallow: /admin
+Disallow: /account
+Disallow: /invitation
+Disallow: /reset-password
