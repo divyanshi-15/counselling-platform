@@ -4,6 +4,7 @@ import os
 
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("JOBS_INLINE", "1")  # background jobs run in-process so tests see their effects at once
+os.environ["SMTP_HOST"] = ""  # .env may hold real mail credentials; tests that need SMTP set their own fake
 os.environ["LLM_CACHE"] = "0"  # replies are never cached unless a test turns the cache on
 import tempfile
 
@@ -19,6 +20,19 @@ from alembic.config import Config
 def migrate_test_schema() -> None:
 	config = Config("backend/alembic.ini")
 	command.upgrade(config, "head")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def cheap_password_hashing():
+	"""Seeding hashes many passwords; production-strength Argon2 made that most of the suite's run time.
+	tests/test_accounts.py checks the strength the app really uses."""
+	from argon2 import PasswordHasher
+
+	from backend.app import auth
+
+	original, auth.pwd_context = auth.pwd_context, PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+	yield original
+	auth.pwd_context = original
 
 
 @pytest.fixture(scope="session", autouse=True)

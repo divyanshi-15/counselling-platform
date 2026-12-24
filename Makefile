@@ -3,7 +3,7 @@ PYTHON ?= python3
 # Migrations run as the table owner; the app itself connects as the restricted app_user (row-level security applies to it).
 MIGRATE = OWNER_DATABASE_URL=postgresql+psycopg://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/$$POSTGRES_DB alembic -c backend/alembic.ini upgrade head
 
-.PHONY: up down seed test kb calibrate risk-report create-admin e2e
+.PHONY: up down seed test test-rls kb calibrate risk-report create-admin e2e
 
 up:
 	docker compose up --build -d
@@ -23,21 +23,24 @@ calibrate:
 risk-report:
 	docker compose run --build --rm -v "$(CURDIR):/app" api python -m backend.scripts.risk_report
 
+# Runs in parallel shards, each on its own fresh database (scripts/test.sh). ARGS passes files or pytest options.
 test:
-	docker compose exec -T postgres sh -lc 'db_exists=$$(psql -U "$$POSTGRES_USER" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '\''counselling_test'\''"); if [ "$$db_exists" != "1" ]; then createdb -U "$$POSTGRES_USER" counselling_test; fi'
-	docker compose run --build --rm -v "$(CURDIR):/app" -e DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/counselling_test api pytest -q
+	docker compose up -d --wait postgres redis
+	docker compose build api
+	scripts/test.sh owner $(ARGS)
 
 # The whole suite again, this time connected as app_user, so row-level security is enforced on every query.
 test-rls:
-	docker compose exec -T postgres sh -lc 'db_exists=$$(psql -U "$$POSTGRES_USER" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '\''counselling_test'\''"); if [ "$$db_exists" != "1" ]; then createdb -U "$$POSTGRES_USER" counselling_test; fi'
-	docker compose run --build --rm -v "$(CURDIR):/app" -e DATABASE_URL=postgresql+psycopg://app_user:app_user@postgres:5432/counselling_test -e OWNER_DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/counselling_test api pytest -q
+	docker compose up -d --wait postgres redis
+	docker compose build api
+	scripts/test.sh rls $(ARGS)
 
 down:
 	docker compose down -v
 
 .PHONY: api-types
 api-types:
-	docker compose run --rm -T api python -c "import json; from backend.app.main import app; print(json.dumps(app.openapi()))" > frontend/openapi.json
+	docker compose run --rm -T --no-deps -v "$(CURDIR):/app" -e PYTHONPATH=/app api python -c "import json; from backend.app.main import app; print(json.dumps(app.openapi()))" > frontend/openapi.json
 	cd frontend && npm run gen:api
 
 E2E_COMPOSE = docker compose -p cp-e2e -f docker-compose.yml -f docker-compose.e2e.yml
