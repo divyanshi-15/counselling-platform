@@ -39,6 +39,8 @@ from backend.app.models import (
     ClientPackage,
     ConsentRecord,
     Exercise,
+    Group,
+    GroupMember,
     IntakeResponse,
     Invoice,
     JournalEntry,
@@ -50,6 +52,7 @@ from backend.app.models import (
     TherapistProfile,
     User,
     UserRole,
+    WaitlistEntry,
 )
 from backend.app.ratelimit import account_rate_limit, client_rate_limit, count_hit, login_rate_limit
 from backend.app.reach import preference
@@ -294,6 +297,9 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(Invoice).where(Invoice.client_id == user.id).order_by(Invoice.id))],
         "packages": [{"title": p.title, "sessions": p.sessions, "used": p.used, "use_by": iso(p.expires_on)} for p in db.scalars(
             select(ClientPackage).where(ClientPackage.client_id == user.id).order_by(ClientPackage.id))],
+        "groups": [{"title": title, "shown_name": m.shown_name, "status": m.status, "joined": iso(m.joined_at)} for m, title in db.execute(
+            select(GroupMember, Group.title).join(Group, Group.id == GroupMember.group_id).where(GroupMember.client_id == user.id).order_by(GroupMember.id))],
+        "waitlist": [{"days": w.days, "parts": w.parts, "since": iso(w.created_at)} for w in db.scalars(select(WaitlistEntry).where(WaitlistEntry.client_id == user.id))],
         "contact": {"phone": contact.phone if contact else None, "session_email": contact is None or contact.session_email,
                     "session_sms": bool(contact and contact.session_sms), "session_whatsapp": bool(contact and contact.session_whatsapp)},
         "reminders": {"daily_checkin": bool(pref and pref.daily_checkin), "exercise_nudges": bool(pref and pref.exercise_nudges)},

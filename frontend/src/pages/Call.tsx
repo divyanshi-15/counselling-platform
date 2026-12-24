@@ -21,7 +21,7 @@ import { Intake, Notes } from "./therapist/SessionParts";
 type Info = components["schemas"]["CallOut"];
 type Role = "client" | "therapist";
 
-function Picture({ stream, muted, label, className }: { stream: MediaStream | null; muted?: boolean; label: string; className?: string }) {
+export function Picture({ stream, muted, label, className }: { stream: MediaStream | null; muted?: boolean; label: string; className?: string }) {
   const el = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (el.current && el.current.srcObject !== stream) el.current.srcObject = stream; }, [stream]);
   return <video ref={el} autoPlay playsInline muted={muted} aria-label={label} className={cn("bg-black object-cover", className)} />;
@@ -34,7 +34,7 @@ function Clock({ since }: { since: number }) {
   return <span className="tabular-nums">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</span>;
 }
 
-function Consent({ info, onDone }: { info: Info; onDone: () => void }) {
+export function Consent({ info, onDone }: { info: { consent_title: string; consent_text: string }; onDone: () => void }) {
   const t = useT();
   const [ok, setOk] = useState(false);
   const [error, setError] = useState<unknown>(null);

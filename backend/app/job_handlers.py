@@ -56,10 +56,10 @@ def reminders_run(payload: dict) -> None:
 
 @job_handler("reminders.sessions")
 def session_reminders_run(payload: dict) -> None:
-    from backend.app import session_reminders
+    from backend.app import groups, session_reminders, waitlist  # noqa: F401  (groups adds its meetings to the reminders)
 
     with SessionLocal() as db:
-        log.info("session reminders: %s", session_reminders.session_reminders(db))
+        log.info("session reminders: %s, waiting clients told: %s", session_reminders.session_reminders(db), waitlist.tell_waiting_clients(db))
 
 
 # ---------- scheduled fan-out (called by the worker's cron) ----------

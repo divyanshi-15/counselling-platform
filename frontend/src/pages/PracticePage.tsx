@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
+import { OpenGroups } from "@/components/Groups";
 import { RichText } from "@/components/RichText";
 import { TherapistCard } from "@/components/TherapistCard";
 import { api, type PracticeItem, type TherapistItem } from "@/lib/api";
@@ -55,6 +56,7 @@ export default function PracticePage() {
           {therapists.data?.items.map((t) => <TherapistCard key={t.id} t={t} />)}
         </div>
       </section>
+      <OpenGroups query={{ practice_id: practice.id }} />
       <ContactForm practiceName={practice.name} slug={practice.slug} />
     </div>
   );

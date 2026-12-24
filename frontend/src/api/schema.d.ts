@@ -1131,6 +1131,219 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/therapists/me/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Groups */
+        get: operations["my_groups_therapists_me_groups_get"];
+        put?: never;
+        /** Open Group */
+        post: operations["open_group_therapists_me_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roster */
+        get: operations["roster_therapists_me_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/groups/{group_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Open */
+        put: operations["set_open_therapists_me_groups__group_id__open_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/groups/{group_id}/meetings/{meeting_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Meeting */
+        post: operations["cancel_meeting_therapists_me_groups__group_id__meetings__meeting_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/groups/{group_id}/members/{member_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Member
+         * @description Their invoice stays as it is: whether to refund or cancel it is the therapist's decision.
+         */
+        post: operations["remove_member_therapists_me_groups__group_id__members__member_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Groups
+         * @description Public: groups of listed therapists that still take members.
+         */
+        get: operations["open_groups_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Joined Groups */
+        get: operations["joined_groups_client_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{group_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Group */
+        post: operations["join_group_groups__group_id__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{group_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave Group */
+        post: operations["leave_group_groups__group_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/group-meetings/{meeting_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Group Call Details */
+        get: operations["group_call_details_group_meetings__meeting_id__call_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who Is Waiting */
+        get: operations["who_is_waiting_therapists_me_waitlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/{therapist_id}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Wait */
+        get: operations["my_wait_therapists__therapist_id__waitlist_get"];
+        /** Wait */
+        put: operations["wait_therapists__therapist_id__waitlist_put"];
+        post?: never;
+        /** Stop Waiting */
+        delete: operations["stop_waiting_therapists__therapist_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages": {
         parameters: {
             query?: never;
@@ -3165,7 +3378,7 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["DocumentOut"][];
             /** Team */
-            team: components["schemas"]["MemberOut"][];
+            team: components["schemas"]["backend__app__practice_setup__MemberOut"][];
             page: components["schemas"]["PageOut"];
         };
         /** AdminTherapistItem */
@@ -4323,6 +4536,102 @@ export interface components {
              */
             confirm: boolean;
         };
+        /** GroupCallOut */
+        GroupCallOut: {
+            /** Meeting Id */
+            meeting_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /** Is Open */
+            is_open: boolean;
+            /** My Name */
+            my_name: string;
+            /** Needs Consent */
+            needs_consent: boolean;
+            /** Consent Title */
+            consent_title: string;
+            /** Consent Text */
+            consent_text: string;
+            /** Ice Servers */
+            ice_servers: components["schemas"]["IceServer"][];
+        };
+        /** GroupIn */
+        GroupIn: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Language */
+            language: string;
+            /** Place */
+            place?: string | null;
+            /** Capacity */
+            capacity: number;
+            /** Fee */
+            fee: number | string;
+            /**
+             * First Meeting
+             * Format: date-time
+             */
+            first_meeting: string;
+            /**
+             * Length Minutes
+             * @default 60
+             */
+            length_minutes: number;
+            /**
+             * Meetings
+             * @default 6
+             */
+            meetings: number;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Language */
+            language: string;
+            /** Place */
+            place: string | null;
+            /** Capacity */
+            capacity: number;
+            /** Fee */
+            fee: number;
+            /** Open */
+            open: boolean;
+            /** Therapist */
+            therapist: string;
+            /** Therapist Id */
+            therapist_id: number;
+            /** Spots Left */
+            spots_left: number;
+            /** Meetings */
+            meetings: components["schemas"]["MeetingOut"][];
+        };
+        /** GroupsOut */
+        GroupsOut: {
+            /** Items */
+            items: components["schemas"]["GroupOut"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4723,6 +5032,22 @@ export interface components {
             /** Dead At */
             dead_at: string | null;
         };
+        /** JoinIn */
+        JoinIn: {
+            /** Shown Name */
+            shown_name: string;
+            /** Agree */
+            agree: boolean;
+        };
+        /** JoinOut */
+        JoinOut: {
+            /** Status */
+            status: string;
+            /** Message */
+            message?: string | null;
+            /** Invoice Id */
+            invoice_id?: number | null;
+        };
         /** JournalIn */
         JournalIn: {
             /** Text */
@@ -4905,16 +5230,22 @@ export interface components {
             /** Change */
             change: number | null;
         };
-        /** MemberOut */
-        MemberOut: {
+        /** MeetingOut */
+        MeetingOut: {
             /** Id */
             id: number;
-            /** Name */
-            name?: string | null;
-            /** Email */
-            email: string;
-            /** Verified */
-            verified: boolean;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Cancelled */
+            cancelled: boolean;
         };
         /** MessageIn */
         MessageIn: {
@@ -5021,6 +5352,23 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["TrendEntry"][];
         };
+        /** MyGroup */
+        MyGroup: {
+            group: components["schemas"]["GroupOut"];
+            /** Shown Name */
+            shown_name: string;
+            /** Invoice Id */
+            invoice_id: number | null;
+            /** Invoice Status */
+            invoice_status: string | null;
+            /** Can Leave */
+            can_leave: boolean;
+        };
+        /** MyGroupsOut */
+        MyGroupsOut: {
+            /** Items */
+            items: components["schemas"]["MyGroup"][];
+        };
         /** MySlotOut */
         MySlotOut: {
             /** Id */
@@ -5092,6 +5440,11 @@ export interface components {
             unread: number;
             /** Items */
             items: components["schemas"]["NotificationItem"][];
+        };
+        /** OpenIn */
+        OpenIn: {
+            /** Open */
+            open: boolean;
         };
         /** OpenRequest */
         OpenRequest: {
@@ -5898,6 +6251,12 @@ export interface components {
             /** Reviewed At */
             reviewed_at?: string | null;
         };
+        /** RosterOut */
+        RosterOut: {
+            group: components["schemas"]["GroupOut"];
+            /** Members */
+            members: components["schemas"]["backend__app__groups__MemberOut"][];
+        };
         /** RunOut */
         RunOut: {
             /** Run Id */
@@ -6117,7 +6476,7 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["DocumentOut"][];
             /** Team */
-            team: components["schemas"]["MemberOut"][];
+            team: components["schemas"]["backend__app__practice_setup__MemberOut"][];
             /** Invites */
             invites: components["schemas"]["InviteOut"][];
             page: components["schemas"]["PageOut"];
@@ -6549,6 +6908,47 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["DocumentOut"][];
         };
+        /** WaitIn */
+        WaitIn: {
+            /** Days */
+            days?: number[];
+            /** Parts */
+            parts?: ("morning" | "afternoon" | "evening")[];
+        };
+        /** WaitOut */
+        WaitOut: {
+            /** Waiting */
+            waiting: boolean;
+            /**
+             * Days
+             * @default []
+             */
+            days: number[];
+            /**
+             * Parts
+             * @default []
+             */
+            parts: ("morning" | "afternoon" | "evening")[];
+        };
+        /** WaitingClient */
+        WaitingClient: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number[];
+            /** Parts */
+            parts: ("morning" | "afternoon" | "evening")[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+        };
+        /** WaitingOut */
+        WaitingOut: {
+            /** Items */
+            items: components["schemas"]["WaitingClient"][];
+        };
         /** WeekCount */
         WeekCount: {
             /** Week Start */
@@ -6609,6 +7009,22 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** MemberOut */
+        backend__app__groups__MemberOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Shown Name */
+            shown_name: string;
+            /** Paid */
+            paid: string | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
         /** StepOut */
         backend__app__journeys__StepOut: {
             /** Id */
@@ -6636,6 +7052,17 @@ export interface components {
             result: string;
             /** Tokens */
             tokens: number;
+        };
+        /** MemberOut */
+        backend__app__practice_setup__MemberOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name?: string | null;
+            /** Email */
+            email: string;
+            /** Verified */
+            verified: boolean;
         };
     };
     responses: never;
@@ -8818,6 +9245,455 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_groups_therapists_me_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+        };
+    };
+    open_group_therapists_me_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roster_therapists_me_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_open_therapists_me_groups__group_id__open_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_meeting_therapists_me_groups__group_id__meetings__meeting_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_therapists_me_groups__group_id__members__member_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_groups_groups_get: {
+        parameters: {
+            query?: {
+                therapist_id?: number | null;
+                practice_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    joined_groups_client_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGroupsOut"];
+                };
+            };
+        };
+    };
+    join_group_groups__group_id__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_group_groups__group_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGroupsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_call_details_group_meetings__meeting_id__call_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    who_is_waiting_therapists_me_waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingOut"];
+                };
+            };
+        };
+    };
+    my_wait_therapists__therapist_id__waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wait_therapists__therapist_id__waitlist_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_waiting_therapists__therapist_id__waitlist_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                therapist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitOut"];
+                };
             };
             /** @description Validation Error */
             422: {

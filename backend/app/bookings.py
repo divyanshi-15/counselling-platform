@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,12 +22,14 @@ from backend.app.models import (
     AuditLog,
     AvailabilitySlot,
     Booking,
+    GroupMeeting,
     IntakeForm,
     IntakeResponse,
     Practice,
     TherapistProfile,
     User,
     UserRole,
+    WaitlistEntry,
 )
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
@@ -215,6 +217,9 @@ def create_availability_slot(
         raise HTTPException(status_code=422, detail="Availability times must include a timezone")
     if payload.starts_at <= datetime.now(timezone.utc) or payload.ends_at <= payload.starts_at:
         raise HTTPException(status_code=422, detail="Availability must be a future, positive-duration slot")
+    if db.scalar(select(GroupMeeting.id).where(GroupMeeting.therapist_user_id == current_user.id, GroupMeeting.cancelled_at.is_(None),
+                                               GroupMeeting.starts_at < payload.ends_at, GroupMeeting.ends_at > payload.starts_at).limit(1)) is not None:
+        raise HTTPException(status_code=409, detail="A group of yours meets at this time")
     slot = (db.query(AvailabilitySlot).filter(AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.starts_at == payload.starts_at,
                                               AvailabilitySlot.ends_at == payload.ends_at, AvailabilitySlot.withdrawn_at.is_not(None)).first())
     if slot is not None:
@@ -285,6 +290,7 @@ def create_booking(
         notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
         if not packages.use_one(db, booking, therapist.id, slot.starts_at):
             invoice_for_booking(db, booking, profile, slot.starts_at)
+        db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == current_user.id, WaitlistEntry.therapist_user_id == therapist.id))  # the wait is over
         db.commit()
     except IntegrityError as exc:
         db.rollback()

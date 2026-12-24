@@ -9,8 +9,10 @@ type Signal = { pair: string; sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandi
 
 const EMPTY: RoomState = { therapist: false, client: false, admitted: false };
 
-/** Camera and microphone. A missing or blocked camera still leaves an audio call. */
-export function useMedia() {
+const HD = { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+/** Camera and microphone. `video` must not change between renders. A missing or blocked camera still leaves an audio call. */
+export function useMedia(video: MediaTrackConstraints = HD) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [problem, setProblem] = useState<"blocked" | "noCamera" | null>(null);
   const [mic, setMic] = useState(true);
@@ -21,14 +23,14 @@ export function useMedia() {
     held.current?.getTracks().forEach((t) => t.stop());
     const audio = { echoCancellation: true, noiseSuppression: true };
     let s: MediaStream | null = null;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio, video: { width: { ideal: 1280 }, height: { ideal: 720 } } }); setProblem(null); }
+    try { s = await navigator.mediaDevices.getUserMedia({ audio, video }); setProblem(null); }
     catch {
       try { s = await navigator.mediaDevices.getUserMedia({ audio }); setProblem("noCamera"); }
       catch { setProblem("blocked"); }
     }
     held.current = s;
     setStream(s); setMic(true); setCam(!!s?.getVideoTracks().length);
-  }, []);
+  }, [video]);
   const stop = useCallback(() => { held.current?.getTracks().forEach((t) => t.stop()); held.current = null; setStream(null); }, []);
   useEffect(() => stop, [stop]);
   const toggle = useCallback((kind: "audio" | "video") => {

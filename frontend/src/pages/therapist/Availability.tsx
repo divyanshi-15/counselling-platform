@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { dayName } from "@/components/Waitlist";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -93,6 +94,7 @@ function Body() {
       <PageHeader title="Availability" />
       <Card><CardHeader><CardTitle>Weekly hours</CardTitle></CardHeader><CardContent><Weekly onDone={reload} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Time off</CardTitle></CardHeader><CardContent><TimeOff onDone={reload} /></CardContent></Card>
+      <Waiting />
       <form onSubmit={(e) => void add(e)} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="slot-start">New slot starts ({SLOT_MINUTES} minutes)</Label>
@@ -117,6 +119,16 @@ function Body() {
         </ul>
       )}
     </div>
+  );
+}
+function Waiting() {
+  const { data } = useFetch<Schemas["WaitingOut"]>("/therapists/me/waitlist");
+  if (!data?.items.length) return null;
+  return (
+    <Card><CardHeader><CardTitle>Waitlist ({data.items.length})</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
+      <p className="text-muted-foreground">They are told within minutes when a time that suits them opens up.</p>
+      <ul className="divide-y">{data.items.map((w, i) => <li key={i} className="py-2"><span className="font-medium">{w.name}</span> · {w.days.length ? w.days.map((d) => dayName(d)).join(", ") : "any day"} · {w.parts.length ? w.parts.join(", ") : "any time"}<span className="text-muted-foreground"> · since {new Date(w.since).toLocaleDateString([], { dateStyle: "medium" })}</span></li>)}</ul>
+    </CardContent></Card>
   );
 }
 export default function Availability() { return <Shell><Body /></Shell>; }

@@ -13,6 +13,7 @@ from backend.app.auth import require_roles
 from backend.app.billing import late_fee
 from backend.app.bookings import CANCELLED, booking_for_participant, client_change_notice, is_late, slot_is_taken
 from backend.app.db import get_db, system_privileges
+from backend.app.groups import busy_with_groups
 from backend.app.models import AvailabilitySlot, Booking, TherapistProfile, User, UserRole
 from backend.app.ratelimit import client_rate_limit
 
@@ -101,7 +102,7 @@ def add_weekly_hours(payload: WeeklyIn, db: Session = Depends(get_db), user: Use
         raise HTTPException(status_code=422, detail="That is more than 1000 sessions. Choose fewer weeks or longer sessions.")
     rows = db.scalars(select(AvailabilitySlot).where(AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.ends_at > now)).all()
     withdrawn = {(r.starts_at, r.ends_at): r for r in rows if r.withdrawn_at is not None}
-    busy = [(r.starts_at, r.ends_at) for r in rows if r.withdrawn_at is None]
+    busy = [(r.starts_at, r.ends_at) for r in rows if r.withdrawn_at is None] + busy_with_groups(db, user.id)
     added = 0
     for start, end in wanted:
         if any(s < end and e > start for s, e in busy):

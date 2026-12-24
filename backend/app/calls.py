@@ -13,8 +13,9 @@ import json
 import logging
 import os
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -31,7 +32,7 @@ from backend.app.auth import COOKIE, _user_for_token, require_roles
 from backend.app.bookings import booking_for_participant
 from backend.app.consents import consent_text, has_consent
 from backend.app.db import ANON_CONTEXT, SessionLocal, get_db, system_privileges
-from backend.app.models import AvailabilitySlot, Booking, CallSession, SessionRecording, TherapistProfile, User, UserRole
+from backend.app.models import AvailabilitySlot, Booking, CallSession, GroupMeeting, SessionRecording, TherapistProfile, User, UserRole
 from backend.app.redis_client import get_redis, redis_url
 from backend.app.security import is_our_origin
 
@@ -50,7 +51,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _window(slot: AvailabilitySlot) -> tuple[datetime, datetime]:
+def _window(slot: AvailabilitySlot | GroupMeeting) -> tuple[datetime, datetime]:
     return (slot.starts_at - timedelta(minutes=float(os.getenv("CALL_OPENS_MINUTES_BEFORE", "15"))),
             slot.ends_at + timedelta(minutes=float(os.getenv("CALL_CLOSES_MINUTES_AFTER", "60"))))
 
@@ -191,6 +192,7 @@ class _Room:
         return {"type": "state", "therapist": bool(therapist), "client": bool(client), "admitted": bool(admitted), "pair": f"{therapist}:{client}"}
 
     async def enter(self) -> None:
+        await run_in_threadpool(_mark, self.booking_id, **{f"{self.role}_joined_at": _now()})
         await self.r.set(self.key(self.role), self.conn, ex=PRESENCE_TTL)
         await self.publish({"type": "replaced"}, to=self.role, unless=self.conn)
         await self.publish(await self.state())
@@ -231,15 +233,33 @@ class _Room:
                 return
 
 
+class RoomLike(Protocol):
+    """What `serve` needs from a room. groupcalls.py has the other kind."""
+    ws: WebSocket
+    r: Any
+    conn: str
+
+    def key(self, what: str) -> str: ...
+    async def enter(self) -> None: ...
+    async def leave(self) -> None: ...
+    async def handle(self, message: dict[str, Any]) -> None: ...
+    async def deliver(self, pubsub: Any) -> None: ...
+
+
 @router.websocket("/bookings/{booking_id}/call")
 async def call_socket(ws: WebSocket, booking_id: int) -> None:
+    await serve(ws, lambda token: _authorise(token, booking_id), lambda r, who: _Room(ws, r, booking_id, who[1]))
+
+
+async def serve(ws: WebSocket, authorise: Callable[[str | None], Any], make_room: Callable[[Any, Any], RoomLike]) -> None:
+    """One person's WebSocket, from the login check to hanging up. `authorise` runs again every minute."""
     if not is_our_origin(ws):  # browsers send cookies with WebSockets from any site
         await ws.close(code=4403)
         return
     await ws.accept()
     token = ws.cookies.get(COOKIE) or (ws.headers.get("authorization", "").removeprefix("Bearer ") or None)
     try:
-        _, role = await run_in_threadpool(_authorise, token, booking_id)
+        who = await run_in_threadpool(authorise, token)
     except CallDenied as exc:
         await ws.close(code=exc.code, reason=exc.reason)
         return
@@ -247,14 +267,13 @@ async def call_socket(ws: WebSocket, booking_id: int) -> None:
         await ws.close(code=1013, reason="Video is not available right now")
         return
     r = aioredis.Redis.from_url(redis_url(), decode_responses=True, socket_connect_timeout=2)
-    room = _Room(ws, r, booking_id, role)
+    room = make_room(r, who)
     pubsub = r.pubsub()
     tasks: list[asyncio.Task] = []
     code, reason = 1000, ""
     try:
         await pubsub.subscribe(room.key("bus"))
-        tasks = [asyncio.create_task(room.deliver(pubsub)), asyncio.create_task(_read(room, token, booking_id))]
-        await run_in_threadpool(_mark, booking_id, **{f"{role}_joined_at": _now()})
+        tasks = [asyncio.create_task(room.deliver(pubsub)), asyncio.create_task(_read(room, lambda: authorise(token)))]
         await room.enter()
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
@@ -271,7 +290,7 @@ async def call_socket(ws: WebSocket, booking_id: int) -> None:
             await _hang_up(room, tasks, pubsub, code, reason)
 
 
-async def _hang_up(room: _Room, tasks: list[asyncio.Task], pubsub: Any, code: int, reason: str) -> None:
+async def _hang_up(room: RoomLike, tasks: list[asyncio.Task], pubsub: Any, code: int, reason: str) -> None:
     for task in tasks:
         task.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
@@ -288,7 +307,7 @@ async def _hang_up(room: _Room, tasks: list[asyncio.Task], pubsub: Any, code: in
             pass
 
 
-async def _read(room: _Room, token: str | None, booking_id: int) -> None:
+async def _read(room: RoomLike, recheck: Callable[[], Any]) -> None:
     checked = minute = time.monotonic()
     count = 0
     while True:
@@ -300,7 +319,7 @@ async def _read(room: _Room, token: str | None, booking_id: int) -> None:
         if len(raw) > MAX_MESSAGE or count > MAX_MESSAGES_PER_MINUTE:
             raise CallDenied(1009, "Too much data")
         if now - checked > RECHECK_SECONDS:  # signed out, cancelled or over time since they joined
-            await run_in_threadpool(_authorise, token, booking_id)
+            await run_in_threadpool(recheck)
             checked = now
         try:
             message = json.loads(raw)

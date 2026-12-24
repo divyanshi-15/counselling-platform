@@ -45,6 +45,8 @@ from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
 from backend.app.gateway import router as gateway_router
+from backend.app.groupcalls import router as groupcalls_router
+from backend.app.groups import router as groups_router
 from backend.app.homework import router as homework_router
 from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
@@ -118,6 +120,7 @@ from backend.app.signin import router as signin_router
 from backend.app.skills import router as skills_router
 from backend.app.verification import _practice_name, ensure_profile, profile_dict
 from backend.app.verification import router as verification_router
+from backend.app.waitlist import router as waitlist_router
 
 
 @asynccontextmanager
@@ -177,6 +180,9 @@ app.include_router(billing_router)
 app.include_router(gateway_router)
 app.include_router(packages_router)
 app.include_router(schedule_router)
+app.include_router(groups_router)
+app.include_router(groupcalls_router)
+app.include_router(waitlist_router)
 app.include_router(messages_router)
 app.include_router(notifications_router)
 app.include_router(screening_router)

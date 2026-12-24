@@ -22,6 +22,7 @@ from backend.app.auth import get_current_user, hash_password, verify_password
 from backend.app.billing import void_for_booking
 from backend.app.bookings import CANCELLED, notify_change, session_time
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
+from backend.app.groups import leave_groups
 from backend.app.jobs import job_handler
 from backend.app.models import (
     AccountDeletion,
@@ -29,6 +30,8 @@ from backend.app.models import (
     AvailabilitySlot,
     Booking,
     ContactMessage,
+    GroupMeeting,
+    GroupMember,
     Job,
     PendingAction,
     Practice,
@@ -39,6 +42,7 @@ from backend.app.models import (
     User,
     UserRole,
     VerificationDocument,
+    WaitlistEntry,
 )
 from backend.app.ratelimit import account_rate_limit
 from backend.app.schemas import BaseModel
@@ -76,6 +80,12 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("screening_requests", "therapist_user_id"): KEEP,
     ("invoices", "client_id"): KEEP,  # accounts have to be kept; the invoice shows no name once the account is erased
     ("invoices", "therapist_user_id"): KEEP,
+    ("group_members", "client_id"): DELETE,
+    ("waitlist_entries", "client_id"): DELETE,
+    ("waitlist_entries", "therapist_user_id"): DELETE,
+    ("groups", "therapist_user_id"): DELETE,  # with their meetings and members; invoices stay
+    ("group_meetings", "therapist_user_id"): DELETE,
+    ("group_members", "therapist_user_id"): DELETE,
     ("online_payments", "client_id"): KEEP,
     ("online_payments", "therapist_user_id"): KEEP,
     ("refunds", "client_id"): KEEP,
@@ -152,6 +162,9 @@ def _blocker(db: Session, user: User) -> str | None:
         return "Admin accounts are removed by another admin."
     if user.role == UserRole.therapist and _upcoming(db, user):
         return "You have upcoming sessions. Please hold or cancel them first, so no client is left waiting."
+    if user.role == UserRole.therapist and db.scalar(select(GroupMeeting.id).join(GroupMember, GroupMember.group_id == GroupMeeting.group_id).where(
+            GroupMeeting.therapist_user_id == user.id, GroupMeeting.cancelled_at.is_(None), GroupMeeting.ends_at > _now(), GroupMember.status == "joined").limit(1)):
+        return "You have a group with members and upcoming meetings. Please hold or cancel the meetings first."
     if user.role == UserRole.practice_owner:
         team = db.scalar(select(func.count(TherapistProfile.id)).join(Practice, Practice.id == TherapistProfile.practice_id)
                          .where(Practice.owner_id == user.id, TherapistProfile.left_practice_at.is_(None)))
@@ -188,6 +201,9 @@ def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: U
             packages.give_back(db, booking)
             events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
                                     kind="session_cancelled", actor_id=user.id)
+        if user.role == UserRole.client:
+            leave_groups(db, user.id)
+            db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == user.id))
         db.add(AuditLog(action="account.deletion_requested", actor_id=user.id, entity_type="user", entity_id=user.id, details={}))
         events.append(outbox.add(db, "email", f"account-deletion:{user.id}:{int(now.timestamp())}", {
             "to": user.email, "subject": "Your Saarthi account will be deleted",

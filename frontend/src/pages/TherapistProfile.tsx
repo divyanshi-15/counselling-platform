@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { Packages } from "@/components/Packages";
+import { OpenGroups } from "@/components/Groups";
+import { Waitlist } from "@/components/Waitlist";
 import { TherapistHeader } from "@/components/TherapistHeader";
 import type { TherapistItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -41,7 +43,9 @@ export default function TherapistProfile() {
         </div>
         {!user && <p className="text-sm text-muted-foreground">You'll be asked to <Link className="underline" to="/signup">sign up</Link> or <Link className="underline" to="/login">log in</Link> first.</p>}
       </section>
+      {user?.role === "client" && slots.data?.items.length === 0 && <Waitlist therapistId={String(p.id)} />}
       <Packages therapistId={String(p.id)} />
+      <OpenGroups query={{ therapist_id: p.id }} />
     </div>
   );
 }
