@@ -28,13 +28,16 @@ def test_therapist_booking_migration_has_unique_constraints_and_foreign_keys() -
             for constraint in inspector.get_unique_constraints("bookings")
         }
         availability_fks = inspector.get_foreign_keys("availability_slots")
+        booking_indexes = inspector.get_indexes("bookings")
         booking_fks = inspector.get_foreign_keys("bookings")
         therapist_fks = inspector.get_foreign_keys("therapist_profiles")
         form_fks = inspector.get_foreign_keys("intake_forms")
         response_fks = inspector.get_foreign_keys("intake_responses")
 
     assert ("therapist_id", "starts_at", "ends_at") in availability_unique
-    assert ("availability_slot_id",) in booking_unique
+    assert ("availability_slot_id",) not in booking_unique  # a slot can be booked again once a booking is cancelled...
+    live = next(i for i in booking_indexes if i["name"] == "uq_bookings_live_slot")  # ...but holds one live booking at a time
+    assert live["unique"] and live["column_names"] == ["availability_slot_id"] and "cancelled" in live["dialect_options"]["postgresql_where"]
     assert any(fk["constrained_columns"] == ["user_id"] and fk["referred_table"] == "users"
                for fk in therapist_fks)
     assert any(fk["constrained_columns"] == ["practice_id"] and fk["referred_table"] == "practices"

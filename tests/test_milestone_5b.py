@@ -21,10 +21,11 @@ def _register_user(client: TestClient) -> tuple[str, int]:
     email = f"owner-{uuid4().hex}@example.com"
     assert client.post("/auth/register", json={"email": email, "password": "secret1234", "role": "practice_owner",
                                                "language": "en", "name": "Owner"}).status_code == 200
-    login = client.post("/auth/login", json={"email": email, "password": "secret1234"}).json()
-    me = client.get("/auth/me", headers={"Authorization": f"Bearer {login['token']}"}).json()
+    login = client.post("/auth/login", json={"email": email, "password": "secret1234"}).cookies
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {login['access_token']}"}).json()
+    token = login["access_token"]
     client.cookies.clear()
-    return login["token"], me["id"]
+    return token, me["id"]
 
 # Independent oracle (not imported from the code under test).
 BANNED = re.compile(r"guarantee|100\s?%|100 percent|\bcur(e|es|ed|ing)\b|miracle|instant healing|quick fix|risk-free|"

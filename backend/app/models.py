@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import date, datetime, timezone
+from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -17,12 +18,28 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    TypeDecorator,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db import Base
+
+
+class UtcDateTime(TypeDecorator):
+    """For the older `timestamp without time zone` columns, which hold UTC. Values come back marked as UTC, so an API
+    timestamp always carries its offset and a browser in India does not show it five and a half hours out."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Any) -> datetime | None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None) if value is not None and value.tzinfo else value
+
+    def process_result_value(self, value: datetime | None, dialect: Any) -> datetime | None:
+        return value.replace(tzinfo=timezone.utc) if value is not None else None
 
 
 def _utcnow() -> datetime:
@@ -44,11 +61,26 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False, default=UserRole.client)
     language: Mapped[str] = mapped_column(String(50), nullable=False, default="en")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # carried in every session token; raising it signs the person out everywhere
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class PasswordResetToken(Base):
+    """Single-use reset link. Only a hash is stored; the token itself exists only in the email."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class Practice(Base):
@@ -183,18 +215,22 @@ class AvailabilitySlot(Base):
     therapist_id: Mapped[int] = mapped_column(ForeignKey("therapist_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # the therapist took this time off sale after someone had booked and cancelled it
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Booking(Base):
     __tablename__ = "bookings"
+    # one live booking per slot; cancelled ones stay as history and free the slot
+    __table_args__ = (Index("uq_bookings_live_slot", "availability_slot_id", unique=True, postgresql_where=text("status <> 'cancelled'")),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    availability_slot_id: Mapped[int] = mapped_column(
-        ForeignKey("availability_slots.id", ondelete="CASCADE"), unique=True, nullable=False
-    )
+    availability_slot_id: Mapped[int] = mapped_column(ForeignKey("availability_slots.id", ondelete="CASCADE"), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="confirmed")
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     room_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, default=lambda: secrets.token_hex(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -232,8 +268,8 @@ class PendingAction(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     decided_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
     # Clinical actions are decided by this therapist only; practice owners only see publish_page.
     assignee_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
 
@@ -247,7 +283,7 @@ class AgentRun(Base):
     step: Mapped[int] = mapped_column(Integer, nullable=False)
     tool: Mapped[str] = mapped_column(String(64), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
     agent: Mapped[str] = mapped_column(String(32), nullable=False, default="launch", server_default="launch")
     actor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     input_short: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -264,7 +300,7 @@ class AuditLog(Base):
     entity_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     details: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
 
 
 class ContactMessage(Base):
@@ -279,7 +315,7 @@ class ContactMessage(Base):
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     high_priority: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     email_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")  # pending | sent | failed | not_configured | skipped
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
 
 
 EMBEDDING_DIM = 384

@@ -97,6 +97,7 @@ ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "
 # Deliberately not tenant-scoped, with the reason.
 EXEMPT_TABLES: dict[str, str] = {
     "users": "accounts are global; a person can be a client of several practices",
+    "password_reset_tokens": "belongs to a global account; holds only a hash",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
     "kb_documents": "shared knowledge base (practice-specific content arrives with M2-11)",

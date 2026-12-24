@@ -17,7 +17,7 @@ PUBLIC = {
     ("GET", "/"), ("GET", "/health"), ("GET", "/config"),
     ("POST", "/auth/login"), ("POST", "/auth/logout"), ("POST", "/auth/register"), ("POST", "/auth/demo-login"),
     ("POST", "/contact"), ("POST", "/practices/contact"),
-    ("POST", "/demo/ai-output-validator"), ("POST", "/demo/prompt-guard"), ("POST", "/demo/safety-check"),
+    ("POST", "/auth/password/forgot"), ("POST", "/auth/password/reset"),  # tests/test_accounts.py: single-use token, no enumeration
     ("GET", "/p/{slug}"), ("GET", "/practices/public"),
     ("GET", "/therapists/public"), ("GET", "/therapists/public/{therapist_id}"),
     ("GET", "/therapists/{therapist_id}/availability"),
@@ -27,6 +27,9 @@ PUBLIC = {
 # the generic test below still proves they reject anonymous callers.
 HANDLER_CHECKED = {
     ("GET", "/auth/me"): "own record only",
+    ("PATCH", "/auth/me"): "own record only",
+    ("POST", "/auth/logout-everywhere"): "own sessions only",
+    ("POST", "/auth/password/change"): "own password, current one required (tests/test_accounts.py)",
     ("GET", "/jobs/{job_id}"): "tests/test_jobs.py (creator or admin; others get 404)",
     ("GET", "/bookings/{booking_id}/intake-form"): "tests/test_therapist_booking_intake.py",
     ("GET", "/bookings/{booking_id}/intake-response"): "tests/test_therapist_booking_intake.py",

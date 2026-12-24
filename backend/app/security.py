@@ -1,0 +1,36 @@
+"""Checks that protect every request, whatever route it is for."""
+from __future__ import annotations
+
+import os
+from urllib.parse import urlsplit
+
+from fastapi import Request
+
+from backend.app.config import settings
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+PLACEHOLDER_SECRETS = {"", "dev-secret", "change-me-in-production"}
+
+
+class UnsafeConfigError(RuntimeError):
+    pass
+
+
+def assert_safe_secrets() -> None:
+    """Anyone can read the placeholder in .env.example, so with it they could sign themselves in as any user."""
+    if os.getenv("APP_ENV", "development") == "production" and settings.jwt_secret in PLACEHOLDER_SECRETS:
+        raise UnsafeConfigError("JWT_SECRET must be set to a private random value when APP_ENV=production")
+
+
+def is_cross_site_write(request: Request) -> bool:
+    """CSRF guard for cookie sessions, on top of SameSite=Lax: a browser says where a state-changing request came from, and
+    only our own pages may send one. Callers without these headers (scripts, tests) are not browsers and carry no ambient cookie."""
+    if request.method in SAFE_METHODS or "access_token" not in request.cookies:
+        return False
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return True
+    origin = request.headers.get("origin")
+    if not origin:
+        return False
+    allowed = {request.headers.get("host", "").lower(), urlsplit(os.getenv("PUBLIC_BASE_URL", "")).netloc.lower()} - {""}
+    return urlsplit(origin).netloc.lower() not in allowed

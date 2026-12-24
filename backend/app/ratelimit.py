@@ -128,6 +128,11 @@ def rate_limit(bucket: str, env_var: str, default: int, window_seconds: int = 60
     return dependency
 
 
+def count_hit(bucket: str, ident: str, limit: int, window_seconds: int) -> bool:
+    """Count one event for an arbitrary identity (such as a hashed email). False when it is over the limit."""
+    return _hit(f"{PREFIX}{bucket}:id:{ident}", window_seconds * 1000, limit) == 0
+
+
 def within_limit(limiter, request: Request) -> bool:
     """Apply a limiter dependency without raising: False when it says 429."""
     try:
@@ -143,6 +148,8 @@ PER_USER = {"ip": 1, "user": 1}
 PER_PRACTICE = {"ip": 1, "user": 1, "practice": 3}
 
 client_rate_limit = rate_limit("client", "RATE_LIMIT_CLIENT_PER_MIN", 60, scopes=PER_USER)
+login_rate_limit = rate_limit("login", "RATE_LIMIT_LOGIN_PER_MIN", 30)
+account_rate_limit = rate_limit("account", "RATE_LIMIT_ACCOUNT_PER_HOUR", 40, window_seconds=3600)
 contact_rate_limit = rate_limit("contact", "RATE_LIMIT_CONTACT_PER_MIN", 5)
 
 

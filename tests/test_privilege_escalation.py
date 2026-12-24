@@ -97,7 +97,7 @@ def test_client_cannot_patch_or_escalate_own_role() -> None:
     c = _login(email)
     for method in ("patch", "put", "post"):
         r = getattr(c, method)("/auth/me", json={"role": "admin"})
-        assert r.status_code in (404, 405, 403)
+        assert r.status_code in (404, 405, 403, 422)  # refused, or the field is not accepted
     assert c.get("/auth/me").json()["role"] == "client"
     assert c.post("/practices/draft", json={"name": "X", "location": "Y"}).status_code == 403
     assert c.post("/admin/practices/1/review", json={"decision": "verified"}).status_code == 403

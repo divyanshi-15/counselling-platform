@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel as _PydBase
 from pydantic import ConfigDict, EmailStr, Field
@@ -13,17 +13,40 @@ class BaseModel(_PydBase):
     model_config = ConfigDict(extra="forbid")
 
 
+# Argon2 reads the whole password, so an upper bound keeps a huge one from being used to burn CPU.
+NewPassword = Annotated[str, Field(min_length=8, max_length=200)]
+
+
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: NewPassword
     role: Literal["client", "therapist", "practice_owner"] = "client"
-    language: str = "en"
-    name: str | None = None
+    language: Literal["en", "hi"] = "en"
+    name: str | None = Field(default=None, max_length=150)
 
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=200)
+
+
+class PasswordForgotIn(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: NewPassword
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: NewPassword
+
+
+class AccountUpdateIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    language: Literal["en", "hi"] | None = None
 
 
 class UserOut(BaseModel):
@@ -138,6 +161,7 @@ class UpcomingSession(_Out):
     starts_at: str
     ends_at: str
     status: str
+    can_change: bool = False  # the client can still cancel or move it themselves
 
 
 class ApprovedExercise(_Out):
@@ -215,6 +239,13 @@ class BookingOut(_Out):
     starts_at: str
     ends_at: str
     confirmation_email: str
+
+
+class BookingChangeOut(_Out):
+    id: int
+    status: str
+    starts_at: str
+    ends_at: str
 
 
 class IntakeField(_Out):

@@ -108,7 +108,7 @@ def client_therapist(db: Session, client_id: int) -> tuple[int, int] | None:
         profile = db.scalars(
             select(TherapistProfile).join(AvailabilitySlot, AvailabilitySlot.therapist_id == TherapistProfile.id)
             .join(Booking, Booking.availability_slot_id == AvailabilitySlot.id)
-            .where(Booking.client_id == client_id).order_by(Booking.id.desc())).first()
+            .where(Booking.client_id == client_id, Booking.status != "cancelled").order_by(Booking.id.desc())).first()
         return (profile.user_id, profile.practice_id) if profile else None
 
 

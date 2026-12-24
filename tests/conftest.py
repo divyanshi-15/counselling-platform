@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("JOBS_INLINE", "1")  # background jobs run in-process so tests see their effects at once
 os.environ["SMTP_HOST"] = ""  # .env may hold real mail credentials; tests that need SMTP set their own fake
+os.environ["JWT_SECRET"] = "test-only-signing-secret-never-used-elsewhere"
 os.environ["LLM_CACHE"] = "0"  # replies are never cached unless a test turns the cache on
 import tempfile
 

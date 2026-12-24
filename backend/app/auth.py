@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 
 from argon2 import PasswordHasher
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from backend.app.db import get_db, set_rls_context
 from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, TherapistProfile, User, UserRole
 
 pwd_context = PasswordHasher()
+COOKIE = "access_token"
 security = HTTPBearer(auto_error=False)
 
 
@@ -29,15 +31,24 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, role: str) -> str:
+def create_access_token(subject: str, role: str, *, version: int = 0, signed_in_at: int | None = None) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": subject,
         "role": getattr(role, "value", role),
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
         "iat": now,
+        "ver": version,
+        "auth": signed_in_at or int(now.timestamp()),  # when the person last typed their password
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def set_session_cookie(response: Response, request: Request, token: str) -> None:
+    """httpOnly always; Secure whenever the visitor came over HTTPS (Caddy says so), so plain-HTTP local use still works."""
+    proto = (os.getenv("TRUST_PROXY") == "1" and request.headers.get("x-forwarded-proto")) or request.url.scheme
+    response.set_cookie(COOKIE, token, httponly=True, samesite="lax", secure=proto == "https", path="/",
+                        max_age=settings.jwt_expire_minutes * 60)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
@@ -59,16 +70,12 @@ def rls_context_for(db: Session, user: User) -> dict[str, Any]:
     return {"role": role, "user_id": user.id, "practice_ids": practice_ids}
 
 
-def get_current_user(
-    request: Request,
-    db: Annotated[Session, Depends(get_db)],
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)] = None,
-) -> User:
-    token = request.cookies.get("access_token")
-    if not token and credentials:
-        token = credentials.credentials
-    if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+def _token_from(request: Request, credentials: HTTPAuthorizationCredentials | None) -> tuple[str | None, bool]:
+    cookie = request.cookies.get(COOKIE)
+    return (cookie, True) if cookie else (credentials.credentials if credentials else None, False)
+
+
+def _user_for_token(db: Session, token: str) -> tuple[User, dict[str, Any]]:
     payload = decode_access_token(token)
     email = payload.get("sub")
     if not email:
@@ -76,7 +83,37 @@ def get_current_user(
     user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This account is not active")
+    if int(payload.get("ver", 0)) != user.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="You were signed out. Please log in again.")
     set_rls_context(db, rls_context_for(db, user))
+    return user, payload
+
+
+def _renew_if_ageing(request: Request, response: Response, user: User, payload: dict[str, Any]) -> None:
+    """Keep someone who is working signed in: past half its life the cookie is reissued, up to SESSION_MAX_HOURS after
+    they typed their password. Idle sessions still end after JWT_EXPIRE_MINUTES."""
+    now = datetime.now(timezone.utc).timestamp()
+    signed_in_at = int(payload.get("auth") or payload.get("iat") or 0)
+    if now - float(payload.get("iat", now)) < settings.jwt_expire_minutes * 30:
+        return
+    if now - signed_in_at < settings.session_max_hours * 3600:
+        set_session_cookie(response, request, create_access_token(user.email, user.role, version=user.token_version, signed_in_at=signed_in_at))
+
+
+def get_current_user(
+    request: Request,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)] = None,
+) -> User:
+    token, from_cookie = _token_from(request, credentials)
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    user, payload = _user_for_token(db, token)
+    if from_cookie:
+        _renew_if_ageing(request, response, user, payload)
     return user
 
 
@@ -85,20 +122,14 @@ def get_optional_current_user(
     db: Annotated[Session, Depends(get_db)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)] = None,
 ) -> User | None:
-    token = request.cookies.get("access_token")
-    if not token and credentials:
-        token = credentials.credentials
+    """For public pages: an expired or revoked session is simply an anonymous visitor there."""
+    token, _ = _token_from(request, credentials)
     if not token:
         return None
-    payload = decode_access_token(token)
-    email = payload.get("sub")
-    if not email:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    user = db.query(User).filter(User.email == email).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    set_rls_context(db, rls_context_for(db, user))
-    return user
+    try:
+        return _user_for_token(db, token)[0]
+    except HTTPException:
+        return None
 
 
 def require_roles(*roles: UserRole | str):
@@ -141,7 +172,8 @@ def therapist_has_client(db: Session, therapist_user_id: int, client_id: int) ->
         select(Booking.id)
         .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
         .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-        .where(TherapistProfile.user_id == therapist_user_id, Booking.client_id == client_id)
+        .where(TherapistProfile.user_id == therapist_user_id, Booking.client_id == client_id,
+               Booking.status != "cancelled")
         .limit(1)
     )
     if booked is not None:

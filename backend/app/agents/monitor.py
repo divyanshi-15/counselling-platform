@@ -173,7 +173,7 @@ def draft_update_text(plan: CasePlan, findings: dict[str, Any], *, safe_for_mode
 
 def _client_ids(db: Session, profile: TherapistProfile, therapist_user_id: int) -> list[int]:
     booked = db.scalars(select(Booking.client_id).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
-                        .where(AvailabilitySlot.therapist_id == profile.id)).all()
+                        .where(AvailabilitySlot.therapist_id == profile.id, Booking.status != "cancelled")).all()
     planned = db.scalars(select(CasePlan.client_id).where(CasePlan.therapist_user_id == therapist_user_id)).all()
     return sorted(set(booked) | set(planned))
 

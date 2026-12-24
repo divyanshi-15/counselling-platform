@@ -133,10 +133,10 @@ def _register_user(client: TestClient, role: str) -> tuple[str, int]:
             db.commit()
     login = client.post("/auth/login", json={"email": email, "password": "secret1234"})
     assert login.status_code == 200, login.text
-    user = client.get("/auth/me", headers={"Authorization": f"Bearer {login.json()['token']}"})
+    user = client.get("/auth/me", headers={"Authorization": f"Bearer {login.cookies['access_token']}"})
     assert user.status_code == 200, user.text
     client.cookies.clear()
-    return login.json()["token"], user.json()["id"]
+    return login.cookies["access_token"], user.json()["id"]
 
 
 def _create_practice(owner_id: int) -> Practice:

@@ -38,8 +38,8 @@ def scenario():
                     db.query(User).filter(User.email == email).update({"role": "admin", "is_verified": True})
                     db.commit()
             login = client.post("/auth/login", json={"email": email, "password": "secret1234"})
-            user_id = client.get("/auth/me", headers={"Authorization": f"Bearer {login.json()['token']}"}).json()["id"]
-            identities[key] = {"id": user_id, "token": login.json()["token"], "email": email}
+            user_id = client.get("/auth/me", headers={"Authorization": f"Bearer {login.cookies['access_token']}"}).json()["id"]
+            identities[key] = {"id": user_id, "token": login.cookies["access_token"], "email": email}
             client.cookies.clear()
 
         def make_practice(name: str, owner: str, status: str = "published", verified: bool = True) -> Practice:

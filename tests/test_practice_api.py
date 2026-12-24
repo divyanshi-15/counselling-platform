@@ -91,7 +91,7 @@ def test_practice_owner_can_create_draft_and_publish() -> None:
             json={"email": email, "password": "secret1234"},
         )
         assert login_response.status_code == 200
-        token = login_response.json()["token"]
+        token = login_response.cookies["access_token"]
 
         draft = client.post(
             "/practices/draft",

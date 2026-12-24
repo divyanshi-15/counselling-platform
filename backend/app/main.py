@@ -7,38 +7,37 @@ import os
 import re
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app import fake_llm, job_handlers, jobs, outbox  # noqa: F401  (job_handlers registers job kinds)
+from backend.app.accounts import router as accounts_router
 from backend.app.admin_queue import router as admin_queue_router
 from backend.app.agents.copilot import CopilotError, prepare_my_day
 from backend.app.agents.launch import run_launch_agent
 from backend.app.agents.monitor import overnight_status, run_overnight_check
 from backend.app.analytics import router as analytics_router
 from backend.app.auth import (
-    create_access_token,
     get_current_user,
-    get_optional_current_user,
-    hash_password,
     require_roles,
     require_therapist_of_client,
     therapist_has_client,
-    verify_password,
 )
+from backend.app.bookings import booking_for_participant, public_therapist_query, therapist_payload
+from backend.app.bookings import router as bookings_router
 from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
-from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, risk_alert_exists, scan_client_text
+from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
 from backend.app.contact import router as contact_router
-from backend.app.db import engine, get_db, system_privileges
-from backend.app.exercises import approved_exercises, template_for, with_notice
+from backend.app.db import engine, get_db
 from backend.app.exercises import router as exercises_router
+from backend.app.exercises import template_for
 from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
@@ -52,13 +51,10 @@ from backend.app.models import (
     Assessment,
     Assignment,
     AuditLog,
-    AvailabilitySlot,
     Booking,
     CasePlan,
     CopilotBriefing,
     Exercise,
-    IntakeForm,
-    IntakeResponse,
     PendingAction,
     Practice,
     TherapistProfile,
@@ -68,9 +64,8 @@ from backend.app.models import (
 )
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
-from backend.app.ratelimit import client_rate_limit
 from backend.app.redis_client import redis_status
-from backend.app.safety import check_claims, clinical_output_violations, crisis_message, render_prompt_data, risk_scan, validate_ai_output
+from backend.app.safety import check_claims, clinical_output_violations
 from backend.app.schemas import (
     AdminTherapistsOut,
     AgentRunsOut,
@@ -79,47 +74,29 @@ from backend.app.schemas import (
     AssessmentIn,
     AssessmentOut,
     AssessmentsOut,
-    AvailabilityOut,
-    AvailabilitySlotIn,
-    BookingIn,
-    BookingOut,
     BriefingsOut,
     CasePlanIn,
     CasePlanOut,
     CasePlansOut,
-    ClientDashboardOut,
-    IntakeFormIn,
-    IntakeFormOut,
-    IntakeResponseIn,
-    IntakeResponseOut,
-    IntakeSubmitOut,
-    MessageResponse,
-    MySlotOut,
-    MySlotsOut,
     OvernightOut,
     OvernightStatusOut,
     OwnerActionsOut,
     PendingActionOut,
     PracticeDraft,
     PracticeDraftOut,
-    PracticeOut,
     PracticesOut,
     PrepareDayOut,
     PublicPracticeDetailOut,
     PublicPracticesOut,
     PublicTherapist,
     PublicTherapistsOut,
-    RoomOut,
     SessionNotesIn,
     SessionNotesOut,
     TherapistActionsOut,
-    TherapistBookingsOut,
     TherapistProfileIn,
     TherapistProfileOut,
-    UserCreate,
-    UserLogin,
-    UserOut,
 )
+from backend.app.security import assert_safe_secrets, is_cross_site_write
 from backend.app.skills import router as skills_router
 from backend.app.verification import _practice_name, ensure_profile, profile_dict
 from backend.app.verification import router as verification_router
@@ -128,11 +105,14 @@ from backend.app.verification import router as verification_router
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     fake_llm.assert_safe_config()
+    assert_safe_secrets()
     yield
 
 
 configure_logging()
-app = FastAPI(title="Counselling Practice Platform", lifespan=lifespan, root_path="/api")
+# The interactive API docs are for development; a production site does not publish its route list.
+_docs: dict[str, None] = {"docs_url": None, "redoc_url": None, "openapi_url": None} if os.getenv("APP_ENV") == "production" else {}
+app = FastAPI(title="Counselling Practice Platform", lifespan=lifespan, root_path="/api", **_docs)
 request_log = logging.getLogger("saarthi.request")
 
 
@@ -147,7 +127,10 @@ async def request_context(request: Request, call_next):
     started = time.perf_counter()
     status = 500
     try:
-        response = await call_next(request)
+        if is_cross_site_write(request):
+            response: Response = JSONResponse({"detail": "This request did not come from Saarthi"}, status_code=403)
+        else:
+            response = await call_next(request)
         status = response.status_code
         response.headers["X-Request-ID"] = request_id
         return response
@@ -159,6 +142,10 @@ async def request_context(request: Request, call_next):
         request_log.info("request", extra={"method": request.method, "route": route, "status": status,
                                            "duration_ms": round((time.perf_counter() - started) * 1000, 1)})
         end_context(token)
+
+
+app.include_router(accounts_router)
+app.include_router(bookings_router)
 app.include_router(exercises_router)
 app.include_router(braindump_router)
 app.include_router(skills_router)
@@ -380,73 +367,6 @@ def _build_practice_page(payload: PracticeDraft) -> dict[str, object]:
     }
 
 
-def _public_therapist_query(db: Session, therapist_id: int | None = None):
-    query = (
-        db.query(TherapistProfile, User, Practice)
-        .join(User, User.id == TherapistProfile.user_id)
-        .join(Practice, Practice.id == TherapistProfile.practice_id)
-        .filter(
-            TherapistProfile.verified.is_(True),
-            TherapistProfile.left_practice_at.is_(None),
-            Practice.status == "published",
-            Practice.verified.is_(True),
-        )
-    )
-    if therapist_id is not None:
-        query = query.filter(TherapistProfile.id == therapist_id)
-    return query
-
-
-def _therapist_payload(profile: TherapistProfile, user: User, practice: Practice) -> dict[str, object]:
-    return {
-        "id": profile.id,
-        "name": user.name,
-        "bio": profile.bio,
-        "approaches": profile.approaches,
-        "languages": profile.languages,
-        "fee": profile.fee,
-        "credentials": profile.credentials,
-        "years_experience": profile.years_experience,
-        "rating": profile.rating,
-        "review_count": profile.review_count,
-        "specialisations": profile.specialisations,
-        "practice": {"id": practice.id, "name": practice.name, "slug": practice.slug},
-    }
-
-
-def _booking_for_participant(db: Session, booking_id: int, user: User) -> tuple[Booking, AvailabilitySlot, TherapistProfile]:
-    booking = db.query(Booking).filter(Booking.id == booking_id).first()
-    if booking is None:
-        raise HTTPException(status_code=404, detail="Booking not found")
-    with system_privileges(db):  # a client keeps their session even if the practice is later unlisted; access is decided just below
-        slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == booking.availability_slot_id).first()
-    profile = db.query(TherapistProfile).filter(TherapistProfile.id == slot.therapist_id).first() if slot else None
-    allowed = (
-        user.role == UserRole.admin
-        or (user.role == UserRole.client and booking.client_id == user.id)
-        or (user.role == UserRole.therapist and profile is not None and profile.user_id == user.id)
-    )
-    if not allowed:
-        raise HTTPException(status_code=403, detail="Access denied")
-    if slot is None or profile is None:
-        raise HTTPException(status_code=404, detail="Booking details not found")
-    return booking, slot, profile
-
-
-_IST = timezone(timedelta(hours=5, minutes=30))  # every listed practice is in India; the offset has no DST
-
-
-def _stage_booking_confirmation(db: Session, booking: Booking, client: User, therapist: User, practice: Practice,
-                                slot: AvailabilitySlot) -> list[int]:
-    """Two emails, staged in the booking's transaction and sent through the outbox (TLS, timeout, retries). No clinical data."""
-    when = slot.starts_at.astimezone(_IST).strftime("%A %d %B %Y, %I:%M %p IST")
-    body = f"Practice: {practice.name}\nTherapist: {therapist.name or therapist.email}\nSession time: {when}\n"
-    people = {"client": (client.email, "Your counselling session is confirmed"),
-              "therapist": (therapist.email, "A client booked a session")}
-    return [outbox.add(db, "email", f"booking:{booking.id}:{who}", {"to": to, "subject": subject, "body": body}).id
-            for who, (to, subject) in people.items()]
-
-
 @app.get("/")
 def root() -> dict[str, str]:
     return {"status": "ok", "message": "Hello from Caddy"}
@@ -462,86 +382,6 @@ def health() -> dict[str, str]:
         db_status = "unavailable"
     # Redis is optional for liveness: an outage degrades limits and queues but must not take the API out of rotation.
     return {"status": "ok", "db": db_status, "redis": redis_status()}
-
-
-SELF_REGISTER_ROLES = {UserRole.client, UserRole.therapist, UserRole.practice_owner}
-
-
-@app.post("/auth/register", response_model=UserOut)
-def register(payload: UserCreate, db: Session = Depends(get_db)) -> User:
-    if payload.role not in SELF_REGISTER_ROLES:
-        raise HTTPException(status_code=403, detail="Role cannot be self-registered")
-    if db.query(User).filter(User.email == payload.email.lower()).first():
-        raise HTTPException(status_code=400, detail="User already exists")
-    user = User(
-        email=payload.email.lower(),
-        password_hash=hash_password(payload.password),
-        role=payload.role,
-        language=payload.language,
-        name=payload.name,
-        is_verified=False,
-    )
-    db.add(user)
-    db.flush()
-    if user.role == UserRole.therapist:
-        ensure_profile(db, user)
-    db.commit()
-    db.refresh(user)
-    return user
-
-
-@app.post("/auth/login")
-def login(payload: UserLogin, db: Session = Depends(get_db)) -> JSONResponse:
-    user = db.query(User).filter(User.email == payload.email.lower()).first()
-    if not user or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    token = create_access_token(user.email, user.role)
-    user_payload = UserOut.model_validate(user, from_attributes=True).model_dump()
-    response = JSONResponse({"message": "Logged in", "user": user_payload, "token": token})
-    response.set_cookie("access_token", token, httponly=True, samesite="lax")
-    return response
-
-
-DEMO_ACCOUNTS = {
-    "client": "client@example.com",
-    "therapist": "therapist@example.com",
-    "practice_owner": "owner@example.com",
-}
-
-
-def _demo_mode() -> bool:
-    return os.getenv("DEMO_MODE", "0") == "1"
-
-
-@app.get("/config")
-def public_config() -> dict[str, object]:
-    return {"demo_mode": _demo_mode()}
-
-
-@app.post("/auth/demo-login")
-def demo_login(role: str, db: Session = Depends(get_db)) -> JSONResponse:
-    email = DEMO_ACCOUNTS.get(role)
-    if not _demo_mode() or email is None or role == UserRole.admin:
-        raise HTTPException(status_code=404, detail="Not found")
-    user = db.query(User).filter(User.email == email).first()
-    if not user or user.role == UserRole.admin:
-        raise HTTPException(status_code=404, detail="Demo data not seeded")
-    token = create_access_token(user.email, user.role)
-    response = JSONResponse({"message": "Logged in", "user": UserOut.model_validate(user, from_attributes=True).model_dump()})
-    response.set_cookie("access_token", token, httponly=True, samesite="lax")
-    return response
-
-
-@app.post("/auth/logout")
-def logout() -> JSONResponse:
-    response = JSONResponse({"message": "Logged out"})
-    response.delete_cookie("access_token")
-    return response
-
-
-@app.get("/auth/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)) -> User:
-    return user
 
 
 @app.post("/practices/draft", response_model=PracticeDraftOut)
@@ -699,7 +539,7 @@ def public_therapists(
     specialisation: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    query = _public_therapist_query(db)
+    query = public_therapist_query(db)
     if practice_id is not None:
         query = query.filter(TherapistProfile.practice_id == practice_id)
     rows = query.order_by(TherapistProfile.id.asc()).all()
@@ -711,309 +551,16 @@ def public_therapists(
             continue
         if city and city.strip().lower() not in str(json.loads(practice.page_json or "{}").get("location", "")).lower():
             continue
-        items.append(_therapist_payload(profile, user, practice))
+        items.append(therapist_payload(profile, user, practice))
     return {"items": items}
 
 
 @app.get("/therapists/public/{therapist_id}", response_model=PublicTherapist)
 def public_therapist(therapist_id: int, db: Session = Depends(get_db)) -> dict[str, object]:
-    row = _public_therapist_query(db, therapist_id).first()
+    row = public_therapist_query(db, therapist_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Therapist not found")
-    return _therapist_payload(*row)
-
-
-@app.get("/therapists/me/availability", response_model=MySlotsOut)
-def my_availability(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> dict[str, object]:
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Therapist profile not found")
-    booked = {b for (b,) in db.query(Booking.availability_slot_id).all()}
-    rows = (db.query(AvailabilitySlot).filter(AvailabilitySlot.therapist_id == profile.id,
-                                              AvailabilitySlot.starts_at > datetime.now(timezone.utc))
-            .order_by(AvailabilitySlot.starts_at.asc()).all())
-    return {"items": [{"id": r.id, "starts_at": r.starts_at.isoformat(), "ends_at": r.ends_at.isoformat(),
-                       "booked": r.id in booked} for r in rows]}
-
-
-@app.get("/therapists/{therapist_id}/availability", response_model=AvailabilityOut)
-def public_therapist_availability(
-    therapist_id: int,
-    db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_current_user),
-) -> dict[str, object]:
-    if current_user is not None and current_user.role == UserRole.practice_owner:
-        raise HTTPException(status_code=403, detail="Access denied")
-    if _public_therapist_query(db, therapist_id).first() is None:
-        raise HTTPException(status_code=404, detail="Therapist not found")
-    # Row-level security hides other clients' bookings from this viewer, so "is it taken?" is asked as trusted code.
-    # Only slot times leave this block, never who booked them.
-    with system_privileges(db):
-        slots = (
-            db.query(AvailabilitySlot)
-            .filter(
-                AvailabilitySlot.therapist_id == therapist_id,
-                AvailabilitySlot.starts_at > datetime.now(timezone.utc),
-                ~select(Booking.id).where(Booking.availability_slot_id == AvailabilitySlot.id).exists(),
-            )
-            .order_by(AvailabilitySlot.starts_at.asc())
-            .all()
-        )
-    return {"items": [{"id": slot.id, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat()} for slot in slots]}
-
-
-@app.delete("/therapists/me/availability/{slot_id}", status_code=204, response_class=Response)
-def delete_availability_slot(
-    slot_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> Response:
-    slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == slot_id).with_for_update().first()
-    if slot is None:
-        raise HTTPException(status_code=404, detail="Availability slot not found")
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None or slot.therapist_id != profile.id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    if db.query(Booking).filter(Booking.availability_slot_id == slot.id).first() is not None:
-        raise HTTPException(status_code=409, detail="This slot is booked and cannot be removed")
-    db.delete(slot)
-    db.commit()
-    return Response(status_code=204)
-
-
-@app.post("/therapists/me/availability", response_model=MySlotOut)
-def create_availability_slot(
-    payload: AvailabilitySlotIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> dict[str, object]:
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Therapist profile not found")
-    if payload.starts_at.tzinfo is None or payload.ends_at.tzinfo is None:
-        raise HTTPException(status_code=422, detail="Availability times must include a timezone")
-    if payload.starts_at <= datetime.now(timezone.utc) or payload.ends_at <= payload.starts_at:
-        raise HTTPException(status_code=422, detail="Availability must be a future, positive-duration slot")
-    slot = AvailabilitySlot(therapist_id=profile.id, starts_at=payload.starts_at, ends_at=payload.ends_at)
-    db.add(slot)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Availability slot already exists") from exc
-    db.refresh(slot)
-    return {"id": slot.id, "therapist_id": profile.id, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat(), "booked": False}
-
-
-@app.get("/therapists/me/bookings", response_model=TherapistBookingsOut)
-def therapist_bookings(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> dict[str, object]:
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Therapist profile not found")
-    rows = (
-        db.query(Booking, AvailabilitySlot, User)
-        .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
-        .join(User, User.id == Booking.client_id)
-        .filter(AvailabilitySlot.therapist_id == profile.id)
-        .order_by(AvailabilitySlot.starts_at.asc())
-        .all()
-    )
-    return {"items": [{"id": booking.id, "status": booking.status,
-                       "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat(),
-                       "client": {"id": client.id, "name": client.name}}
-                      for booking, slot, client in rows]}
-
-
-@app.post("/bookings", dependencies=[Depends(client_rate_limit)], response_model=BookingOut)
-def create_booking(
-    payload: BookingIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client)),
-) -> dict[str, object]:
-    slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == payload.availability_slot_id).first()
-    if slot is None:
-        raise HTTPException(status_code=404, detail="Availability slot not found")
-    public_row = _public_therapist_query(db, slot.therapist_id).first()
-    if public_row is None:
-        raise HTTPException(status_code=404, detail="Therapist not found")
-    if slot.starts_at <= datetime.now(timezone.utc):
-        raise HTTPException(status_code=409, detail="Availability slot is no longer bookable")
-    if db.query(Booking).filter(Booking.availability_slot_id == slot.id).first() is not None:
-        raise HTTPException(status_code=409, detail="Availability slot is already booked")
-
-    profile, therapist, practice = public_row
-    booking = Booking(client_id=current_user.id, availability_slot_id=slot.id, status="confirmed")
-    db.add(booking)
-    try:
-        db.flush()
-        events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Availability slot is already booked") from exc
-    sent = [outbox.email_status(outbox.dispatch(event_id)) for event_id in events]
-    email_status = next((s for s in ("failed", "not_configured") if s in sent), "sent")
-    return {"id": booking.id, "status": booking.status, "therapist_id": profile.id,
-            "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat(),
-            "confirmation_email": email_status}
-
-
-@app.get("/bookings/{booking_id}/room", response_model=RoomOut)
-def get_booking_room(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client, UserRole.therapist)),
-) -> dict[str, str]:
-    booking, _, _ = _booking_for_participant(db, booking_id, current_user)
-    return {"room_name": f"cp-{booking.room_token}"}
-
-
-@app.put("/therapists/me/intake-form")
-def save_intake_form(
-    payload: IntakeFormIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> dict[str, object]:
-    field_ids: set[str] = set()
-    for field in payload.fields:
-        field_id = field.get("id")
-        label = field.get("label")
-        if not isinstance(field_id, str) or not field_id or not isinstance(label, str) or not label.strip():
-            raise HTTPException(status_code=422, detail="Each intake field needs a non-empty id and label")
-        if field_id in field_ids:
-            raise HTTPException(status_code=422, detail="Intake field ids must be unique")
-        field_ids.add(field_id)
-
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Therapist profile not found")
-    form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        form = IntakeForm(therapist_id=profile.id, fields_json=payload.fields)
-        db.add(form)
-    else:
-        form.fields_json = payload.fields
-        form.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(form)
-    return {"id": form.id, "therapist_id": profile.id, "fields": form.fields_json}
-
-
-def _intake_form(db: Session, profile: TherapistProfile) -> IntakeForm:
-    with system_privileges(db):  # the caller was already checked as a participant in this booking
-        form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        raise HTTPException(status_code=404, detail="Intake form not found")
-    return form
-
-
-@app.get("/bookings/{booking_id}/intake-form", response_model=IntakeFormOut)
-def get_booking_intake_form(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> dict[str, object]:
-    booking, _, profile = _booking_for_participant(db, booking_id, current_user)
-    form = _intake_form(db, profile)
-    return {"booking_id": booking.id, "fields": form.fields_json}
-
-
-@app.post("/bookings/{booking_id}/intake-response", dependencies=[Depends(client_rate_limit)],
-          response_model=IntakeSubmitOut)
-def submit_booking_intake_response(
-    booking_id: int,
-    payload: IntakeResponseIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client)),
-) -> dict[str, object]:
-    booking, _, profile = _booking_for_participant(db, booking_id, current_user)
-    form = _intake_form(db, profile)
-    submitted = db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first() is not None
-    risk = scan_client_text(payload.answers)  # before validation: an incomplete form must not swallow a crisis
-    fields = {field["id"]: field for field in form.fields_json}
-    unknown_answers = set(payload.answers) - set(fields)
-    missing_answers = {field_id for field_id, field in fields.items() if field.get("required", False)} - set(payload.answers)
-    if risk and (submitted or unknown_answers or missing_answers):  # cannot be saved, but still stops and alerts
-        digest = hashlib.sha256(risk["text"].encode()).hexdigest()[:16]
-        key = f"risk:intake:{booking.id}:{digest}"
-        if not risk_alert_exists(db, key):
-            raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id, source="intake_response",
-                             source_id=None, match=risk["match"], text=risk["text"], dedupe_key=key)
-            db.commit()
-        return with_notice({"id": None, "booking_id": booking.id, "answers": payload.answers, "submitted_at": None,
-                            "safety": {"flagged": True, "message": crisis_message(current_user.language)}})
-    if unknown_answers or missing_answers:
-        raise HTTPException(status_code=422, detail="Answers must match the intake form fields")
-    if submitted:
-        raise HTTPException(status_code=409, detail="Intake response already submitted")
-    response = IntakeResponse(booking_id=booking.id, client_id=current_user.id, answers_json=payload.answers)
-    db.add(response)
-    if risk:
-        db.flush()
-        raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id,
-                         source="intake_response", source_id=response.id, match=risk["match"], text=risk["text"])
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Intake response already submitted") from exc
-    db.refresh(response)
-    return with_notice({"id": response.id, "booking_id": response.booking_id, "answers": response.answers_json,
-                        "submitted_at": response.submitted_at.isoformat(),
-                        "safety": {"flagged": bool(risk), "message": crisis_message(current_user.language) if risk else None}})
-
-
-@app.get("/bookings/{booking_id}/intake-response", response_model=IntakeResponseOut)
-def get_booking_intake_response(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> dict[str, object]:
-    booking, _, _ = _booking_for_participant(db, booking_id, current_user)
-    response = db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first()
-    if response is None:
-        raise HTTPException(status_code=404, detail="Intake response not found")
-    return {"id": response.id, "booking_id": response.booking_id, "client_id": response.client_id,
-            "answers": response.answers_json, "submitted_at": response.submitted_at.isoformat()}
-
-
-@app.get("/client/dashboard", dependencies=[Depends(client_rate_limit)], response_model=ClientDashboardOut)
-def client_dashboard(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client)),
-) -> dict[str, object]:
-    with system_privileges(db):  # own bookings only; slots of an unlisted practice are otherwise hidden from its clients
-        rows = (
-            db.query(Booking, AvailabilitySlot, TherapistProfile, User, Practice)
-            .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
-            .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-            .join(User, User.id == TherapistProfile.user_id)
-            .join(Practice, Practice.id == TherapistProfile.practice_id)
-            .filter(Booking.client_id == current_user.id)
-            .order_by(AvailabilitySlot.starts_at.asc())
-            .all()
-        )
-    now = datetime.now(timezone.utc)
-    # until it ends, not until it starts: the client still needs the join link five minutes in
-    upcoming = next((row for row in rows if row[0].status == "confirmed" and row[1].ends_at >= now), None)
-    selected = upcoming or (rows[-1] if rows else None)
-    if selected is None:
-        return with_notice({"practice": None, "therapist": None, "upcoming_session": None,
-                            "approved_exercises": approved_exercises(db, current_user.id)})
-    booking, slot, profile, therapist_user, practice = selected
-    return with_notice({
-        "practice": {"id": practice.id, "name": practice.name, "slug": practice.slug},
-        "therapist": _therapist_payload(profile, therapist_user, practice),
-        "upcoming_session": ({"id": booking.id, "starts_at": slot.starts_at.isoformat(),
-                              "ends_at": slot.ends_at.isoformat(), "status": booking.status} if upcoming else None),
-        "approved_exercises": approved_exercises(db, current_user.id),
-    })
+    return therapist_payload(*row)
 
 
 @app.get("/admin/therapists", response_model=AdminTherapistsOut)
@@ -1214,36 +761,12 @@ def practice_agent_runs(
     return {"items": [{"run_id": row.run_id, "step": row.step, "tool": row.tool, "summary": row.summary, "created_at": row.created_at.isoformat()} for row in rows]}
 
 
-@app.post("/demo/safety-check")
-def demo_safety_check(text: str) -> dict[str, object]:
-    result = risk_scan(text)
-    return {
-        "flagged": result["flagged"],
-        "message": result["message"],
-        "blocked": result["blocked"],
-    }
-
-
-@app.post("/demo/prompt-guard")
-def demo_prompt_guard(text: str) -> dict[str, str]:
-    safe_text = render_prompt_data(text)
-    return {"sanitized": safe_text}
-
-
-@app.post("/demo/ai-output-validator")
-def demo_ai_output_validator(text: str) -> MessageResponse:
-    valid, reason = validate_ai_output(text)
-    if not valid:
-        raise HTTPException(status_code=422, detail=reason)
-    return MessageResponse(message="Approved")
-
-
 # ---------- 4b: session notes, assessments, case plans, copilot (therapist of the client only) ----------
 
 def _therapist_booking(db: Session, booking_id: int, user: User) -> tuple[Booking, TherapistProfile]:
     if user.role != UserRole.therapist:
         raise HTTPException(status_code=403, detail="Access denied")
-    booking, _, profile = _booking_for_participant(db, booking_id, user)
+    booking, _, profile = booking_for_participant(db, booking_id, user)
     return booking, profile
 
 

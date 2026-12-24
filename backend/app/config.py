@@ -18,6 +18,7 @@ class Settings:
     jwt_secret: str = os.getenv("JWT_SECRET", "dev-secret")
     jwt_algorithm: str = os.getenv("JWT_ALGORITHM", "HS256")
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+    session_max_hours: float = float(os.getenv("SESSION_MAX_HOURS", "12"))
     model_fast: str = os.getenv("MODEL_FAST", "claude-haiku-5-5")
     model_smart: str = os.getenv("MODEL_SMART", "claude-sonnet-5-5")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
