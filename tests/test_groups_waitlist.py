@@ -108,6 +108,16 @@ def test_leaving_before_it_starts_cancels_the_invoice(office, people) -> None:
     assert web.post(f"/groups/{gid}/leave", headers=people[0]).status_code == 409
 
 
+def test_coming_back_to_a_paid_group_is_not_charged_again(office, people) -> None:
+    gid = _group(office).json()["id"]
+    inv = _join(gid, people[0]).json()["invoice_id"]
+    web.post(f"/invoices/{inv}/confirm", json={"method": "upi"}, headers=office["therapist"])
+    assert web.post(f"/groups/{gid}/leave", headers=people[0]).status_code == 200
+    back = _join(gid, people[0]).json()
+    assert back["status"] == "joined" and back["invoice_id"] == inv
+    assert len(web.get("/client/invoices", headers=people[0]).json()["items"]) == 1
+
+
 def test_the_calendar_keeps_one_thing_at_a_time(office) -> None:
     at = datetime.now(timezone.utc) + timedelta(days=12)
     slot = {"starts_at": at.isoformat(), "ends_at": (at + timedelta(minutes=50)).isoformat()}

@@ -40,6 +40,7 @@ from backend.app.ratelimit import invite_rate_limit, rate_limit
 from backend.app.schemas import BaseModel
 from backend.app.signin import public_base
 
+COUNT_RE = re.compile(r"[0-9]{1,3}")  # isdigit() also accepts characters int() cannot read
 router = APIRouter(tags=["move-in"])
 therapist_only = require_roles(UserRole.therapist)
 import_limit = rate_limit("client_import", "RATE_LIMIT_CLIENT_IMPORT_PER_HOUR", 30, window_seconds=3600, scopes={"user": 1})
@@ -157,10 +158,10 @@ def read_rows(raw: str) -> list[ImportRow]:
         phone = re.sub(r"\D", "", got.get("phone", "")).lstrip("0")
         phone = "91" + phone if len(phone) == 10 else phone
         problem: Problem | None = ("no_email" if not EMAIL_RE.match(email) or len(email) > 255 else "no_name" if not name else
-                                   "bad_sessions" if not count.isdigit() or int(count) > 100 else "twice" if email in seen else None)
+                                   "bad_sessions" if not COUNT_RE.fullmatch(count) or int(count) > 100 else "twice" if email in seen else None)
         seen.add(email)
         rows.append(ImportRow(line=number, name=name, email=email[:255], phone=phone if 11 <= len(phone) <= 15 else None,
-                              sessions_paid=0 if problem == "bad_sessions" else int(count) if count.isdigit() else 0,
+                              sessions_paid=0 if problem == "bad_sessions" else int(count) if COUNT_RE.fullmatch(count) else 0,
                               status="problem" if problem else "ready", problem=problem))
     return rows
 

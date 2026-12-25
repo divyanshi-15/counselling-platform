@@ -1,6 +1,7 @@
 """Running a calendar: weekly working hours, time off, a client's own session list, and a calendar file for each session."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -14,7 +15,7 @@ from backend.app.billing import late_fee
 from backend.app.bookings import CANCELLED, booking_for_participant, client_change_notice, is_late, slot_is_taken
 from backend.app.db import get_db, system_privileges
 from backend.app.groups import busy_with_groups
-from backend.app.models import AvailabilitySlot, Booking, TherapistProfile, User, UserRole
+from backend.app.models import AvailabilitySlot, Booking, TherapistProfile, TherapistTimeOff, User, UserRole
 from backend.app.ratelimit import client_rate_limit
 
 router = APIRouter(tags=["schedule"])
@@ -43,6 +44,7 @@ class WeeklyIn(BaseModel):
 class WeeklyOut(BaseModel):
     added: int
     skipped: int  # overlapped something already in the calendar
+    days_off: int = 0  # days left out because of time off
 
 
 class TimeOffIn(BaseModel):
@@ -53,12 +55,24 @@ class TimeOffIn(BaseModel):
     def _order(self) -> TimeOffIn:
         if not 0 <= (self.last_day - self.first_day).days <= 120:
             raise ValueError("Choose a last day on or after the first, at most 120 days later")
+        if self.last_day.year > date.today().year + 3:
+            raise ValueError("Choose days in the next three years")
         return self
 
 
 class TimeOffOut(BaseModel):
     removed: int
     booked: int  # sessions that stay: the therapist moves or cancels those with the client
+
+
+class TimeOffItem(BaseModel):
+    id: int
+    first_day: date
+    last_day: date
+
+
+class TimeOffList(BaseModel):
+    items: list[TimeOffItem]
 
 
 class ClientBooking(BaseModel):
@@ -88,10 +102,15 @@ def _my_profile(db: Session, user: User) -> TherapistProfile:
 def add_weekly_hours(payload: WeeklyIn, db: Session = Depends(get_db), user: User = Depends(therapist_only)) -> WeeklyOut:
     profile, now = _my_profile(db, user), datetime.now(timezone.utc)
     today = now.astimezone(IST).date()
+    off = [(o.first_day, o.last_day) for o in _time_off(db, user, today)]
     wanted: list[tuple[datetime, datetime]] = []
+    away: set[date] = set()
     for offset in range(payload.weeks * 7):
         day = today + timedelta(days=offset)
         if day.weekday() not in payload.days:
+            continue
+        if any(first <= day <= last for first, last in off):
+            away.add(day)
             continue
         at, close = (datetime.combine(day, t, tzinfo=IST).astimezone(timezone.utc) for t in (payload.start, payload.end))
         while at + timedelta(minutes=payload.length_minutes) <= close:
@@ -117,7 +136,27 @@ def add_weekly_hours(payload: WeeklyIn, db: Session = Depends(get_db), user: Use
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Your calendar changed at the same moment. Please try again.") from exc
-    return WeeklyOut(added=added, skipped=len(wanted) - added)
+    return WeeklyOut(added=added, skipped=len(wanted) - added, days_off=len(away))
+
+
+def _time_off(db: Session, user: User, since: date) -> Sequence[TherapistTimeOff]:
+    return db.scalars(select(TherapistTimeOff).where(TherapistTimeOff.therapist_user_id == user.id, TherapistTimeOff.last_day >= since).order_by(TherapistTimeOff.first_day)).all()
+
+
+@router.get("/therapists/me/availability/time-off", response_model=TimeOffList)
+def list_time_off(db: Session = Depends(get_db), user: User = Depends(therapist_only)) -> TimeOffList:
+    return TimeOffList(items=[TimeOffItem(id=o.id, first_day=o.first_day, last_day=o.last_day) for o in _time_off(db, user, datetime.now(IST).date())])
+
+
+@router.delete("/therapists/me/availability/time-off/{time_off_id}", response_model=TimeOffList)
+def end_time_off(time_off_id: int, db: Session = Depends(get_db), user: User = Depends(therapist_only)) -> TimeOffList:
+    """Weekly hours can be added on those days again. Slots that were taken off are not put back by themselves."""
+    row = db.scalar(select(TherapistTimeOff).where(TherapistTimeOff.id == time_off_id, TherapistTimeOff.therapist_user_id == user.id))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Time off not found")
+    db.delete(row)
+    db.commit()
+    return list_time_off(db, user)
 
 
 @router.post("/therapists/me/availability/time-off", response_model=TimeOffOut)
@@ -127,10 +166,13 @@ def take_time_off(payload: TimeOffIn, db: Session = Depends(get_db), user: User 
     last = datetime.combine(payload.last_day + timedelta(days=1), time(), tzinfo=IST)
     inside = (AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.withdrawn_at.is_(None), AvailabilitySlot.starts_at >= max(first, datetime.now(timezone.utc)),
               AvailabilitySlot.starts_at < last)
+    db.execute(select(AvailabilitySlot.id).where(*inside).with_for_update())  # wait for a booking that is being made, then see it
     free = db.scalars(select(AvailabilitySlot).where(*inside, ~slot_is_taken()).with_for_update()).all()
     booked = len(db.scalars(select(AvailabilitySlot.id).where(*inside, slot_is_taken())).all())
     for slot in free:
         slot.withdrawn_at = datetime.now(timezone.utc)
+    if not any(o.first_day <= payload.first_day and o.last_day >= payload.last_day for o in _time_off(db, user, payload.first_day)):
+        db.add(TherapistTimeOff(therapist_user_id=user.id, first_day=payload.first_day, last_day=payload.last_day))
     db.commit()
     return TimeOffOut(removed=len(free), booked=booked)
 

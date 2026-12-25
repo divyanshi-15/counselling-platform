@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from backend.app.auth import require_roles
 from backend.app.billing import InvoiceOut, _invoice, _own_practice, _paise, _present, owner
 from backend.app.db import SessionLocal, get_db, system_privileges
-from backend.app.models import AuditLog, Invoice, OnlinePayment, Practice, Refund, User, UserRole
+from backend.app.models import AuditLog, ClientPackage, Invoice, OnlinePayment, Practice, Refund, User, UserRole
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 from backend.app.schemas import BaseModel
@@ -283,6 +283,7 @@ def sweep() -> int:
 
 class RefundIn(BaseModel):
     amount: Decimal = Field(gt=0, le=200_000, decimal_places=2)  # rupees
+    sessions: int | None = Field(default=None, ge=0, le=100)  # for a package: how many unused sessions this money was for
     key: str = Field(min_length=8, max_length=64)
     method: Literal["online", "upi", "cash", "bank", "other"]
     reference: str | None = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9/-]*$")
@@ -301,7 +302,18 @@ def refund(invoice_id: int, payload: RefundIn, db: Session = Depends(get_db), us
         raise HTTPException(status_code=422, detail="That is more than what is left to refund")
     if db.scalar(select(Refund.id).where(Refund.invoice_id == inv.id, Refund.status == "sending")) is not None:
         raise HTTPException(status_code=409, detail="An earlier refund has no answer from Razorpay yet. Check your Razorpay dashboard before sending another.")
-    row = Refund(practice_id=inv.practice_id, invoice_id=inv.id, client_id=inv.client_id, therapist_user_id=user.id, amount=amount, method=payload.method,
+    package = db.scalar(select(ClientPackage).where(ClientPackage.invoice_id == inv.id).with_for_update())
+    left = package.sessions - package.used if package is not None else 0
+    taken = left  # everything still paid goes back, and so do all unused sessions
+    if amount < inv.total - inv.refunded:
+        if left and payload.sessions is None:
+            raise HTTPException(status_code=422, detail=f"Say how many of the {left} unused sessions this refund is for")
+        taken = payload.sessions or 0
+        if taken > left:
+            raise HTTPException(status_code=422, detail=f"Only {left} sessions are unused")
+    if package is not None:
+        package.sessions -= taken  # before the money moves, so they cannot be booked meanwhile
+    row = Refund(practice_id=inv.practice_id, sessions=taken, invoice_id=inv.id, client_id=inv.client_id, therapist_user_id=user.id, amount=amount, method=payload.method,
                  reference=payload.reference, status="done", client_key=payload.key)
     db.add(row)
     if payload.method == "online":
@@ -317,7 +329,8 @@ def refund(invoice_id: int, payload: RefundIn, db: Session = Depends(get_db), us
         except NoAnswer as exc:
             raise HTTPException(status_code=502, detail="Razorpay did not answer, so we do not know whether the refund went through. Check your Razorpay dashboard.") from exc
         except GatewayError as exc:
-            row.status = "failed"
+            row.status, row.client_key = "failed", f"failed-{row.id}"  # the same button may try again
+            _return_sessions(db, row)
             db.commit()
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         row.status, row.reference = "done", reference
@@ -329,6 +342,14 @@ def refund(invoice_id: int, payload: RefundIn, db: Session = Depends(get_db), us
     notify_user(db, inv.client_id, "refund", f"/client/invoices/{inv.id}")
     db.commit()
     return _present(db, [inv])[0]
+
+
+def _return_sessions(db: Session, row: Refund) -> None:
+    """The refund did not happen, so the client keeps the sessions it was for."""
+    package = db.scalar(select(ClientPackage).where(ClientPackage.invoice_id == row.invoice_id).with_for_update().execution_options(populate_existing=True))
+    if package is not None:
+        package.sessions += row.sessions
+    row.sessions = 0
 
 
 class RefundAnswerIn(BaseModel):
@@ -343,6 +364,8 @@ def resolve_refund(invoice_id: int, payload: RefundAnswerIn, db: Session = Depen
     if row is None:
         raise HTTPException(status_code=409, detail="No refund is waiting for an answer")
     row.status = "done" if payload.went_through else "failed"
+    if not payload.went_through:
+        _return_sessions(db, row)
     if payload.went_through:
         inv.refunded += row.amount
         inv.status = "refunded" if inv.refunded >= inv.total else inv.status

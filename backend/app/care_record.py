@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.auth import hash_password, require_roles, verify_password
+from backend.app.billing import IST
 from backend.app.bookings import CANCELLED
 from backend.app.clinical import mood_trend, raise_risk_alert, scan_client_text
 from backend.app.db import get_db, system_privileges
@@ -123,12 +124,12 @@ def _now() -> datetime:
 
 
 def build(db: Session, user: User, wanted: RecordIn) -> CareRecord:
-    out = CareRecord(name=user.name or "", made_on=_now().date(), words=wanted.words.strip())
+    out = CareRecord(name=user.name or "", made_on=_now().astimezone(IST).date(), words=wanted.words.strip())
     if "sessions" in wanted.parts:
         with system_privileges(db):  # their own sessions, also where the practice is no longer listed
             rows = db.execute(select(User.name, Practice.name, func.count(Booking.id), func.min(AvailabilitySlot.starts_at), func.max(AvailabilitySlot.starts_at))
                               .select_from(Booking).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id).join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-                              .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == TherapistProfile.practice_id)
+                              .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == Booking.practice_id)
                               .where(Booking.client_id == user.id, Booking.status != CANCELLED, AvailabilitySlot.ends_at < _now())
                               .group_by(User.id, User.name, Practice.id, Practice.name).order_by(func.max(AvailabilitySlot.starts_at).desc())).all()
         out.sessions = [CareWith(therapist=t or "", practice=p or "", sessions=n, first=a.date(), last=b.date()) for t, p, n, a, b in rows]

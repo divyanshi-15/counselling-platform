@@ -170,6 +170,7 @@ def open_group(payload: GroupIn, db: Session = Depends(get_db), user: User = Dep
         raise HTTPException(status_code=409, detail="This overlaps another group you run")
     for start, end in times:
         inside = (AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.withdrawn_at.is_(None), AvailabilitySlot.starts_at < end, AvailabilitySlot.ends_at > start)
+        db.execute(select(AvailabilitySlot.id).where(*inside).with_for_update())  # a client may be booking one of these now
         if db.scalar(select(AvailabilitySlot.id).where(*inside, slot_is_taken()).limit(1)) is not None:
             raise HTTPException(status_code=409, detail=f"You have a booked session at the time of the meeting on {start.astimezone(IST):%d %b}. Move it first.")
         db.execute(update(AvailabilitySlot).where(*inside).values(withdrawn_at=_now()), execution_options={"synchronize_session": False})  # no longer free for one-to-one sessions
@@ -250,7 +251,7 @@ def open_groups(therapist_id: int | None = Query(default=None), practice_id: int
     now = _now()
     q = select(Group).where(Group.open.is_(True), Group.therapist_user_id.in_(_listed(db, therapist_id))).order_by(Group.id.desc()).limit(100)
     if practice_id is not None:
-        q = q.where(Group.practice_id == practice_id)
+        q = q.where(Group.therapist_user_id.in_(select(TherapistProfile.user_id).where(TherapistProfile.practice_id == practice_id)))  # where they work now
     return GroupsOut(items=_present(db, [g for g in db.scalars(q) if _next_meeting(db, g.id, now)]))
 
 
@@ -297,9 +298,13 @@ def join_group(group_id: int, payload: JoinIn, db: Session = Depends(get_db), us
         if member is None:
             member = GroupMember(group_id=group.id, client_id=user.id, therapist_user_id=group.therapist_user_id, status="joined", shown_name="")
             db.add(member)
-        member.status, member.shown_name, member.joined_at, member.invoice_id = "joined", payload.shown_name.strip(), _now(), None
+        before = db.get(Invoice, member.invoice_id) if member.invoice_id else None
+        paid = before is not None and before.status in ("paid", "reported") and not before.refunded  # they left and came back
+        member.status, member.shown_name, member.joined_at = "joined", payload.shown_name.strip(), _now()
+        if not paid:
+            member.invoice_id = None
         db.flush()
-        if group.fee:
+        if group.fee and not paid:
             profile = db.scalars(select(TherapistProfile).where(TherapistProfile.user_id == group.therapist_user_id)).one()
             member.invoice_id = create_invoice(db, client_id=user.id, therapist=profile, amount=Decimal(group.fee) / 100, description=f"Group: {group.title}",
                                                key=f"group-{member.id}-{int(member.joined_at.timestamp() * 1000)}", due_on=datetime.now(IST).date()).id
@@ -314,7 +319,7 @@ def leave_groups(db: Session, user_id: int, group_id: int | None = None) -> None
     q = select(GroupMember).where(GroupMember.client_id == user_id, GroupMember.status == "joined")
     for member in db.scalars(q if group_id is None else q.where(GroupMember.group_id == group_id)).all():
         member.status = "left"
-        invoice = db.get(Invoice, member.invoice_id) if member.invoice_id else None
+        invoice = db.get(Invoice, member.invoice_id, with_for_update=True, populate_existing=True) if member.invoice_id else None  # a payment may be arriving
         if invoice is not None and invoice.status == "due":
             invoice.status, invoice.voided_at = "void", _now()
         notify_user(db, member.therapist_user_id, "group_change", "/therapist/groups")

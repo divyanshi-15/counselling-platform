@@ -8,6 +8,7 @@ themselves. Records a therapist has to keep (session notes, plans, scores, intak
 ON_ERASE says what happens to every column that points at a user. tests/test_erasure.py fails when a new table is missing."""
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -19,8 +20,8 @@ from sqlalchemy.orm import Session
 
 from backend.app import jobs, notetaker, outbox, packages
 from backend.app.auth import get_current_user, hash_password, verify_password
-from backend.app.billing import void_for_booking
-from backend.app.bookings import CANCELLED, notify_change, session_time
+from backend.app.billing import charge_late_cancellation, void_for_booking
+from backend.app.bookings import CANCELLED, is_late, notify_change, session_time
 from backend.app.care_record import delete_expired
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
 from backend.app.groups import leave_groups
@@ -31,6 +32,7 @@ from backend.app.models import (
     AuditLog,
     AvailabilitySlot,
     Booking,
+    CareShare,
     ContactMessage,
     GroupMeeting,
     GroupMember,
@@ -52,6 +54,7 @@ from backend.app.ratelimit import account_rate_limit
 from backend.app.reviews import recount
 from backend.app.schemas import BaseModel
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["accounts"])
 
 DELETE = "delete"  # the person's own rows, erased with the account
@@ -90,6 +93,7 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("resources", "therapist_user_id"): DELETE,
     ("reviews", "client_id"): DELETE,  # the ratings are counted again in erase()
     ("reviews", "therapist_user_id"): DELETE,
+    ("therapist_time_off", "therapist_user_id"): DELETE,
     ("message_files", "client_id"): KEEP,  # part of the thread, like the messages
     ("message_files", "therapist_user_id"): KEEP,
     ("group_members", "client_id"): DELETE,
@@ -214,14 +218,21 @@ def request_deletion(payload: DeletionIn, db: Session = Depends(get_db), user: U
         row = AccountDeletion(user_id=user.id, requested_at=now, erase_after=now + timedelta(days=grace_days()))
         db.add(row)
         for booking, slot, profile in _upcoming(db, user) if user.role == UserRole.client else []:
+            db.refresh(booking, with_for_update=True)
+            if slot.starts_at <= now or booking.status == CANCELLED:  # a session in progress is held as usual
+                continue
+            if is_late(slot):  # the same as cancelling this late: deleting an account is not a way around the fee
+                charge_late_cancellation(db, booking, profile)
+            else:
+                void_for_booking(db, booking.id)
+                packages.give_back(db, booking)
             booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, user.id
-            void_for_booking(db, booking.id)
-            packages.give_back(db, booking)
             events += notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
                                     kind="session_cancelled", actor_id=user.id)
         if user.role == UserRole.client:
             leave_groups(db, user.id)
             db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == user.id))
+            db.execute(delete(CareShare).where(CareShare.client_id == user.id))  # links stop working now, not after the wait
         db.add(AuditLog(action="account.deletion_requested", actor_id=user.id, entity_type="user", entity_id=user.id, details={}))
         events.append(outbox.add(db, "email", f"account-deletion:{user.id}:{int(now.timestamp())}", {
             "to": user.email, "subject": "Your Saarthi account will be deleted",
@@ -283,6 +294,9 @@ def erase(db: Session, user_id: int) -> bool:
     row = db.scalar(select(AccountDeletion).where(AccountDeletion.user_id == user_id).with_for_update())
     user = db.get(User, user_id)
     if row is None or user is None or row.erased_at is not None or row.erase_after > _now():
+        return False
+    if role_blocks := _blocker(db, user) if user.role != UserRole.client else None:  # somebody booked, joined or stayed meanwhile: tried again on the next run
+        log.warning("erasure of user %s postponed: %s", user_id, role_blocks)
         return False
     old_email, role = user.email, user.role
     files = _erase_therapist(db, user) if role == UserRole.therapist else _erase_owner(db, user) if role == UserRole.practice_owner else []

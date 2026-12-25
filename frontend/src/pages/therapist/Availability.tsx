@@ -12,6 +12,7 @@ import { useFetch } from "@/lib/useFetch";
 import { Shell, fmt, type Schemas } from "./common";
 
 const SLOT_MINUTES = 50;
+const dayOf = (d: string) => new Date(`${d}T00:00`).toLocaleDateString([], { dateStyle: "medium" });
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -26,7 +27,7 @@ function Weekly({ onDone }: { onDone: () => void }) {
     e.preventDefault(); setBusy(true); setError(null); setMsg("");
     try {
       const r = await api<Schemas["WeeklyOut"]>("/therapists/me/availability/weekly", { method: "POST", json: { days, ...f } });
-      setMsg(`Added ${r.added} slots.${r.skipped ? ` ${r.skipped} overlapped your calendar and were left out.` : ""}`); onDone();
+      setMsg(`Added ${r.added} slots.${r.skipped ? ` ${r.skipped} overlapped your calendar and were left out.` : ""}${r.days_off ? ` ${r.days_off} day${r.days_off > 1 ? "s" : ""} of time off left free.` : ""}`); onDone();
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
   return (
@@ -42,6 +43,7 @@ function Weekly({ onDone }: { onDone: () => void }) {
 }
 
 function TimeOff({ onDone }: { onDone: () => void }) {
+  const off = useFetch<Schemas["TimeOffList"]>("/therapists/me/availability/time-off");
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [msg, setMsg] = useState("");
@@ -50,7 +52,7 @@ function TimeOff({ onDone }: { onDone: () => void }) {
     e.preventDefault(); setError(null); setMsg("");
     try {
       const r = await api<Schemas["TimeOffOut"]>("/therapists/me/availability/time-off", { method: "POST", json: { first_day: first, last_day: last } });
-      setMsg(`Took ${r.removed} open slots off your calendar.${r.booked ? ` ${r.booked} booked session${r.booked > 1 ? "s stay" : " stays"}: cancel from Bookings if you need to.` : ""}`); onDone();
+      setMsg(`Took ${r.removed} open slots off your calendar.${r.booked ? ` ${r.booked} booked session${r.booked > 1 ? "s stay" : " stays"}: cancel from Bookings if you need to.` : ""}`); off.reload(); onDone();
     } catch (err) { setError(err); }
   }
   return (
@@ -58,7 +60,9 @@ function TimeOff({ onDone }: { onDone: () => void }) {
       <div className="space-y-1"><Label htmlFor="off-first">First day off</Label><Input id="off-first" type="date" required value={first} onChange={(e) => setFirst(e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor="off-last">Last day off</Label><Input id="off-last" type="date" required min={first} value={last} onChange={(e) => setLast(e.target.value)} /></div>
       <Button variant="outline">Take time off</Button></div>
-      {error != null && <ErrorMsg error={error} />}{msg && <p role="status" className="text-sm">{msg}</p>}</form>
+      {error != null && <ErrorMsg error={error} />}{msg && <p role="status" className="text-sm">{msg}</p>}
+      {!!off.data?.items.length && <ul className="space-y-1 text-sm">{off.data.items.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-2">{dayOf(o.first_day)}{o.last_day !== o.first_day && ` to ${dayOf(o.last_day)}`}
+        <Button type="button" variant="ghost" onClick={() => { setError(null); api(`/therapists/me/availability/time-off/${o.id}`, { method: "DELETE" }).then(() => { setMsg("Weekly hours can be added on those days again."); off.reload(); }).catch(setError); }}>Work on these days after all</Button></li>)}</ul>}</form>
   );
 }
 

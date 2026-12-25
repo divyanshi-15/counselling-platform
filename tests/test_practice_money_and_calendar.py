@@ -144,6 +144,10 @@ def test_time_off_keeps_booked_sessions(office) -> None:
     assert out["removed"] >= 36 and out["booked"] == 1
     assert [i["booked"] for i in web.get(url, headers=office["therapist"]).json()["items"]] == [True]
     assert web.post(f"{url}/time-off", json={"first_day": "2027-02-02", "last_day": "2027-02-01"}, headers=office["therapist"]).status_code == 422
+    assert web.post(f"{url}/weekly", json=WEEK | {"days": list(range(7))}, headers=office["therapist"]).json() == {"added": 0, "skipped": 0, "days_off": 14}  # a holiday is not forgotten
+    (off,) = web.get(f"{url}/time-off", headers=office["therapist"]).json()["items"]
+    assert web.delete(f"{url}/time-off/{off['id']}", headers=office["client"]).status_code == 403
+    assert web.delete(f"{url}/time-off/{off['id']}", headers=office["therapist"]).json()["items"] == []
     assert web.post(f"{url}/weekly", json=WEEK | {"days": list(range(7))}, headers=office["therapist"]).json()["added"] >= 36  # back from leave
 
 

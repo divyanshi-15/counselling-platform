@@ -907,7 +907,20 @@ class Refund(Base):
     reference: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)  # sending | done | failed
     client_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    sessions: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # unused package sessions taken back with it
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class TherapistTimeOff(Base):
+    """Days, in Indian time, on which weekly hours never open slots."""
+    __tablename__ = "therapist_time_off"
+    __table_args__ = (CheckConstraint("last_day >= first_day", name="ck_time_off_order"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    first_day: Mapped[date] = mapped_column(Date, nullable=False)
+    last_day: Mapped[date] = mapped_column(Date, nullable=False)
 
 
 class SessionPackage(Base):

@@ -272,7 +272,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
         sessions = db.execute(select(Booking, AvailabilitySlot, User.name, Practice.name)
                               .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
                               .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-                              .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == TherapistProfile.practice_id)
+                              .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == Booking.practice_id)
                               .where(Booking.client_id == user.id).order_by(AvailabilitySlot.starts_at)).all()
         programmes = db.execute(select(ProgrammeMember, Programme.company).join(Programme, Programme.id == ProgrammeMember.programme_id).where(ProgrammeMember.client_id == user.id)).all()
     exercises = db.execute(select(Assignment, func.coalesce(Exercise.title_en, "Task from your therapist")).outerjoin(Exercise, Exercise.id == Assignment.exercise_id)

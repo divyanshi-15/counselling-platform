@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, require_therapist_of_client
 from backend.app.db import get_db, system_privileges
-from backend.app.models import AuditLog, Booking, Invoice, Practice, Refund, TherapistProfile, User, UserRole
+from backend.app.models import AuditLog, Booking, ClientPackage, Invoice, Practice, Refund, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 
@@ -69,6 +69,7 @@ class InvoiceOut(BaseModel):
     upi_link: str | None = None
     online: bool = False  # can be paid on the provider's page
     refunded: int = 0
+    package_left: int | None = None  # unused sessions of the package this invoice paid for
     refund_unclear: bool = False  # a refund got no answer from the provider; only the therapist is told
 
 
@@ -183,8 +184,10 @@ def charge_late_cancellation(db: Session, booking: Booking, therapist: Therapist
 def void_for_booking(db: Session, booking_id: int) -> None:
     """A cancelled session is no longer owed. Money already sent stays on record for the practice to sort out."""
     with system_privileges(db):
-        row = db.scalar(select(Invoice).where(Invoice.booking_id == booking_id, Invoice.status == "due"))
-        if row is not None:
+        # wait for a payment that is being recorded right now: money that arrived is never voided
+        row = db.scalar(select(Invoice).where(Invoice.booking_id == booking_id, Invoice.status != "void").order_by(Invoice.id.desc()).limit(1)
+                        .with_for_update().execution_options(populate_existing=True))
+        if row is not None and row.status == "due":
             row.status, row.voided_at = "void", datetime.now(timezone.utc)
             db.flush()  # written while still trusted: a client cancelling may not change invoices
 
@@ -198,6 +201,7 @@ def _present(db: Session, rows: Sequence[Invoice]) -> list[InvoiceOut]:
         practices = db.scalars(select(Practice).where(Practice.id.in_({r.practice_id for r in rows}))).all()
         upi, online = {p.id: (p.billing or {}).get("upi_id", "") for p in practices}, {p.id for p in practices if gateway_for(p) is not None}
         unclear = set(db.scalars(select(Refund.invoice_id).where(Refund.invoice_id.in_({r.id for r in rows}), Refund.status == "sending"))) if viewer != "client" else set()
+        left = {i: n for i, n in db.execute(select(ClientPackage.invoice_id, ClientPackage.sessions - ClientPackage.used).where(ClientPackage.invoice_id.in_({r.id for r in rows})))}
     out = []
     for r in rows:
         address = upi.get(r.practice_id or 0) if r.status == "due" else None
@@ -206,7 +210,7 @@ def _present(db: Session, rows: Sequence[Invoice]) -> list[InvoiceOut]:
             id=r.id, number=r.number, description=r.description, therapist=people.get(r.therapist_user_id, ""), client=people.get(r.client_id, ""), client_id=r.client_id,
             issuer=Issuer.model_validate(r.issuer), subtotal=r.subtotal, tax_percent=float(r.tax_percent), tax=r.tax, total=r.total, status=cast(Status, r.status), method=r.method,
             reference=r.reference, due_on=r.due_on, created_at=r.created_at, paid_at=r.paid_at, upi_id=address or None, upi_link=link,
-            online=r.status == "due" and r.practice_id in online, refunded=r.refunded, refund_unclear=r.id in unclear))
+            online=r.status == "due" and r.practice_id in online, refunded=r.refunded, package_left=left.get(r.id), refund_unclear=r.id in unclear))
     return out
 
 
@@ -214,6 +218,8 @@ def _profile(db: Session, user: User) -> TherapistProfile:
     row = db.scalar(select(TherapistProfile).where(TherapistProfile.user_id == user.id))
     if row is None or row.practice_id is None:
         raise HTTPException(status_code=409, detail="Join a practice before sending invoices")
+    if row.left_practice_at is not None:  # the invoice would carry the practice's name, tax number and bank details
+        raise HTTPException(status_code=409, detail="You have left this practice, so you can no longer send invoices in its name")
     return row
 
 

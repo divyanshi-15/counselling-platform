@@ -88,7 +88,7 @@ def test_nobody_learns_who_joined_and_small_groups_stay_hidden(world, programme,
     token = {"token": link.split("token=")[1]}
     for _, headers in staff[:4]:
         _join(programme, headers)
-    past = datetime.now(timezone.utc) - timedelta(days=3)
+    past = (datetime.now(timezone.utc).replace(day=1) - timedelta(days=5)).replace(hour=6)  # last month: the company only sees finished months
     with SessionLocal() as db:
         for n, (uid, _) in enumerate(staff[:4]):
             slot = AvailabilitySlot(therapist_id=world["profile"], starts_at=past + timedelta(hours=n), ends_at=past + timedelta(hours=n, minutes=50))
@@ -101,6 +101,10 @@ def test_nobody_learns_who_joined_and_small_groups_stay_hidden(world, programme,
     assert report["joined_at_least"] is None and report["sessions"] is None and report["months"] == []
     for _, headers in staff[4:]:
         _join(programme, headers)
+    assert web.post("/company-report", json=token).json()["joined_at_least"] is None  # joining this month does not show yet
+    with SessionLocal() as db:
+        db.execute(update(ProgrammeMember).where(ProgrammeMember.programme_id == programme["id"]).values(joined_at=past))
+        db.commit()
     report = web.post("/company-report", json=token)
     assert report.json()["joined_at_least"] == 5 and report.json()["months"][0]["sessions"] is None and report.json()["sessions"] == 0  # six joined, four came
     with SessionLocal() as db:

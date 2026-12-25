@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -136,8 +136,9 @@ def _months(db: Session, programme_id: int) -> list[tuple[str, int, int]]:
         .where(Booking.programme_id == programme_id, AvailabilitySlot.starts_at <= datetime.now(timezone.utc)).group_by(month).order_by(month))]
 
 
-def _joined(db: Session, programme_id: int) -> int:
-    return db.scalar(select(func.count(ProgrammeMember.id)).where(ProgrammeMember.programme_id == programme_id)) or 0
+def _joined(db: Session, programme_id: int, before: datetime | None = None) -> int:
+    q = select(func.count(ProgrammeMember.id)).where(ProgrammeMember.programme_id == programme_id)
+    return db.scalar(q if before is None else q.where(ProgrammeMember.joined_at < before)) or 0
 
 
 def _out(db: Session, p: Programme, practice: Practice) -> ProgrammeOut:
@@ -239,7 +240,9 @@ def company_report(payload: ReportTokenIn, db: Session = Depends(get_db)) -> Com
         if row is None:
             raise HTTPException(status_code=404, detail="This link no longer works. Ask the practice for a new one.")
         p, practice = row
-        joined, months = _step(_joined(db, p.id)), _months(db, p.id)
+        # Finished months only. Numbers that moved during the month would show when somebody joined or had a session.
+        this_month = datetime.combine(_today().replace(day=1), time(), tzinfo=IST)
+        joined, months = _step(_joined(db, p.id, this_month)), [m for m in _months(db, p.id) if m[0] < this_month.strftime("%Y-%m")]
         return CompanyReportOut(company=p.company, practice=practice.name, starts_on=p.starts_on, ends_on=p.ends_on, sessions_each=p.sessions_each, people=p.people, joined_at_least=joined,
                                 sessions=sum(m[1] for m in months if m[2] >= SMALL_GROUP) if joined else None,
                                 months=[ReportMonth(month=m, sessions=n if who >= SMALL_GROUP else None) for m, n, who in months] if joined else [])
@@ -269,7 +272,7 @@ def join(code: str, db: Session = Depends(get_db), user: User = Depends(client_o
         p, _ = _by_code(db, code, lock=True)
         if db.scalar(select(ProgrammeMember.id).where(ProgrammeMember.programme_id == p.id, ProgrammeMember.client_id == user.id)) is None:
             if _joined(db, p.id) >= p.people:
-                raise HTTPException(status_code=409, detail="Every place in this programme is taken. Ask your company about more.")
+                raise HTTPException(status_code=409, detail="This programme cannot take new people at the moment.")
             db.add(ProgrammeMember(programme_id=p.id, client_id=user.id, used=0))
         try:
             db.commit()

@@ -105,6 +105,7 @@ TENANT_TABLES: dict[str, Resolver] = {
     "resources": _by_therapist_user,
     "resource_shares": _by_therapist_user,
     "reviews": _by_therapist_user,
+    "therapist_time_off": _by_therapist_user,
     "message_files": _by_therapist_user,
     "call_sessions": _parent_practice("bookings", "booking_id"),
     "session_recordings": _parent_practice("bookings", "booking_id"),

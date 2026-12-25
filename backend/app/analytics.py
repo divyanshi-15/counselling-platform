@@ -194,7 +194,7 @@ def practice_analytics(
         return (select().select_from(Booking)
                 .join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
                 .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-                .join(Practice, Practice.id == TherapistProfile.practice_id)
+                .join(Practice, Practice.id == Booking.practice_id)  # where it was held, not where the therapist works now
                 .where(Practice.owner_id == me.id, live))
 
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -230,7 +230,7 @@ def practice_analytics(
         select(spec.c.value, func.count(Booking.id))
         .select_from(Booking).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
         .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-        .join(Practice, Practice.id == TherapistProfile.practice_id).join(spec, true())
+        .join(Practice, Practice.id == Booking.practice_id).join(spec, true())
         .where(Practice.owner_id == me.id, live, start_utc >= months[0].replace(tzinfo=None))
         .group_by(spec.c.value).order_by(func.count(Booking.id).desc(), spec.c.value).limit(5)).all()
 

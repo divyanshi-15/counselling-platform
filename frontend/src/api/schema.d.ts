@@ -1507,11 +1507,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Time Off */
+        get: operations["list_time_off_therapists_me_availability_time_off_get"];
         put?: never;
         /** Take Time Off */
         post: operations["take_time_off_therapists_me_availability_time_off_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/availability/time-off/{time_off_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End Time Off
+         * @description Weekly hours can be added on those days again. Slots that were taken off are not put back by themselves.
+         */
+        delete: operations["end_time_off_therapists_me_availability_time_off__time_off_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6022,6 +6043,8 @@ export interface components {
              * @default 0
              */
             refunded: number;
+            /** Package Left */
+            package_left?: number | null;
             /**
              * Refund Unclear
              * @default false
@@ -7452,6 +7475,8 @@ export interface components {
         RefundIn: {
             /** Amount */
             amount: number | string;
+            /** Sessions */
+            sessions?: number | null;
             /** Key */
             key: string;
             /**
@@ -8363,6 +8388,26 @@ export interface components {
              */
             last_day: string;
         };
+        /** TimeOffItem */
+        TimeOffItem: {
+            /** Id */
+            id: number;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
+        /** TimeOffList */
+        TimeOffList: {
+            /** Items */
+            items: components["schemas"]["TimeOffItem"][];
+        };
         /** TimeOffOut */
         TimeOffOut: {
             /** Removed */
@@ -8618,6 +8663,11 @@ export interface components {
             added: number;
             /** Skipped */
             skipped: number;
+            /**
+             * Days Off
+             * @default 0
+             */
+            days_off: number;
         };
         /** WelcomeEmail */
         WelcomeEmail: {
@@ -11683,6 +11733,26 @@ export interface operations {
             };
         };
     };
+    list_time_off_therapists_me_availability_time_off_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffList"];
+                };
+            };
+        };
+    };
     take_time_off_therapists_me_availability_time_off_post: {
         parameters: {
             query?: never;
@@ -11703,6 +11773,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimeOffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_time_off_therapists_me_availability_time_off__time_off_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                time_off_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffList"];
                 };
             };
             /** @description Validation Error */

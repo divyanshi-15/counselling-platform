@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,12 +19,14 @@ from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_clien
 from backend.app.db import get_db, system_privileges
 from backend.app.exercises import approved_exercises, with_notice
 from backend.app.models import (
+    AccountDeletion,
     AuditLog,
     AvailabilitySlot,
     Booking,
     GroupMeeting,
     IntakeForm,
     IntakeResponse,
+    Invoice,
     Practice,
     TherapistProfile,
     User,
@@ -76,6 +78,7 @@ def public_therapist_query(db: Session, therapist_id: int | None = None):
         .filter(
             TherapistProfile.verified.is_(True),
             TherapistProfile.left_practice_at.is_(None),
+            ~select(AccountDeletion.user_id).where(AccountDeletion.user_id == TherapistProfile.user_id).exists(),  # leaving Saarthi: takes nobody new
             Practice.status == "published",
             Practice.verified.is_(True),
         )
@@ -220,6 +223,12 @@ def create_availability_slot(
     if db.scalar(select(GroupMeeting.id).where(GroupMeeting.therapist_user_id == current_user.id, GroupMeeting.cancelled_at.is_(None),
                                                GroupMeeting.starts_at < payload.ends_at, GroupMeeting.ends_at > payload.starts_at).limit(1)) is not None:
         raise HTTPException(status_code=409, detail="A group of yours meets at this time")
+    db.execute(select(TherapistProfile.id).where(TherapistProfile.id == profile.id).with_for_update())  # one change to a calendar at a time
+    clash = db.scalars(select(AvailabilitySlot).where(AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.withdrawn_at.is_(None),
+                                                      AvailabilitySlot.starts_at < payload.ends_at, AvailabilitySlot.ends_at > payload.starts_at)).first()
+    if clash is not None:
+        same = (clash.starts_at, clash.ends_at) == (payload.starts_at, payload.ends_at)
+        raise HTTPException(status_code=409, detail="Availability slot already exists" if same else "This overlaps another slot in your calendar")
     slot = (db.query(AvailabilitySlot).filter(AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.starts_at == payload.starts_at,
                                               AvailabilitySlot.ends_at == payload.ends_at, AvailabilitySlot.withdrawn_at.is_not(None)).first())
     if slot is not None:
@@ -260,6 +269,9 @@ def therapist_bookings(
 
 def _bookable_slot(db: Session, slot_id: int):
     slot = db.query(AvailabilitySlot).filter(AvailabilitySlot.id == slot_id).first()
+    if slot is not None:
+        with system_privileges(db):  # one booking or time off at a time; clients may not lock calendar rows themselves
+            slot = db.scalar(select(AvailabilitySlot).where(AvailabilitySlot.id == slot_id).with_for_update().execution_options(populate_existing=True))
     if slot is None:
         raise HTTPException(status_code=404, detail="Availability slot not found")
     public_row = public_therapist_query(db, slot.therapist_id).first()
@@ -314,8 +326,13 @@ def notify_change(db: Session, booking: Booking, profile: TherapistProfile, subj
             for who, person in (("client", client), ("therapist", therapist)) if person is not None]
 
 
+def _lock_booking(db: Session, booking_id: int) -> Booking | None:
+    """One change to a booking at a time, and always decided on how it is now, not on how it was before the wait."""
+    return db.scalar(select(Booking).where(Booking.id == booking_id).with_for_update().execution_options(populate_existing=True))
+
+
 def _changeable_booking(db: Session, booking_id: int, user: User, *, late_ok: bool = False) -> tuple[Booking, AvailabilitySlot, TherapistProfile]:
-    db.query(Booking.id).filter(Booking.id == booking_id).with_for_update().first()  # serialise two changes to one booking
+    _lock_booking(db, booking_id)
     booking, slot, profile = booking_for_participant(db, booking_id, user)
     now = datetime.now(timezone.utc)
     if slot.starts_at <= now:
@@ -338,7 +355,7 @@ def session_time(slot: AvailabilitySlot) -> str:
 def cancel_booking(booking_id: int, accept_fee: bool = False, db: Session = Depends(get_db),
                    current_user: User = Depends(require_roles(UserRole.client, UserRole.therapist))) -> dict[str, object]:
     """Repeating a cancel is harmless. When a client cancels, the time opens for others; when the therapist does, it is withdrawn."""
-    existing = db.get(Booking, booking_id)
+    existing = _lock_booking(db, booking_id)
     if existing is not None and existing.status == CANCELLED and existing.cancelled_by == current_user.id:
         with system_privileges(db):
             slot = db.get_one(AvailabilitySlot, existing.availability_slot_id)
@@ -375,7 +392,11 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
         slot, _ = _bookable_slot(db, payload.availability_slot_id)
         if slot.therapist_id != profile.id:
             raise HTTPException(status_code=422, detail="Choose a time with the same therapist")
+        if not packages.covers(db, booking, slot.starts_at):
+            raise HTTPException(status_code=409, detail="This session is paid for by a package or programme that has ended by then. Please choose an earlier time.")
         booking.availability_slot_id = slot.id
+        with system_privileges(db):
+            db.execute(update(Invoice).where(Invoice.booking_id == booking.id, Invoice.status == "due").values(due_on=slot.starts_at.astimezone(_IST).date()))
         db.add(AuditLog(action="booking.reschedule", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
                         details={"from_slot": old.id, "to_slot": slot.id}))
         events = []

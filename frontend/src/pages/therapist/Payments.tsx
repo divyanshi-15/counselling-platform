@@ -48,18 +48,20 @@ function Refund({ i, onDone }: { i: Inv; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String((i.total - i.refunded) / 100));
   const [method, setMethod] = useState(online ? "online" : "upi");
+  const [sessions, setSessions] = useState(String(i.package_left ?? 0));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const key = useRef("");
   if (!open) return <Button variant="ghost" onClick={() => setOpen(true)}>Refund</Button>;
   async function send(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null); key.current ||= newKey();
-    try { await api(`/invoices/${i.id}/refund`, { method: "POST", json: { amount, method, key: key.current } }); key.current = ""; setOpen(false); onDone(); }
+    try { await api(`/invoices/${i.id}/refund`, { method: "POST", json: { amount, method, key: key.current, ...(i.package_left ? { sessions: Number(sessions) } : {}) } }); key.current = ""; setOpen(false); onDone(); }
     catch (err) { setError(err); onDone(); } finally { setBusy(false); }
   }
   return (
     <form className="space-y-2" onSubmit={(e) => void send(e)}><div className="flex flex-wrap items-end gap-2">
       <div className="space-y-1"><Label htmlFor={`rf-${i.id}`}>Refund (₹)</Label><Input id={`rf-${i.id}`} className="w-32" type="number" min="0.01" step="0.01" max={(i.total - i.refunded) / 100} required value={amount} onChange={(e) => { setAmount(e.target.value); key.current = ""; }} /></div>
+      {!!i.package_left && <div className="space-y-1"><Label htmlFor={`rs-${i.id}`}>Unused sessions taken back</Label><Input id={`rs-${i.id}`} className="w-24" type="number" min={0} max={i.package_left} required value={sessions} onChange={(e) => { setSessions(e.target.value); key.current = ""; }} /></div>}
       <select aria-label="How the refund is made" className="h-10 rounded-md border bg-background px-3" value={method} onChange={(e) => { setMethod(e.target.value); key.current = ""; }}>
         {online && <option value="online">Send it back through Razorpay</option>}<option value="upi">I sent it by UPI</option><option value="cash">I gave it in cash</option><option value="bank">I sent it by bank transfer</option><option value="other">I gave it back another way</option></select>
       <Button disabled={busy}>{method === "online" ? "Send refund" : "Record refund"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Close</Button></div>

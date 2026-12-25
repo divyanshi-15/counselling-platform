@@ -15,7 +15,7 @@ from backend.app.auth import get_optional_current_user, require_roles, require_t
 from backend.app.billing import _profile
 from backend.app.bookings import public_therapist_query
 from backend.app.db import get_db, system_privileges
-from backend.app.models import Resource, ResourceShare, User, UserRole
+from backend.app.models import Resource, ResourceShare, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
 from backend.app.safety import check_claims
@@ -165,7 +165,7 @@ def _public(db: Session, therapist_id: int | None = None):
 @router.get("/resources", response_model=ResourcesOut)
 def public_library(practice_id: int | None = Query(default=None), therapist_id: int | None = Query(default=None), db: Session = Depends(get_db)) -> ResourcesOut:
     q = _public(db, therapist_id).order_by(Resource.id.desc()).limit(100)
-    return ResourcesOut(items=_present(db, list(db.scalars(q if practice_id is None else q.where(Resource.practice_id == practice_id))), None))
+    return ResourcesOut(items=_present(db, list(db.scalars(q if practice_id is None else q.where(Resource.therapist_user_id.in_(select(TherapistProfile.user_id).where(TherapistProfile.practice_id == practice_id))))), None))
 
 
 @router.get("/client/resources", dependencies=[Depends(client_rate_limit)], response_model=ResourcesOut)

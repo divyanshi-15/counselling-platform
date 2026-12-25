@@ -85,6 +85,17 @@ def use_one(db: Session, booking: Booking, therapist_user_id: int, starts_at: da
         return True
 
 
+def covers(db: Session, booking: Booking, starts_at: datetime) -> bool:
+    """A session paid for by a package or an employer can only move to a day they still cover."""
+    from backend.app.models import Programme
+
+    day = starts_at.astimezone(IST).date()
+    with system_privileges(db):
+        package = db.get(ClientPackage, booking.client_package_id) if booking.client_package_id else None
+        programme = db.get(Programme, booking.programme_id) if booking.programme_id else None
+        return (package is None or package.expires_on >= day) and (programme is None or programme.starts_on <= day <= programme.ends_on)
+
+
 def give_back(db: Session, booking: Booking) -> None:
     """The session was cancelled in time, or by the therapist."""
     from backend.app import programmes
