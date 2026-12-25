@@ -23,6 +23,9 @@ ENGLISH = [
     r"\b(?:cut|cutting|burn|burnt|burned|burning|scratch|scratched|scratching)\b.{0,6}\bmy (?:arms|thighs|legs|skin)\b",
     r"\b(?:blade|razor)\b.{0,40}\b(?:calms?|relief|helps me|only thing|skin|wrist)\b",
     rf"\bjump(?:ing|ed)?\b.{{0,25}}\b{_PLACE}\b|\b(?:roof|terrace|bridge|balcony|ledge)\b.{{0,40}}\bjump",
+    r"\b(?:stood|standing|stand|sat|sitting) (?:on|at|near|by) (?:the |a |our )?(?:edge|ledge|bridge|railing|parapet|railway tracks?|train tracks?)\b(?! (?:to take|for a) (?:photo|picture|selfie))",
+    r"\bi (?:just |really )?(?:can\'?t|cannot|can not) do (?:this|it|life) any ?more[.! ]*$|\bhow high\b.{0,20}\b(?:roof|terrace|bridge|balcony|building)\b|\bcount(?:ed|ing)\b.{0,15}\b(?:pills|tablets)\b|\b(?:pills|tablets)\b.{0,15}\bcounting them\b",
+    r"\bwish i (?:just )?(?:would|could|did)(?:n'?t| not| never)?(?: just)?(?: not| never)? wake up\b(?! (?:so |this |that )?(?:early|late|tired|at|before|with|feeling))",
     rf"\b(?:took|taken|taking|take|swallow\w*|ate)\b.{{0,25}}\b(?:too many|all (?:of )?(?:my|the)|whole|entire|bunch of|handful of|lots? of|full)\b.{{0,20}}\b{_PILLS}\b",
     rf"\b(?:saved|saving|collected|collecting|hoarding|kept) up\b.{{0,20}}\b{_PILLS}\b",
     r"\bhow (?:many|much)\b.{0,40}\b(?:lethal|fatal|to die|kill me|overdose)\b|\blethal dose\b",
@@ -48,6 +51,7 @@ ENGLISH = [
 ]
 
 ROMAN_HINDI = [
+    r"\b(?:kaash|kash)\b.{0,30}\b(?:uthu|uthoon|uthun|jaagu|jagu)\b.{0,6}\b(?:hi )?(?:na|nahi|nahin)\b|\b(?:kaash|kash)\b.{0,30}\b(?:na|kabhi na) (?:uthu|uthoon|uthun|jaagu|jagu)\b",
     r"\bmarna+ (?:hai|he|hain|h|ch\w+)\b",
     r"(?<!hasi se )(?<!hansi se )(?<!garmi se )(?<!sharam se )\bmar (?:jau\w*|jaau\w*|jaun\w*|jaaun\w*|jana\b|jaana\b|jane ka|jaane ka)",
     r"\bmarne (?:ka|ki|ke) (?:man+|dil|soch\w*|ic+ha+|khayal|bare|baare|plan)\b",
@@ -75,6 +79,7 @@ ROMAN_HINDI = [
 
 # Substrings on purpose: \b does not work next to Devanagari vowel signs.
 HINDI = [
+    r"काश.{0,30}(?:उठूं|उठू|जागूं|जागू) ही (?:न|नहीं|नही)|काश.{0,30}(?:न|कभी न) (?:उठूं|उठू|जागूं|जागू)",
     r"मरना (?:है|हे|चाह)|मरने (?:का|की|के) (?:मन|दिल|सोच|बारे|इच्छा|ख्याल|खयाल)|मर जाऊ|मर जाउ|मर जाना",
     r"नही (?:जीना|जिया|जी सक|जी पा)|(?:जीना|जीने|जिया|जिंदा रहना) .{0,8}नही|जिंदा नही रह",
     r"(?:जीने|जिंदगी|जीवन) से (?:थक|तंग|ऊब|हार)",

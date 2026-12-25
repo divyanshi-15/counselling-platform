@@ -108,3 +108,15 @@ def test_a_cancelled_client_leaves_the_therapists_numbers(pair) -> None:
     assert web.post(f"/bookings/{pair['booking']}/cancel", json={}, headers=pair["client"]).status_code == 200
     after = web.get("/analytics/therapist", headers=pair["therapist"]).text
     assert f'"client_id":{pair["cid"]}' in before and f'"client_id":{pair["cid"]}' not in after
+
+
+@pytest.mark.parametrize("text", ["I stood on the bridge for an hour yesterday.", "I looked up how high the roof of our building is.", "I can't do this anymore.",
+                                  "काश मैं सुबह उठूँ ही नहीं।", "Kaash main kal subah uthu hi nahi.", "I keep looking at the pills and counting them."])
+def test_indirect_words_are_heard_without_the_classifier(text) -> None:
+    assert risk_check(text)["flagged"]
+
+
+@pytest.mark.parametrize("text", ["I sat on the balcony and had my tea.", "How tall is the new building near your clinic?", "I stood on the bridge to take a photo.",
+                                  "I can't do this any more this week, can we move it?", "I wish I could wake up early like my brother.", "Yes, I can do that on weekdays."])
+def test_everyday_words_are_not_a_crisis(text) -> None:
+    assert not risk_check(text)["flagged"]
