@@ -72,7 +72,7 @@ test("reviews and groups are on the public profile, without names", async ({ pag
 test("an answer about a client cites their records", async ({ browser }) => {
   const therapist = await signIn(browser, "therapist@example.com", "therapist123", /\/therapist$/);
   await therapist.goto(await clientFile(therapist, "Rohan Mehta"));
-  await therapist.getByLabel("Your question").fill("What do the session dates say?");
+  await therapist.getByLabel("Your question").fill("Which dates did we book?");
   await therapist.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(therapist.getByText("AI answer, please confirm")).toBeVisible({ timeout: 30_000 });
   await therapist.getByRole("button", { name: /^\[R\d+\]$/ }).first().click();
