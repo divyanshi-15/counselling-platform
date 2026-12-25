@@ -47,6 +47,8 @@ class GroupIn(BaseModel):
             raise ValueError("The first meeting needs a timezone")
         if self.first_meeting <= datetime.now(timezone.utc):
             raise ValueError("The first meeting must be in the future")
+        if self.first_meeting > datetime.now(timezone.utc) + timedelta(days=366):
+            raise ValueError("The first meeting must be within a year")
         if self.place is None and self.capacity > ONLINE_LIMIT:
             raise ValueError(f"An online group can have at most {ONLINE_LIMIT} members")
         return self

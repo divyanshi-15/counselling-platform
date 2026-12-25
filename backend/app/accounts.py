@@ -60,7 +60,7 @@ from backend.app.models import (
     UserRole,
     WaitlistEntry,
 )
-from backend.app.ratelimit import account_rate_limit, client_rate_limit, count_hit, login_rate_limit
+from backend.app.ratelimit import account_rate_limit, client_ip, client_rate_limit, count_hit, hits, login_rate_limit
 from backend.app.reach import preference
 from backend.app.schemas import (
     AccountUpdateIn,
@@ -136,14 +136,19 @@ def register(payload: UserCreate, background: BackgroundTasks, db: Session = Dep
 @router.post("/auth/login", dependencies=[Depends(login_rate_limit)])
 def login(payload: UserLogin, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     email = payload.email.lower()
+    # Guessing one account is slowed from one address first, and from many addresses together. Only failures count, and
+    # the limit is checked before the password: otherwise the right guess would still get in.
+    account, limit = _sha(email)[:16], int(os.getenv("RATE_LIMIT_FAILED_LOGINS", "20"))
+    here = f"{account}:{client_ip(request)}"
+    if hits("login_failed", here, FAILED_LOGIN_WINDOW) >= limit or hits("login_failed", account, FAILED_LOGIN_WINDOW) >= limit * 5:
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes and try again.",
+                            headers={"Retry-After": str(FAILED_LOGIN_WINDOW)})
     user = db.query(User).filter(User.email == email).first()
     if user is None:
         _spend_the_same_time(payload.password)
     if user is None or not verify_password(payload.password, user.password_hash) or not user.is_active:
-        # Guessing one account from many addresses is slowed too. Only failures count, so normal use is never affected.
-        if not count_hit("login_failed", _sha(email)[:16], int(os.getenv("RATE_LIMIT_FAILED_LOGINS", "20")), FAILED_LOGIN_WINDOW):
-            raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes and try again.",
-                                headers={"Retry-After": str(FAILED_LOGIN_WINDOW)})
+        count_hit("login_failed", here, limit, FAILED_LOGIN_WINDOW)
+        count_hit("login_failed", account, limit * 5, FAILED_LOGIN_WINDOW)
         raise HTTPException(status_code=401, detail="Invalid email or password")
     ticket = second_step_ticket(db, user)
     if ticket is not None:

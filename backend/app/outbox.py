@@ -178,7 +178,7 @@ def send_email_event(payload: dict[str, Any]) -> Result:
         return Result("not_configured")
     user, password = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
     message = EmailMessage()
-    message["Subject"] = str(payload["subject"])[:150]
+    message["Subject"] = " ".join(str(payload["subject"]).split())[:150]
     message["From"] = os.getenv("SMTP_FROM") or user or to
     message["To"] = to
     if payload.get("reply_to"):

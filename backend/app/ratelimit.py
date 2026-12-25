@@ -7,6 +7,7 @@ outage never blocks a request and never touches the safety path."""
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import logging
 import os
 import time
@@ -43,6 +44,18 @@ _fallback_logged = False
 
 
 def client_ip(request: Request) -> str:
+    """One connection. A home or phone line gets a whole block of IPv6 addresses, so the block counts, not the address."""
+    raw = _address(request)
+    try:
+        ip = ipaddress.ip_address(raw)
+    except ValueError:
+        return raw
+    if isinstance(ip, ipaddress.IPv6Address):
+        return str(ip.ipv4_mapped) if ip.ipv4_mapped else str(ipaddress.ip_network((ip, 64), strict=False).network_address)
+    return raw
+
+
+def _address(request: Request) -> str:
     # X-Forwarded-For is only trusted when the API sits behind Caddy alone (TRUST_PROXY=1).
     if os.getenv("TRUST_PROXY") == "1":
         forwarded = request.headers.get("x-forwarded-for", "")
@@ -126,6 +139,19 @@ def rate_limit(bucket: str, env_var: str, default: int, window_seconds: int = 60
                                 headers={"Retry-After": str(max(1, -(-retry_ms // 1000)))})
 
     return dependency
+
+
+def hits(bucket: str, ident: str, window_seconds: int) -> int:
+    """How many events were counted lately, without adding one."""
+    key, client = f"{PREFIX}{bucket}:id:{ident}", get_redis()
+    if client is not None:
+        try:
+            now, micros = client.time()
+            return int(client.zcount(key, (now - window_seconds) * 1000 + micros // 1000, "+inf"))
+        except redis.RedisError:
+            pass
+    since = time.monotonic() * 1000 - window_seconds * 1000
+    return sum(1 for at in _local[key] if at > since)
 
 
 def count_hit(bucket: str, ident: str, limit: int, window_seconds: int) -> bool:

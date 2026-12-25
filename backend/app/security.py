@@ -39,4 +39,7 @@ def is_our_origin(request: HTTPConnection) -> bool:
     if not origin:
         return True
     allowed = {request.headers.get("host", "").lower(), urlsplit(os.getenv("PUBLIC_BASE_URL", "")).netloc.lower()} - {""}
-    return urlsplit(origin).netloc.lower() in allowed
+    try:
+        return urlsplit(origin).netloc.lower() in allowed
+    except ValueError:  # not an address at all
+        return False

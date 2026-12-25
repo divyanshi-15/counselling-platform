@@ -79,6 +79,7 @@ def test_repeated_wrong_passwords_are_slowed_but_unknown_and_known_accounts_look
         replies = [c.post("/auth/login", json={"email": address, "password": "wrong"}) for _ in range(4)]
         assert [r.status_code for r in replies] == [401, 401, 401, 429]
         assert {r.json()["detail"] for r in replies[:3]} == {"Invalid email or password"}
+    assert c.post("/auth/login", json={"email": email, "password": "first-password"}).status_code == 429  # a lucky guess does not get in either
     monkeypatch.setenv("RATE_LIMIT_LOGIN_PER_MIN", "2")
     ratelimit.reset()
     assert [c.post("/auth/login", json={"email": email, "password": "first-password"}).status_code for _ in range(3)] == [200, 200, 429]

@@ -146,7 +146,7 @@ def _normal(code: str) -> str:
 def _spend_code(row: UserMfa, code: str) -> bool:
     """Accept an app code or one recovery code. The caller holds the row lock and commits."""
     code = _normal(code)
-    if len(code) == 6 and code.isdigit():
+    if len(code) == 6 and code.isascii() and code.isdigit():
         step = _matching_step(row, code)
         if step is not None:
             row.last_step = step

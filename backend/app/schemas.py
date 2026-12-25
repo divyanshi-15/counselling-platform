@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 
 from pydantic import BaseModel as _PydBase
-from pydantic import ConfigDict, EmailStr, Field
+from pydantic import ConfigDict, EmailStr, Field, field_validator
 
 
 class BaseModel(_PydBase):
@@ -15,6 +15,9 @@ class BaseModel(_PydBase):
 
 # Argon2 reads the whole password, so an upper bound keeps a huge one from being used to burn CPU.
 NewPassword = Annotated[str, Field(min_length=8, max_length=200)]
+
+
+Short = Annotated[str, Field(min_length=1, max_length=120)]
 
 
 class UserCreate(BaseModel):
@@ -61,15 +64,15 @@ class UserOut(BaseModel):
 
 
 class PracticeDraft(BaseModel):
-    name: str
-    location: str
-    languages: list[str] = Field(default_factory=list)
-    specialties: list[str] = Field(default_factory=list)
-    approaches: list[str] = Field(default_factory=list)
-    fee_range: str = "2000-3000"
-    tone: str = "warm and calm"
-    session_type: str = "online"
-    tagline: str | None = None
+    name: str = Field(min_length=1, max_length=255)
+    location: str = Field(max_length=200)
+    languages: list[Short] = Field(default_factory=list, max_length=10)
+    specialties: list[Short] = Field(default_factory=list, max_length=20)
+    approaches: list[Short] = Field(default_factory=list, max_length=20)
+    fee_range: str = Field(default="2000-3000", max_length=60)
+    tone: str = Field(default="warm and calm", max_length=200)
+    session_type: str = Field(default="online", max_length=60)
+    tagline: str | None = Field(default=None, max_length=300)
 
 
 class PracticeOut(BaseModel):
@@ -82,10 +85,10 @@ class PracticeOut(BaseModel):
 
 
 class TherapistProfileIn(BaseModel):
-    bio: str = ""
-    approaches: list[str] = Field(default_factory=list)
-    languages: list[str] = Field(default_factory=list)
-    fee: int = Field(gt=0)
+    bio: str = Field(default="", max_length=2000)
+    approaches: list[Short] = Field(default_factory=list, max_length=10)
+    languages: list[Short] = Field(default_factory=list, max_length=10)
+    fee: int = Field(gt=0, le=100_000)
 
 
 class AvailabilitySlotIn(BaseModel):
@@ -116,8 +119,17 @@ class SessionNotesIn(BaseModel):
 
 class AssessmentIn(BaseModel):
     type: Literal["PHQ9", "GAD7", "DASS21", "K10", "PCL5"]
-    item_scores: list[int]
+    item_scores: list[int] = Field(max_length=50)
     taken_at: datetime | None = None
+
+    @field_validator("taken_at")
+    @classmethod
+    def _real_day(cls, value: datetime | None) -> datetime | None:
+        if value is not None:
+            value = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+            if value.year < 2000 or value > datetime.now(timezone.utc) + timedelta(days=1):
+                raise ValueError("Choose the day it was taken")
+        return value
 
 
 class CaseGoal(BaseModel):

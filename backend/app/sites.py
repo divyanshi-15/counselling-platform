@@ -111,7 +111,10 @@ def get_domain(practice_id: int, db: Session = Depends(get_db), user: User = Dep
 def set_domain(practice_id: int, payload: SiteDomainIn, db: Session = Depends(get_db), user: User = Depends(owner_only)) -> SiteDomainOut:
     practice = _practice(db, practice_id, user)
     raw = payload.domain.strip().lower()
-    host = (urlsplit(raw if "//" in raw else f"//{raw}").hostname or "").rstrip(".").removeprefix("www.")
+    try:
+        host = (urlsplit(raw if "//" in raw else f"//{raw}").hostname or "").rstrip(".").removeprefix("www.")
+    except ValueError:
+        host = ""
     if not HOST_RE.match(host) or host.endswith(LOCAL_ENDINGS):
         raise HTTPException(status_code=422, detail="Enter an address you own, such as mypractice.in")
     if host == own_host() or host.endswith("." + own_host()):

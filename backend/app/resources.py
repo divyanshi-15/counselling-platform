@@ -41,7 +41,11 @@ class ResourceIn(BaseModel):
         if (self.body is None) == (self.url is None):
             raise ValueError("Write an article or give a link, not both")
         if self.url is not None:
-            link = urlsplit(self.url)
+            try:
+                link = urlsplit(self.url)
+                _ = link.port  # reading it checks it
+            except ValueError:
+                raise ValueError("This link does not work. Copy it again from the page.") from None
             if link.scheme != "https" or not link.hostname or "." not in link.hostname or link.username:
                 raise ValueError("The link must start with https://")
         return self

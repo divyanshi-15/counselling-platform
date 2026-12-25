@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import fake_llm, job_handlers, jobs, outbox, transcribe  # noqa: F401  (job_handlers registers job kinds)
+from backend.app import fake_llm, job_handlers, jobs, outbox, request_guard, transcribe  # noqa: F401  (job_handlers registers job kinds)
 from backend.app.accounts import router as accounts_router
 from backend.app.admin_queue import router as admin_queue_router
 from backend.app.agents.ask import router as ask_router
@@ -179,6 +179,7 @@ async def request_context(request: Request, call_next):
         end_context(token)
 
 
+request_guard.install(app)
 app.include_router(accounts_router)
 app.include_router(signin_router)
 app.include_router(reach_router)

@@ -17,8 +17,8 @@ from email.message import EmailMessage
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, field_validator, model_validator
-from sqlalchemy import select
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, ValidationError, field_validator, model_validator
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -29,7 +29,7 @@ from backend.app.auth import require_roles
 from backend.app.db import get_db
 from backend.app.llm_budget import llm_scope
 from backend.app.models import AuditLog, Practice, PracticeInvite, TherapistProfile, User, UserRole, VerificationDocument
-from backend.app.ratelimit import PER_PRACTICE, invite_rate_limit, rate_limit
+from backend.app.ratelimit import PER_PRACTICE, count_hit, invite_rate_limit, rate_limit
 from backend.app.safety import clinical_output_violations
 from backend.app.schemas import PublicPracticePage
 from backend.app.verification import MAX_DOCS_PER_THERAPIST as MAX_DOCS
@@ -43,7 +43,7 @@ ai_rate_limit = rate_limit("practice_ai", "RATE_LIMIT_AI_PER_MIN", 10, scopes=PE
 
 AI_UNAVAILABLE = copilot.AI_UNAVAILABLE
 AI_ERROR = "We could not draft the page this time. Your current text is unchanged; you can write it manually."
-INVITE_DAYS = 7
+INVITE_DAYS, INVITES_A_DAY = 7, 20
 MAX_TOKENS = 700
 DOC_TYPES = {"business_registration": "Business registration", "clinic_license_or_gst": "Clinic licence or GST certificate",
              "address_proof": "Address proof"}
@@ -101,8 +101,19 @@ class _Out(BaseModel):
 Short = Annotated[str, Field(min_length=1, max_length=60)]
 
 
+def _name(value: str) -> str:
+    """It is the subject of emails sent from our address, so it is one line and holds no link."""
+    value = " ".join(value.split())
+    if not value or re.search(r"://|\bwww\.", value, re.I):
+        raise ValueError("Enter the name of the practice, without a web address")
+    return value
+
+
+PracticeName = Annotated[str, Field(min_length=1, max_length=255), AfterValidator(_name)]
+
+
 class DetailsIn(_In):
-    name: str | None = Field(default=None, min_length=1, max_length=255)
+    name: PracticeName | None = None
     city: str | None = Field(default=None, min_length=1, max_length=120)
     address: str | None = Field(default=None, min_length=1, max_length=400)
     approach: str | None = Field(default=None, min_length=1, max_length=600)
@@ -130,7 +141,7 @@ class DetailsOut(_Out):
 
 
 class CreatePracticeIn(_In):
-    name: str = Field(min_length=1, max_length=255)
+    name: PracticeName
     city: str = Field(min_length=1, max_length=120)
 
 
@@ -490,6 +501,11 @@ def invite_therapist(practice_id: int, payload: InviteIn, response: Response,
     if any(m["email"].lower() == email for m in _team(db, practice)):
         raise HTTPException(status_code=409, detail="This therapist is already on your team")
     now = _now()
+    since = now - timedelta(days=1)
+    if (db.scalar(select(func.count(PracticeInvite.id)).where(PracticeInvite.created_by == user.id, PracticeInvite.created_at > since)) or 0) >= INVITES_A_DAY:
+        raise HTTPException(status_code=429, detail=f"You can invite up to {INVITES_A_DAY} people a day. Please send the rest tomorrow.")
+    if not count_hit("invited", hashlib.sha256(email.encode()).hexdigest()[:16], 3, 86400):  # whoever invites them
+        raise HTTPException(status_code=429, detail="This person has had several invitations today. Please try again tomorrow.")
     live = db.scalar(select(PracticeInvite.id).where(PracticeInvite.practice_id == practice.id, PracticeInvite.email == email,
                                                       PracticeInvite.status == "pending", PracticeInvite.expires_at > now))
     if live is not None:

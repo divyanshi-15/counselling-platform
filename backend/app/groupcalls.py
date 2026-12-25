@@ -173,7 +173,7 @@ class GroupRoom:
             message = json.loads(item["data"])
             if message["to"] not in ("all", self.conn):
                 continue
-            await self.ws.send_json(message["body"])
+            await self.ws.send_text(json.dumps(message["body"]))  # escaped, so no text can break the line
             if message["body"]["type"] in ("replaced", "removed", "ended"):
                 return
 
