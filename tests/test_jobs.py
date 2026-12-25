@@ -28,12 +28,19 @@ def queue(monkeypatch):
 
 
 def drain() -> None:
-    """Run a worker until the queue is empty (burst mode)."""
+    """Run a worker until the queue is empty. On a busy machine burst mode can stop while a retry is still queued, so look
+    again; a job that was lost is not in the queue, and its test still fails."""
     async def go():
-        w = Worker(functions=[run_job], cron_jobs=[], redis_settings=jobs._redis_settings(), queue_name=os.environ["JOBS_QUEUE"],
-                   burst=True, handle_signals=False, keep_result=0, max_tries=1000, poll_delay=0.05)
-        await w.main()
-        await w.close()
+        left = 1
+        for _ in range(20):
+            w = Worker(functions=[run_job], cron_jobs=[], redis_settings=jobs._redis_settings(), queue_name=os.environ["JOBS_QUEUE"],
+                       burst=True, handle_signals=False, keep_result=0, max_tries=1000, poll_delay=0.05)
+            await w.main()
+            left = await w.pool.zcard(os.environ["JOBS_QUEUE"])
+            await w.close()
+            if not left:
+                return
+        raise AssertionError(f"{left} jobs never left the queue")
     asyncio.run(go())
 
 
