@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { ClientChecks } from "@/components/SessionCheck";
 import { ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/useFetch";
@@ -43,6 +44,7 @@ function Body() {
             onConfirm={() => api(`/bookings/${bookingId}/cancel`, { method: "POST" }).then(bookings.reload)} />}
         </div>
       </div>
+      <Card><CardHeader><CardTitle>From the client</CardTitle></CardHeader><CardContent><ClientChecks clientId={b.client.id} bookingId={b.id} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Intake</CardTitle></CardHeader><CardContent><Intake bookingId={bookingId} /></CardContent></Card>
       <NoteDraft bookingId={bookingId} onSaved={() => setVersion((v) => v + 1)} />
       <Card><CardHeader><CardTitle>Notes</CardTitle></CardHeader><CardContent><Notes key={version} bookingId={bookingId} /></CardContent></Card>

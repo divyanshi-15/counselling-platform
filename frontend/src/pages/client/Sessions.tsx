@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { CancelSession } from "@/components/CancelSession";
 import { MyReview } from "@/components/Reviews";
 import { PageHeader } from "@/components/PageHeader";
+import { MyCheck } from "@/components/SessionCheck";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
@@ -24,6 +25,7 @@ function Row({ b, reload }: { b: Schemas["ClientBooking"]; reload: () => void })
         <CancelSession b={b} onDone={reload} />
       </div>}
       {live && !b.can_change && <p className="text-muted-foreground">{t(b.late_fee == null ? "changeLate" : "changeLateFee")}</p>}
+      {b.status !== "cancelled" && <MyCheck bookingId={b.id} />}
     </li>
   );
 }

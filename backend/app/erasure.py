@@ -21,6 +21,7 @@ from backend.app import jobs, notetaker, outbox, packages
 from backend.app.auth import get_current_user, hash_password, verify_password
 from backend.app.billing import void_for_booking
 from backend.app.bookings import CANCELLED, notify_change, session_time
+from backend.app.care_record import delete_expired
 from backend.app.db import Base, SessionLocal, get_db, system_privileges
 from backend.app.groups import leave_groups
 from backend.app.jobs import job_handler
@@ -102,6 +103,9 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("refunds", "client_id"): KEEP,
     ("refunds", "therapist_user_id"): KEEP,
     ("client_invites", "accepted_user_id"): DELETE,
+    ("session_checks", "client_id"): KEEP,  # part of the record of the session
+    ("session_checks", "therapist_user_id"): KEEP,
+    ("care_shares", "client_id"): DELETE,
     ("programme_members", "client_id"): DELETE,  # the sessions stay counted on the bookings
     ("client_invites", "therapist_user_id"): DELETE,
     ("client_packages", "client_id"): KEEP,
@@ -340,6 +344,7 @@ def erase_job(payload: dict) -> None:
 def enqueue_due(now: datetime | None = None) -> int:
     now = now or _now()
     with SessionLocal() as db:
+        delete_expired(db)
         due = db.execute(select(AccountDeletion.user_id, AccountDeletion.erased_at).where(
             ((AccountDeletion.erased_at.is_(None)) & (AccountDeletion.erase_after <= now)) | (AccountDeletion.records_until <= now))).all()
     for user_id, erased_at in due:

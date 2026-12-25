@@ -971,6 +971,39 @@ class ProgrammeMember(Base):
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
+class SessionCheck(Base):
+    """Around one session: what the client wants to use it for, and how it was for them."""
+    __tablename__ = "session_checks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    therapist_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False, unique=True)
+    agenda: Mapped[str | None] = mapped_column(EncryptedText("session_checks.agenda"), nullable=True)
+    ratings: Mapped[list[int] | None] = mapped_column(EncryptedJSON("session_checks.ratings"), nullable=True)
+    comment: Mapped[str | None] = mapped_column(EncryptedText("session_checks.comment"), nullable=True)
+    rated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CareShare(Base):
+    """A copy of the parts of their record a client chose to show someone, opened with a link and a PIN until it expires."""
+    __tablename__ = "care_shares"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(EncryptedText("care_shares.label"), nullable=False)  # who it is for, in the client's words
+    record: Mapped[dict[str, Any]] = mapped_column(EncryptedJSON("care_shares.record"), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    pin_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    wrong_pins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    opened: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
 class ClientInvite(Base):
     """A therapist's existing client, asked to continue in Saarthi. Nothing links the two until the client accepts."""
     __tablename__ = "client_invites"

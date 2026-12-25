@@ -13,7 +13,7 @@ function useSections(role: string | undefined): Section[] {
   if (role === "client") return [
     ["", [["/client", k("navHome"), Home], ["/client/sessions", k("sesTitle"), CalendarDays], ["/client/messages", k("msgTitle"), MessageCircle], ["/client/check-in", k("checkin"), SmilePlus]]],
     [k("navPractise"), [["/client/journal", k("journal"), NotebookPen], ["/client/journeys", k("journeys"), RouteIcon], ["/client/insights", k("insights"), LineChart], ["/client/screening", k("scrTitle"), ClipboardList], ["/client/resources", k("rsTitle"), BookOpen], ["/client/groups", k("grTitle"), UsersRound]]],
-    [k("navYours"), [["/client/invoices", k("payTitle"), CreditCard], ["/client/reminders", k("reminders"), BellRing]]],
+    [k("navYours"), [["/client/invoices", k("payTitle"), CreditCard], ["/client/care-record", k("crTitle"), FolderHeart], ["/client/reminders", k("reminders"), BellRing]]],
   ];
   if (role === "therapist") return [
     ["", [["/therapist", "Today", Home], ["/therapist/clients", "Clients", FolderHeart], ["/therapist/bookings", "Bookings", CalendarDays], ["/therapist/messages", "Messages", MessageCircle], ["/therapist/inbox", "Approval inbox", Inbox]]],

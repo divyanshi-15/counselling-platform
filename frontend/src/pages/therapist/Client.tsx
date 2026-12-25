@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ClientChecks } from "@/components/SessionCheck";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/useFetch";
@@ -97,6 +98,7 @@ function Body() {
         <Button variant="outline" asChild><Link to={`/therapist/messages/${clientId}`}>Message</Link></Button>
       </div>
       <Card><CardHeader><CardTitle>Overview</CardTitle></CardHeader><CardContent><Overview clientId={clientId} /></CardContent></Card>
+      <Card><CardHeader><CardTitle>How sessions are going for them</CardTitle></CardHeader><CardContent><ClientChecks clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent><Screening clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Homework</CardTitle></CardHeader><CardContent><Homework clientId={clientId} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Ask about this client</CardTitle></CardHeader><CardContent><Ask key={clientId} clientId={clientId} /></CardContent></Card>

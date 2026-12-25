@@ -26,6 +26,8 @@ const OwnerEnquiries = lazy(() => import("@/pages/owner/Sections").then((m) => (
 const JoinProgramme = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.JoinProgramme })));
 const CompanyReport = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.CompanyReport })));
 const Launch = lazy(() => import("@/pages/owner/Launch"));
+const CareRecord = lazy(() => import("@/pages/client/CareRecord"));
+const OpenRecord = lazy(() => import("@/pages/OpenRecord"));
 const Continue = lazy(() => import("@/pages/Continue"));
 const Clients = lazy(() => import("@/pages/therapist/Clients"));
 const Invitation = lazy(() => import("@/pages/therapist/Invitation"));
@@ -147,6 +149,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/owner/setup/:id" element={<PracticeSetup />} />
             <Route path="/owner/launch/:id" element={<Launch />} />
             <Route path="/therapist/clients" element={<Clients />} />
+            <Route path="/client/care-record" element={<CareRecord />} />
+            <Route path="/care-record" element={<OpenRecord />} />
             <Route path="/continue" element={<Continue />} />
             <Route path="/invitation" element={<Invitation />} />
             <Route path="/admin" element={<Admin />} />

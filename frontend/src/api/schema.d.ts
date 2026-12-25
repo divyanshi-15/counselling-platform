@@ -1308,6 +1308,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/bookings/{booking_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Check */
+        get: operations["my_check_client_bookings__booking_id__check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/bookings/{booking_id}/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Agenda */
+        put: operations["set_agenda_client_bookings__booking_id__agenda_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/bookings/{booking_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give Feedback */
+        put: operations["give_feedback_client_bookings__booking_id__feedback_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/session-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Checks */
+        get: operations["client_checks_clients__client_id__session_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/care-record/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_client_care_record_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/care-record/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Shares */
+        get: operations["my_shares_client_care_record_shares_get"];
+        put?: never;
+        /** Share */
+        post: operations["share_client_care_record_shares_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/care-record/shares/{share_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop Sharing */
+        delete: operations["stop_sharing_client_care_record_shares__share_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-record/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Record
+         * @description Anyone with both the link and the PIN. Five wrong PINs lock it for good.
+         */
+        post: operations["open_record_care_record_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability/weekly": {
         parameters: {
             query?: never;
@@ -4052,6 +4192,11 @@ export interface components {
             /** Years Experience */
             years_experience?: number | null;
         };
+        /** AgendaIn */
+        AgendaIn: {
+            /** Text */
+            text: string;
+        };
         /** AgentRunItem */
         AgentRunItem: {
             /** Run Id */
@@ -4546,6 +4691,47 @@ export interface components {
             /** Ice Servers */
             ice_servers: components["schemas"]["IceServer"][];
         };
+        /** CareRecord */
+        CareRecord: {
+            /** Name */
+            name: string;
+            /**
+             * Made On
+             * Format: date
+             */
+            made_on: string;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+            /** Sessions */
+            sessions?: components["schemas"]["CareWith"][] | null;
+            /** Scores */
+            scores?: components["schemas"]["Score"][] | null;
+            mood?: components["schemas"]["Mood"] | null;
+            /** Exercises */
+            exercises?: components["schemas"]["DoneExercise"][] | null;
+        };
+        /** CareWith */
+        CareWith: {
+            /** Therapist */
+            therapist: string;
+            /** Practice */
+            practice: string;
+            /** Sessions */
+            sessions: number;
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+        };
         /** CaseGoal */
         CaseGoal: {
             /** Id */
@@ -4594,6 +4780,35 @@ export interface components {
         CasePlansOut: {
             /** Items */
             items: components["schemas"]["CasePlanOut"][];
+        };
+        /** CheckOut */
+        CheckOut: {
+            /**
+             * Agenda
+             * @default
+             */
+            agenda: string;
+            /** Ratings */
+            ratings?: number[] | null;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Can Write */
+            can_write: boolean;
+            /** Can Rate */
+            can_rate: boolean;
+        };
+        /** CheckSavedOut */
+        CheckSavedOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "saved" | "crisis";
+            /** Message */
+            message?: string | null;
         };
         /** CheckinIn */
         CheckinIn: {
@@ -5031,6 +5246,13 @@ export interface components {
             /** Domain */
             domain: string;
         };
+        /** DoneExercise */
+        DoneExercise: {
+            /** Title */
+            title: string;
+            /** Done */
+            done: boolean;
+        };
         /**
          * DraftEdit
          * @description Therapist edit of a pending brain_dump draft.
@@ -5170,11 +5392,6 @@ export interface components {
             due_on?: string | null;
             /** Feedback */
             feedback?: string | null;
-        };
-        /** FeedbackIn */
-        FeedbackIn: {
-            /** Text */
-            text: string;
         };
         /** FileItem */
         FileItem: {
@@ -6062,6 +6279,17 @@ export interface components {
             /** Revenue Inr */
             revenue_inr: number;
         };
+        /** Mood */
+        Mood: {
+            /** Days */
+            days: number;
+            /** Entries */
+            entries: number;
+            /** Mood */
+            mood: number | null;
+            /** Sleep Hours */
+            sleep_hours: number | null;
+        };
         /** MoodEntry */
         MoodEntry: {
             /** Entry Date */
@@ -6262,11 +6490,6 @@ export interface components {
             unread: number;
             /** Items */
             items: components["schemas"]["NotificationItem"][];
-        };
-        /** OpenIn */
-        OpenIn: {
-            /** Open */
-            open: boolean;
         };
         /** OpenRequest */
         OpenRequest: {
@@ -7087,6 +7310,16 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RecordIn */
+        RecordIn: {
+            /** Parts */
+            parts?: ("sessions" | "scores" | "mood" | "exercises")[];
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+        };
         /** RecoveryOut */
         RecoveryOut: {
             /** Codes */
@@ -7342,6 +7575,20 @@ export interface components {
             /** Band */
             band?: string | null;
         };
+        /** Score */
+        Score: {
+            /** Name */
+            name: string;
+            /** Total */
+            total: number;
+            /** Highest */
+            highest: number;
+            /**
+             * Taken On
+             * Format: date
+             */
+            taken_on: string;
+        };
         /** ScorePoint */
         ScorePoint: {
             /** Taken At */
@@ -7542,6 +7789,60 @@ export interface components {
             page: components["schemas"]["PageOut"];
             preview: components["schemas"]["PublicPracticePage"];
         };
+        /** ShareIn */
+        ShareIn: {
+            /** Parts */
+            parts?: ("sessions" | "scores" | "mood" | "exercises")[];
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+            /** Label */
+            label: string;
+            /**
+             * Days
+             * @default 14
+             */
+            days: number;
+        };
+        /** ShareItem */
+        ShareItem: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Opened */
+            opened: number;
+            /** Last Opened At */
+            last_opened_at: string | null;
+            /** Locked */
+            locked: boolean;
+        };
+        /** ShareMadeOut */
+        ShareMadeOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "made" | "crisis";
+            /** Message */
+            message?: string | null;
+            /** Link */
+            link?: string | null;
+            /** Pin */
+            pin?: string | null;
+        };
         /** SharedJournalItem */
         SharedJournalItem: {
             /** Id */
@@ -7574,6 +7875,11 @@ export interface components {
             shared_at: string;
             /** Opened At */
             opened_at: string | null;
+        };
+        /** SharesOut */
+        SharesOut: {
+            /** Items */
+            items: components["schemas"]["ShareItem"][];
         };
         /** SiteDomainIn */
         SiteDomainIn: {
@@ -7769,6 +8075,37 @@ export interface components {
         TherapistBookingsOut: {
             /** Items */
             items: components["schemas"]["TherapistBookingItem"][];
+        };
+        /** TherapistCheck */
+        TherapistCheck: {
+            /** Booking Id */
+            booking_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Agenda
+             * @default
+             */
+            agenda: string;
+            /** Ratings */
+            ratings?: number[] | null;
+            /** Average */
+            average?: number | null;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Flag */
+            flag?: ("low" | "drop") | null;
+        };
+        /** TherapistChecksOut */
+        TherapistChecksOut: {
+            /** Items */
+            items: components["schemas"]["TherapistCheck"][];
         };
         /** TherapistJourneyItem */
         TherapistJourneyItem: {
@@ -8157,6 +8494,13 @@ export interface components {
             /** Question */
             question: string;
         };
+        /** OpenIn */
+        backend__app__care_record__OpenIn: {
+            /** Token */
+            token: string;
+            /** Pin */
+            pin: string;
+        };
         /** MemberOut */
         backend__app__groups__MemberOut: {
             /** Id */
@@ -8172,6 +8516,16 @@ export interface components {
              * Format: date-time
              */
             joined_at: string;
+        };
+        /** OpenIn */
+        backend__app__groups__OpenIn: {
+            /** Open */
+            open: boolean;
+        };
+        /** FeedbackIn */
+        backend__app__homework__FeedbackIn: {
+            /** Text */
+            text: string;
         };
         /** StepOut */
         backend__app__journeys__StepOut: {
@@ -8234,6 +8588,16 @@ export interface components {
             type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
             /** Due On */
             due_on?: string | null;
+        };
+        /** FeedbackIn */
+        backend__app__session_checks__FeedbackIn: {
+            /** Ratings */
+            ratings: number[];
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
         };
     };
     responses: never;
@@ -9544,7 +9908,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FeedbackIn"];
+                "application/json": components["schemas"]["backend__app__homework__FeedbackIn"];
             };
         };
         responses: {
@@ -10768,6 +11132,288 @@ export interface operations {
             };
         };
     };
+    my_check_client_bookings__booking_id__check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_agenda_client_bookings__booking_id__agenda_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_feedback_client_bookings__booking_id__feedback_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__app__session_checks__FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_checks_clients__client_id__session_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TherapistChecksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_client_care_record_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_shares_client_care_record_shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharesOut"];
+                };
+            };
+        };
+    };
+    share_client_care_record_shares_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareMadeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_sharing_client_care_record_shares__share_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                share_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_record_care_record_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__app__care_record__OpenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_weekly_hours_therapists_me_availability_weekly_post: {
         parameters: {
             query?: never;
@@ -10978,7 +11624,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OpenIn"];
+                "application/json": components["schemas"]["backend__app__groups__OpenIn"];
             };
         };
         responses: {

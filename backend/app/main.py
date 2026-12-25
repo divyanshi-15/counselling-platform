@@ -37,6 +37,7 @@ from backend.app.bookings import router as bookings_router
 from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
 from backend.app.calls import router as calls_router
+from backend.app.care_record import router as care_record_router
 from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
 from backend.app.consents import router as consents_router
 from backend.app.contact import router as contact_router
@@ -121,6 +122,7 @@ from backend.app.schemas import (
 )
 from backend.app.screening import router as screening_router
 from backend.app.security import assert_safe_secrets, is_cross_site_write
+from backend.app.session_checks import router as session_checks_router
 from backend.app.session_notes import save_notes, session_payload, therapist_booking
 from backend.app.signin import router as signin_router
 from backend.app.sites import router as sites_router
@@ -189,6 +191,8 @@ app.include_router(packages_router)
 app.include_router(move_in_router)
 app.include_router(programmes_router)
 app.include_router(launchpad_router)
+app.include_router(session_checks_router)
+app.include_router(care_record_router)
 app.include_router(schedule_router)
 app.include_router(groups_router)
 app.include_router(groupcalls_router)

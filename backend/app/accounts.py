@@ -53,6 +53,7 @@ from backend.app.models import (
     ProgrammeMember,
     ReminderPreference,
     Review,
+    SessionCheck,
     TherapistProfile,
     User,
     UserRole,
@@ -306,6 +307,8 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
         "packages": [{"title": p.title, "sessions": p.sessions, "used": p.used, "use_by": iso(p.expires_on)} for p in db.scalars(
             select(ClientPackage).where(ClientPackage.client_id == user.id).order_by(ClientPackage.id))],
         "company_programmes": [{"company": company, "sessions_used": m.used, "joined": iso(m.joined_at)} for m, company in programmes],
+        "session_checks": [{"for_the_session": c.agenda, "ratings_of_5": c.ratings, "comment": c.comment} for c in db.scalars(
+            select(SessionCheck).where(SessionCheck.client_id == user.id).order_by(SessionCheck.id))],
         "groups": [{"title": title, "shown_name": m.shown_name, "status": m.status, "joined": iso(m.joined_at)} for m, title in db.execute(
             select(GroupMember, Group.title).join(Group, Group.id == GroupMember.group_id).where(GroupMember.client_id == user.id).order_by(GroupMember.id))],
         "waitlist": [{"days": w.days, "parts": w.parts, "since": iso(w.created_at)} for w in db.scalars(select(WaitlistEntry).where(WaitlistEntry.client_id == user.id))],

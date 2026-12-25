@@ -95,6 +95,8 @@ TENANT_TABLES: dict[str, Resolver] = {
     "session_packages": _by_therapist_user,
     "client_packages": _by_therapist_user,
     "client_invites": _by_therapist_user,
+    "session_checks": _by_therapist_user,
+    "care_shares": lambda conn, row: _client_practice(conn, row.client_id),
     "programme_members": _parent_practice("programmes", "programme_id"),
     "groups": _by_therapist_user,
     "group_meetings": _by_therapist_user,

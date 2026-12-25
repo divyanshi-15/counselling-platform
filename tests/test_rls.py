@@ -21,7 +21,7 @@ app_engine = create_engine(APP_URL)
 CLINICAL = ["sessions", "case_plans", "assessments", "alerts", "copilot_briefings", "assignments", "checkins", "case_memory_chunks",
             "mood_checkins", "journal_entries", "intake_responses", "journeys", "journey_steps", "journey_assignments", "journey_step_progress",
             "call_sessions", "session_recordings", "screening_requests", "messages", "invoices",
-            "message_files", "online_payments", "refunds", "client_packages", "client_invites", "programme_members", "group_members", "waitlist_entries", "resource_shares", "reviews"]
+            "message_files", "online_payments", "refunds", "client_packages", "client_invites", "session_checks", "care_shares", "programme_members", "group_members", "waitlist_entries", "resource_shares", "reviews"]
 # Readable by anyone for a published, verified practice, by design.
 PUBLIC_LISTING = {"availability_slots", "therapist_education", "therapist_licenses", "intake_forms", "groups", "group_meetings", "session_packages", "resources"}
 

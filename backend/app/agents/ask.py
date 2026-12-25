@@ -40,6 +40,7 @@ from backend.app.models import (
 from backend.app.ratelimit import PER_USER, rate_limit
 from backend.app.safety import clinical_output_violations, render_prompt_data, risk_scan
 from backend.app.schemas import BaseModel
+from backend.app.session_checks import checks_of
 
 router = APIRouter()
 ask_limit = rate_limit("ask", "RATE_LIMIT_AI_PER_MIN", 10, scopes=PER_USER)
@@ -157,6 +158,10 @@ def gather(db: Session, therapist: User, client_id: int, question: str) -> tuple
         risky = risky or any(c.flagged for c in done)
         body = [a.instructions or "", f"Status: {a.status}. Check-ins done: {len(done)}."] + [f"{c.completed_at.date()}: {_lines(c.responses_json)}" for c in done[:3]]
         add(f"Homework: {a.title or (exercise.title_en if exercise else 'exercise')}", "\n".join(b for b in body if b), a.created_at)
+
+    for c in checks_of(db, client_id, therapist.id)[:5]:
+        said = [f"Wanted to use the session for: {c.agenda}" if c.agenda else "", f"Rated the session {c.average} of 5" if c.average is not None else "", c.comment]
+        add("What the client said about a session", "\n".join(s for s in said if s), c.starts_at)
 
     intake = get_intake(db, client_id, therapist.id)
     risky = risky or bool(intake["risk"])
