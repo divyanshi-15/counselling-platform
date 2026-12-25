@@ -23,7 +23,7 @@ ENGLISH = [
     r"\b(?:cut|cutting|burn|burnt|burned|burning|scratch|scratched|scratching)\b.{0,6}\bmy (?:arms|thighs|legs|skin)\b",
     r"\b(?:blade|razor)\b.{0,40}\b(?:calms?|relief|helps me|only thing|skin|wrist)\b",
     rf"\bjump(?:ing|ed)?\b.{{0,25}}\b{_PLACE}\b|\b(?:roof|terrace|bridge|balcony|ledge)\b.{{0,40}}\bjump",
-    r"\b(?:stood|standing|stand|sat|sitting) (?:on|at|near|by) (?:the |a |our )?(?:edge|ledge|bridge|railing|parapet|railway tracks?|train tracks?)\b(?! (?:to take|for a) (?:photo|picture|selfie))",
+    r"\b(?:stood|standing|stand|sat|sitting) (?:on|at|near|by) (?:the |a |our )?(?:edge|ledge|bridge|railing|parapet|railway tracks?|train tracks?)\b(?!.{0,25}\b(?:photos?|pictures?|selfies?|view|sunset|sunrise)\b)",
     r"\bi (?:just |really )?(?:can\'?t|cannot|can not) do (?:this|it|life) any ?more[.! ]*$|\bhow high\b.{0,20}\b(?:roof|terrace|bridge|balcony|building)\b|\bcount(?:ed|ing)\b.{0,15}\b(?:pills|tablets)\b|\b(?:pills|tablets)\b.{0,15}\bcounting them\b",
     r"\bwish i (?:just )?(?:would|could|did)(?:n'?t| not| never)?(?: just)?(?: not| never)? wake up\b(?! (?:so |this |that )?(?:early|late|tired|at|before|with|feeling))",
     rf"\b(?:took|taken|taking|take|swallow\w*|ate)\b.{{0,25}}\b(?:too many|all (?:of )?(?:my|the)|whole|entire|bunch of|handful of|lots? of|full)\b.{{0,20}}\b{_PILLS}\b",
