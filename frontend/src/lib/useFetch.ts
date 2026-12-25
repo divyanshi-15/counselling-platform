@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "./api";
+import { api, ApiError, SIGNED_IN } from "./api";
 
 export function useFetch<T>(path: string, params?: Record<string, string | number | undefined>) {
   const [data, setData] = useState<T | null>(null);
@@ -18,5 +18,12 @@ export function useFetch<T>(path: string, params?: Record<string, string | numbe
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  const refused = error instanceof ApiError && error.status === 401;
+  useEffect(() => {
+    if (!refused) return;
+    const again = () => setTick((t) => t + 1);
+    window.addEventListener(SIGNED_IN, again);
+    return () => window.removeEventListener(SIGNED_IN, again);
+  }, [refused]);
   return { data, error, loading, reload: () => setTick((t) => t + 1) };
 }

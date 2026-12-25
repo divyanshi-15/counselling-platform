@@ -310,3 +310,14 @@ def test_public_practice_city_and_specialisation_filters_only_published_verified
         db.commit()
     ids = {i["id"] for i in client.get("/practices/public", params={"city": "mysuru", "specialisation": "Sleep"}).json()["items"]}
     assert ids == {scenario["practice_b"].id}
+
+
+def test_a_new_therapist_without_a_form_still_gets_answers(scenario) -> None:
+    client, booking_id = scenario["client"], _book(scenario, scenario["slot_a"])
+    form = client.get(f"/bookings/{booking_id}/intake-form", headers=headers(scenario, "client"))
+    assert form.status_code == 200 and [f["id"] for f in form.json()["fields"]] == ["goals", "history", "anything_else"]
+    sent = client.post(f"/bookings/{booking_id}/intake-response", json={"answers": {"goals": "Sleep better"}}, headers=headers(scenario, "client"))
+    assert sent.status_code == 200, sent.text
+    seen = client.get(f"/bookings/{booking_id}/intake-response", headers=headers(scenario, "therapist_a"))
+    assert seen.json()["answers"] == {"goals": "Sleep better"}
+    assert client.get(f"/bookings/{booking_id}/intake-form", headers=headers(scenario, "therapist_b")).status_code in (403, 404)

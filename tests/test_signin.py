@@ -17,7 +17,7 @@ from backend.app import signin
 from backend.app.config import settings
 from backend.app.db import SessionLocal
 from backend.app.main import app
-from backend.app.models import TherapistProfile, User
+from backend.app.models import TherapistProfile, User, UserMfa
 from backend.scripts.reset_two_step import reset
 
 PW = "first-password"
@@ -76,7 +76,8 @@ def test_two_step_login(monkeypatch) -> None:
     b, secret, codes = _turn_on(email)
     assert _dump(secret) == [] and _dump(codes[0]) == [] and len(codes) == 8
     c, ticket = _first_step(email)
-    now = int(time.time() // 30)
+    with SessionLocal() as db:
+        now = db.scalars(select(UserMfa).where(UserMfa.user_id == uid)).one().last_step  # not the clock: the 30 seconds may have turned over since
     used = signin.totp(secret, now)
     assert c.post("/auth/login/second-step", json={"ticket": ticket, "code": used}).status_code == 401  # spent when it was set up
     r = c.post("/auth/login/second-step", json={"ticket": ticket, "code": signin.totp(secret, now + 1)})

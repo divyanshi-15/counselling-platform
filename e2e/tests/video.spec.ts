@@ -57,10 +57,12 @@ test("video session with the AI note-taker", async ({ browser }) => {
   const uploaded = therapist.waitForResponse((r) => r.url().includes("/note-taker/audio") && r.ok());
   await uploaded;
   await shot(therapist, "call-therapist");
+  await therapist.getByLabel("Session notes (private to you)").fill("Typed during the call.");
   await therapist.getByRole("button", { name: "End session" }).click();
   await therapist.getByRole("button", { name: "Yes, end it" }).click();
   await expect(client.getByText("The session has ended.")).toBeVisible();
   await therapist.getByRole("link", { name: "Open session page" }).click();
+  await expect(therapist.getByLabel("Session notes (private to you)")).toHaveValue("Typed during the call."); // saved without being asked
   await expect(therapist.getByLabel("Edit, then save as your session note")).toHaveValue(/Client reported/, { timeout: 30_000 });
   await shot(therapist, "note-draft");
   await therapist.getByRole("button", { name: "Save as session note" }).click();

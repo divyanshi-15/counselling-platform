@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CancelSession } from "@/components/CancelSession";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
+import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { useT, type Key } from "@/lib/i18n";
 import { fmt, RequireClient, type Schemas } from "./common";
@@ -79,7 +80,7 @@ function Body() {
           <div className="grid gap-3 md:grid-cols-2">
             {data.approved_exercises.map((e) => (
               <Card key={e.assignment_id}><CardContent className="flex items-center justify-between gap-2 pt-4">
-                <div><p className="font-medium">{e.title}</p><p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Badge>{t(e.status === "completed" ? "hwDone" : "hwOpen")}</Badge>{e.due_on && e.status !== "completed" && <span>{t("dueBy")} {new Date(e.due_on).toLocaleDateString([], { dateStyle: "medium" })}</span>}{e.feedback && <span>{t("hwFeedbackNew")}</span>}</p></div>
+                <div><p className="font-medium">{e.title}</p><p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Badge>{t(e.status === "completed" ? "hwDone" : "hwOpen")}</Badge>{e.due_on && e.status !== "completed" && <span>{t("dueBy")} {dayText(e.due_on, document.documentElement.lang)}</span>}{e.feedback && <span>{t("hwFeedbackNew")}</span>}</p></div>
                 <Button variant="outline" asChild><Link to={`/client/exercise/${e.assignment_id}`}>{t("open")}</Link></Button>
               </CardContent></Card>
             ))}

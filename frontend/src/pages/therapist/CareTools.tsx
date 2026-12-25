@@ -7,11 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Spark } from "@/components/charts";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { Item9Chip } from "./Overnight";
 import { fmt, type Schemas } from "./common";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" });
+const day = (iso: string) => dayText(iso, document.documentElement.lang);
 const select = "h-10 w-full rounded-md border bg-background px-3 text-sm";
 
 export function Screening({ clientId }: { clientId: string }) {
@@ -24,10 +25,11 @@ export function Screening({ clientId }: { clientId: string }) {
   const [failed, setFailed] = useState<unknown>(null);
   const [alert, setAlert] = useState(false);
   const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState(false);
   if (error != null) return <ErrorMsg error={error} />;
   if (!data || !tests.data) return <Loading />;
   const test = tests.data.items.find((t) => t.type === type)!;
-  const run = (p: Promise<unknown>) => { setFailed(null); return p.then(() => { reload(); return true; }).catch((e) => { setFailed(e); return false; }); };
+  const run = (p: Promise<unknown>) => { setFailed(null); setBusy(true); return p.then(() => { reload(); return true; }).catch((e) => { setFailed(e); return false; }).finally(() => setBusy(false)); };
   async function record(e: React.FormEvent) {
     e.preventDefault(); setAlert(false);
     await run(api<Schemas["AssessmentOut"]>(`/clients/${clientId}/assessments`, { method: "POST", json: { type, item_scores: scores!.map(Number) } }).then((r) => { setAlert(!!r.risk_alert); setScores(null); }));
@@ -38,7 +40,7 @@ export function Screening({ clientId }: { clientId: string }) {
       <form className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto_auto]" onSubmit={(e) => { e.preventDefault(); void run(api(url, { method: "POST", json: { type, due_on: due || null } })); }}>
         <div className="space-y-1"><Label htmlFor="scr-type">Questionnaire</Label><select id="scr-type" className={select} value={type} onChange={(e) => { setType(e.target.value); setScores(null); }}>{tests.data.items.map((t) => <option key={t.type} value={t.type}>{t.name}: {t.about}</option>)}</select></div>
         <div className="space-y-1"><Label htmlFor="scr-due">Due (optional)</Label><Input id="scr-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
-        <Button>Send to client</Button>
+        <Button disabled={busy}>Send to client</Button>
         <Button type="button" variant="outline" onClick={() => setScores(scores ? null : test.items.map(() => String(test.options[0].score)))}>{scores ? "Close" : "Enter scores"}</Button>
       </form>
       {scores && (
@@ -48,12 +50,12 @@ export function Screening({ clientId }: { clientId: string }) {
             <div key={i} className="space-y-1"><Label htmlFor={`i${i}`} className="text-xs" title={test.items[i]}>Item {i + 1}</Label>
               <Input id={`i${i}`} type="number" min={test.options[0].score} max={test.options[test.options.length - 1].score} required value={s} onChange={(e) => setScores(scores.map((x, j) => (j === i ? e.target.value : x)))} /></div>
           ))}</div>
-          <Button>Record score</Button>
+          <Button disabled={busy}>Record score</Button>
         </form>
       )}
       {failed != null && <ErrorMsg error={failed} />}
       {alert && <p role="alert" className="rounded-md border-2 border-red-600 bg-red-50 p-3 font-medium text-red-800">Item 9 is above 0. A high-priority risk alert was raised on your Today page.</p>}
-      {data.open.map((r) => <p key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3"><span>{r.name}: waiting for the client{r.due_on ? `, due ${day(r.due_on)}` : ""}</span><Button variant="ghost" onClick={() => void run(api(`${url}/${r.id}`, { method: "DELETE" }))}>Withdraw</Button></p>)}
+      {data.open.map((r) => <p key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3"><span>{r.name}: waiting for the client{r.due_on ? `, due ${day(r.due_on)}` : ""}</span><Button variant="ghost" disabled={busy} onClick={() => void run(api(`${url}/${r.id}`, { method: "DELETE" }))}>Withdraw</Button></p>)}
       {series.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{series.map(({ t, points }) => (
         <figure key={t.type} className="rounded-lg border p-3"><figcaption className="font-medium">{t.name}</figcaption>
           <div className="h-16" role="img" aria-label={`${t.name} from ${points[0].scales[0].score} to ${points[points.length - 1].scales[0].score} over ${points.length} readings`}><Spark name={t.name} data={points.map((p) => ({ label: day(p.taken_at), value: p.scales[0].score }))} /></div></figure>
@@ -74,11 +76,12 @@ function Feedback({ url, id, onDone }: { url: string; id: number; onDone: () => 
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
   if (!open) return <Button variant="ghost" onClick={() => setOpen(true)}>Give feedback</Button>;
   return (
-    <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); api(`${url}/${id}/feedback`, { method: "POST", json: { text } }).then(onDone).catch(setError); }}>
+    <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); setBusy(true); api(`${url}/${id}/feedback`, { method: "POST", json: { text } }).then(onDone).catch(setError).finally(() => setBusy(false)); }}>
       <Label htmlFor={`fb${id}`}>Feedback to the client</Label><Textarea id={`fb${id}`} rows={2} maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} />
-      {error != null && <ErrorMsg error={error} />}<Button variant="outline" disabled={!text.trim()}>Send feedback</Button>
+      {error != null && <ErrorMsg error={error} />}<Button variant="outline" disabled={busy || !text.trim()}>Send feedback</Button>
     </form>
   );
 }
@@ -92,15 +95,16 @@ export function Homework({ clientId }: { clientId: string }) {
   const [instructions, setInstructions] = useState("");
   const [due, setDue] = useState("");
   const [failed, setFailed] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
   if (error != null) return <ErrorMsg error={error} />;
   if (!data) return <Loading />;
   const chosen = library.data?.items.find((x) => x.slug === kind);
   async function give(e: React.FormEvent) {
-    e.preventDefault(); setFailed(null);
+    e.preventDefault(); setFailed(null); setBusy(true);
     try {
       await api(url, { method: "POST", json: { ...(kind ? { exercise: kind } : { title }), instructions: instructions || null, due_on: due || null } });
       setTitle(""); setInstructions(""); setDue(""); reload();
-    } catch (err) { setFailed(err); }
+    } catch (err) { setFailed(err); } finally { setBusy(false); }
   }
   return (
     <div className="space-y-4 text-sm">
@@ -113,7 +117,7 @@ export function Homework({ clientId }: { clientId: string }) {
         {chosen && <p className="text-muted-foreground">Asks: {chosen.questions.join(" · ")}</p>}
         <div className="space-y-1"><Label htmlFor="hw-text">Instructions (optional)</Label><Textarea id="hw-text" rows={2} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></div>
         {failed != null && <ErrorMsg error={failed} />}
-        <Button>Give homework</Button>
+        <Button disabled={busy}>Give homework</Button>
       </form>
       {data.items.length === 0 ? <Empty>No homework yet.</Empty> : (
         <ul className="space-y-2">{data.items.map((h) => (

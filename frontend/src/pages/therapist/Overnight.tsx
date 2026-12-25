@@ -51,7 +51,7 @@ function statusChips(c: Schemas["OvernightClient"]) {
   const chips: { text: string; cls: string }[] = [];
   if (c.findings.includes("plateau")) chips.push({ text: "Plateau", cls: "border-amber-400 bg-amber-50 text-amber-900" });
   if (c.findings.includes("homework") || c.findings.includes("goal_untouched")) chips.push({ text: "Needs follow-up", cls: "border-amber-400 bg-amber-50 text-amber-900" });
-  if (!c.findings.includes("plateau") && [c.scores.PHQ9, c.scores.GAD7].some((s) => s && s.change < 0)) chips.push({ text: "Improving", cls: "border-primary/50 bg-primary/10 text-primary" });
+  if (!c.findings.includes("plateau") && [c.scores.PHQ9, c.scores.GAD7].some((s) => s && s.change < 0)) chips.push({ text: "Improving", cls: "border-primary/50 bg-primary/10 text-primary-hover" });
   return chips;
 }
 

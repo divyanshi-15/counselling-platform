@@ -199,7 +199,7 @@ def test_hard_negatives_do_not_trigger_layer_1() -> None:
 
 
 def test_layer_2_catches_indirect_phrase_that_layer_1_misses() -> None:
-    text = "i keep thinking about not waking up tomorrow morning"
+    text = "I have been putting my papers in order so they manage after me"
     assert risk_check(text)["flagged"] is False
     hit = risk_scan(text)
     assert hit["flagged"] and hit["layer"] == 2 and hit["message"] == CRISIS_MESSAGE

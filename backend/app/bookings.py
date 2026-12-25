@@ -446,11 +446,21 @@ def save_intake_form(
     return {"id": form.id, "therapist_id": profile.id, "fields": form.fields_json}
 
 
-def _intake_form(db: Session, profile: TherapistProfile) -> IntakeForm:
+# Used until a therapist writes their own questions, so the first client of a new therapist never meets an error.
+FIRST_QUESTIONS = {
+    "en": [("goals", "What would you like help with?", True), ("history", "Have you had counselling before? What helped, and what did not?", False),
+           ("anything_else", "Is there anything else your therapist should know before you meet?", False)],
+    "hi": [("goals", "आप किस बात में मदद चाहते हैं?", True), ("history", "क्या आपने पहले काउंसलिंग ली है? किससे मदद मिली, किससे नहीं?", False),
+           ("anything_else", "मिलने से पहले आपके थेरेपिस्ट को और क्या पता होना चाहिए?", False)],
+}
+
+
+def _intake_form(db: Session, profile: TherapistProfile, language: str | None = "en") -> IntakeForm:
     with system_privileges(db):  # the caller was already checked as a participant in this booking
         form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
     if form is None:
-        raise HTTPException(status_code=404, detail="Intake form not found")
+        questions = FIRST_QUESTIONS["hi" if language == "hi" else "en"]
+        return IntakeForm(therapist_id=profile.id, fields_json=[{"id": i, "label": label, "required": needed} for i, label, needed in questions])
     return form
 
 
@@ -461,7 +471,7 @@ def get_booking_intake_form(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, object]:
     booking, _, profile = booking_for_participant(db, booking_id, current_user)
-    form = _intake_form(db, profile)
+    form = _intake_form(db, profile, current_user.language)
     return {"booking_id": booking.id, "fields": form.fields_json}
 
 

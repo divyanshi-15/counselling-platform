@@ -23,5 +23,5 @@ export function Avatar({ name, size = 36, className = "" }: { name?: string | nu
 }
 
 export function NameWithAvatar({ name, size = 32, children }: { name?: string | null; size?: number; children?: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-2"><Avatar name={name} size={size} />{children ?? <span>{name}</span>}</span>;
+  return <span className="inline-flex min-w-0 max-w-full items-center gap-2 [overflow-wrap:anywhere]"><Avatar name={name} size={size} />{children ?? <span>{name}</span>}</span>;
 }

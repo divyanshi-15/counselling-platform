@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { fmt, RequireClient, type Schemas } from "./common";
 
@@ -15,6 +15,7 @@ type Slot = Schemas["SlotOut"];
 
 function Body() {
   const t = useT();
+  const lang = useLang();
   const { therapistId } = useParams();
   const slots = useFetch<Schemas["AvailabilityOut"]>(`/therapists/${therapistId}/availability`);
   const [params] = useSearchParams();
@@ -24,6 +25,12 @@ function Body() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [booking, setBooking] = useState<{ id: number } | null>(null);
+
+  const days = new Map<string, Slot[]>();
+  slots.data?.items.forEach((s) => {
+    const day = new Date(s.starts_at).toLocaleDateString(lang === "hi" ? "hi-IN" : [], { weekday: "long", day: "numeric", month: "long" });
+    days.set(day, [...(days.get(day) ?? []), s]);
+  });
 
   async function confirm() {
     if (!slot) return;
@@ -46,16 +53,19 @@ function Body() {
       {slots.loading && <Loading />}
       {slots.error != null && <ErrorMsg error={slots.error} />}
       {slots.data?.items.length === 0 && <Empty>{t("bookNone")}</Empty>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {slots.data?.items.map((s) => (
-          <Card key={s.id} className={slot?.id === s.id ? "border-primary" : ""}><CardContent className="flex items-center justify-between pt-4 text-sm">
-            <span>{fmt(s.starts_at)}</span>
-            <Button aria-pressed={slot?.id === s.id} variant={slot?.id === s.id ? "default" : "outline"} onClick={() => setSlot(s)}>{t("bookSelect")}</Button>
-          </CardContent></Card>
-        ))}
-      </div>
-      {slot && <Button disabled={busy} onClick={() => void confirm()}>{busy ? t("bookBusy") : `${t("bookConfirm")} ${fmt(slot.starts_at)}`}</Button>}
-      {error != null && <ErrorMsg error={error} />}
+      {[...days].map(([day, items]) => (
+        <section key={day} className="space-y-2" aria-label={day}><h2 className="font-semibold">{day}</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{items.map((s) => (
+            <Card key={s.id} className={slot?.id === s.id ? "border-primary" : ""}><CardContent className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+              <span className="font-medium">{new Date(s.starts_at).toLocaleTimeString(lang === "hi" ? "hi-IN" : [], { timeStyle: "short" })}</span>
+              <Button aria-pressed={slot?.id === s.id} aria-describedby={`d${s.id}`} variant={slot?.id === s.id ? "default" : "outline"} onClick={() => { setSlot(s); setError(null); }}>{t("bookSelect")}</Button>
+              <span id={`d${s.id}`} className="sr-only">{fmt(s.starts_at)}</span>
+            </CardContent></Card>))}</div>
+        </section>
+      ))}
+      {(slot || error != null) && <div className="sticky bottom-20 z-20 space-y-2 rounded-xl border bg-background p-3 shadow-lg lg:bottom-4">
+        {error != null && <ErrorMsg error={error} />}
+        {slot && <Button className="w-full sm:w-auto" disabled={busy} onClick={() => void confirm()}>{busy ? t("bookBusy") : `${t("bookConfirm")} ${fmt(slot.starts_at)}`}</Button>}</div>}
       {!moving && therapistId && <><Waitlist therapistId={therapistId} /><Packages therapistId={therapistId} /></>}
     </div>
   );

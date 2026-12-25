@@ -9,7 +9,7 @@ from test_care_tools import kinds, pair  # noqa: F401
 from test_crypto import _dump
 from test_regressions import _alerts, _book, _user, web, world  # noqa: F401
 
-from backend.app import crypto
+from backend.app import crypto, messages
 from backend.app.db import SessionLocal
 from backend.app.messages import file_dir
 from backend.app.models import AccountDeletion, AvailabilitySlot, Booking, MessageFile, TherapistProfile, User
@@ -194,7 +194,8 @@ def test_files_move_to_a_new_key_and_go_when_records_expire(pair, monkeypatch) -
     fresh = {"rotated": b"r" * 32, key_id: secret}
     with monkeypatch.context() as m:
         m.setattr(crypto, "_keys", lambda: fresh)
-        assert reencrypt.message_files() == 1 and reencrypt.message_files() == 0
+        again = lambda: reencrypt._reseal(file_dir(), messages.FILE_PURPOSE, set())  # noqa: E731 (this folder only)
+        assert again() == 1 and again() == 0
         assert path.read_bytes() != old and crypto.decrypt_bytes(path.read_bytes(), "message_file") == PDF
     path.write_bytes(old)
     now = datetime.now(timezone.utc)

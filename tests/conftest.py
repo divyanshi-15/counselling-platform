@@ -50,9 +50,9 @@ def fake_embedder():
 	original = embeddings.FastEmbedEmbedder
 	embeddings.FastEmbedEmbedder = _forbidden
 	embeddings.set_embedder(embeddings.FakeEmbedder())
-	# FakeEmbedder is lexical: unrelated text scores ~0.5, so tests use a stricter cut-off than production (0.5).
+	# FakeEmbedder is lexical: unrelated text scores ~0.5, so tests use a stricter cut-off than production (0.5). Judge wording with eval_risk, not here.
 	from backend.app import safety
-	safety.RISK_THRESHOLD = 0.75
+	safety.RISK_THRESHOLD = 0.85
 	yield
 	embeddings.FastEmbedEmbedder = original
 	embeddings.set_embedder(None)

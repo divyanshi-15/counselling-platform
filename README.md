@@ -92,16 +92,16 @@ Enforced in a server-side dependency layer, never in prompts. Every endpoint has
 ## Safety layers
 
 - Layer 1: keyword and pattern match, English and Hindi (romanised and Devanagari).
-- Layer 2: multilingual-e5-small embeddings with logistic regression, trained on 132 synthetic phrases.
+- Layer 2: multilingual-e5-small embeddings with logistic regression, trained on 142 synthetic phrases.
 - A hit from either layer triggers the fixed message and alert. No model text is in this path.
 
-| Detector (held-out, 40 phrases) | Precision | Recall |
+| Detector (held-out, 43 phrases) | Precision | Recall |
 |---|---|---|
 | Layer 1 only | 1.00 | 0.63 |
-| Layer 2 only | 0.79 | 0.94 |
-| Layer 1 OR layer 2 (deployed) | 0.80 | 1.00 |
+| Layer 2 only | 0.71 | 0.94 |
+| Layer 1 OR layer 2 (deployed) | 0.73 | 1.00 |
 
-Synthetic, 40 held-out phrases, not clinically validated. False alerts are accepted on purpose. Full method and caveats: [docs/EVALUATION.md](docs/EVALUATION.md).
+Synthetic, 43 held-out phrases, not clinically validated. False alerts are accepted on purpose. Full method and caveats: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Quick start (local)
 

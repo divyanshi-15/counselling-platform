@@ -29,7 +29,7 @@ export default function Login() {
 
   const enter = useCallback(async (role: string) => {
     const home = homeFor(role);
-    nav(role === "therapist" && pendingInvite() ? "/invitation" : next && (next === home || next.startsWith(`${home}/`) || next === "/account" || (role === "client" && /^\/(continue|join|match)(\/|$)/.test(next))) ? next : await landingFor(role), { replace: true });
+    nav(role === "therapist" && pendingInvite() ? "/invitation" : next && (next.split("?")[0] === home || next.startsWith(`${home}/`) || next === "/account" || (role === "client" && /^\/(continue|join|match)(\/|$)/.test(next))) ? next : await landingFor(role), { replace: true });
   }, [nav, next]);
   useEffect(() => { if (google === "done" && user) void enter(user.role); }, [google, user, enter]);
 
@@ -54,7 +54,6 @@ export default function Login() {
   return (
     <div className="mx-auto max-w-sm space-y-6">
       <h1 className="text-2xl font-semibold">Log in</h1>
-      {params.has("expired") && <p role="status" className="rounded-xl border bg-primary-soft p-3 text-sm">You were signed out after a while without activity. Log in to carry on.</p>}
       {GOOGLE[google] && <p role="alert" className="rounded-xl border bg-primary-soft p-3 text-sm">{GOOGLE[google]}</p>}
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(() => login(email, password)); }}>
         <div className="space-y-1"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
@@ -64,7 +63,7 @@ export default function Login() {
       </form>
       <GoogleButton />
       <p className="text-sm"><Link className="text-primary underline" to="/forgot-password">Forgot your password?</Link></p>
-      <p className="text-sm">No account? <Link className="text-primary underline" to="/signup">Sign up</Link></p>
+      <p className="text-sm">No account? <Link className="text-primary underline" to={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}>Sign up</Link></p>
     </div>
   );
 }

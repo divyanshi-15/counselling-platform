@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Minus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
@@ -16,14 +16,19 @@ const CONCERNS = ["anxiety", "low_mood", "sleep", "work_study", "relationships",
 type Concern = (typeof CONCERNS)[number];
 const FEES = ["1000", "1500", "2000", "3000"];
 
+const NONE = { language: "", max_fee: "", time: "", format: "" };
+/** Kept in memory only, so going back from a profile shows the same list. Reloading or closing the page forgets it. */
+let kept: { concerns: Concern[]; f: typeof NONE; items: Schemas["Match"][] | null } = { concerns: [], f: NONE, items: null };
+
 /** A few choices, then therapists with plain reasons. Nothing is typed, and nothing is saved. */
 export default function Match() {
   const t = useT();
-  const [concerns, setConcerns] = useState<Concern[]>([]);
-  const [f, setF] = useState({ language: "", max_fee: "", time: "", format: "" });
-  const [items, setItems] = useState<Schemas["Match"][] | null>(null);
+  const [concerns, setConcerns] = useState<Concern[]>(kept.concerns);
+  const [f, setF] = useState(kept.f);
+  const [items, setItems] = useState<Schemas["Match"][] | null>(kept.items);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  useEffect(() => { kept = { concerns, f, items }; }, [concerns, f, items]);
   const pick = (k: keyof typeof f, label: Key, options: [string, string][]) => (
     <div className="space-y-1"><Label htmlFor={`m-${k}`}>{t(label)}</Label><Select id={`m-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">{t("maAny")}</option>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</Select></div>);
   async function find(e: React.FormEvent) {

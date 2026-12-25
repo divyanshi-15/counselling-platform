@@ -3698,7 +3698,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description 503 when the database cannot be used, so a deploy or an uptime check never calls a dead site healthy.
+         */
         get: operations["health_health_get"];
         put?: never;
         post?: never;

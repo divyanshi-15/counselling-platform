@@ -11,10 +11,11 @@ from sqlalchemy import delete, func, select
 
 from backend.app.agents import monitor
 from backend.app.auth import create_access_token
-from backend.app.clinical import raise_risk_alert, scan_client_text
+from backend.app.clinical import raise_risk_alert
 from backend.app.db import SessionLocal
 from backend.app.main import app
 from backend.app.models import AgentRun, Alert, Assessment, Booking, CasePlan, PendingAction, Practice, TherapySession, User
+from backend.app.safety import risk_check
 from backend.scripts import seed as seed_mod
 
 client = TestClient(app)
@@ -209,7 +210,7 @@ def test_seed_text_is_clean_and_shaped(seeded):
         texts += [n for _, n in case["notes"]] + list(case["intake"].values()) + [g["text"] for g in case["goals"]]
         texts.append(case["formulation"])
     for text in texts:
-        assert scan_client_text(text) is None, text
+        assert not risk_check(text)["flagged"], text  # layer 2 needs the real model: `make risk-report` runs this text through it
         assert not any(b in text.lower() for b in banned)
     with SessionLocal() as db:
         phq = db.scalars(select(Assessment).where(Assessment.client_id == _alpha_id(), Assessment.type == "PHQ9")).all()

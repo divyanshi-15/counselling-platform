@@ -6,14 +6,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/input";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { CrisisBox, RequireClient, type Schemas } from "./common";
 
 type Result = Schemas["IntakeSubmitOut"];
 
 function Body() {
+  const t = useT();
   const { bookingId } = useParams();
   const form = useFetch<Schemas["IntakeFormOut"]>(`/bookings/${bookingId}/intake-form`);
+  const sent = useFetch<Schemas["IntakeResponseOut"]>(`/bookings/${bookingId}/intake-response`);  // 404 until it is sent
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -26,13 +29,14 @@ function Body() {
   }
 
   if (done?.safety.flagged) return <CrisisBox message={done.safety.message ?? ""} />;
-  if (done) return <div className="space-y-3"><p>Intake saved. Thank you.</p><Button asChild><Link to="/client">Back to dashboard</Link></Button></div>;
-  if (form.loading) return <Loading />;
+  if (done) return <div className="space-y-3"><p>{t("inSaved")}</p><Button asChild><Link to="/client">{t("toHome")}</Link></Button></div>;
+  if (form.loading || sent.loading) return <Loading />;
+  if (sent.data) return <div className="space-y-3"><PageHeader title={t("inTitle")} /><p>{t("inSent")}</p><Button asChild><Link to="/client">{t("toHome")}</Link></Button></div>;
   if (form.error != null) return <ErrorMsg error={form.error} />;
-  if (!form.data?.fields.length) return <Empty>Your therapist has not set an intake form.</Empty>;
+  if (!form.data?.fields.length) return <Empty>{t("inNone")}</Empty>;
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4">
-      <PageHeader title="Intake form" />
+      <PageHeader title={t("inTitle")} />
       {form.data.fields.map((f) => (
         <div key={f.id} className="space-y-1">
           <Label htmlFor={f.id}>{f.label}</Label>
@@ -40,7 +44,7 @@ function Body() {
         </div>
       ))}
       {error != null && <ErrorMsg error={error} />}
-      <Button disabled={busy}>{busy ? "Saving…" : "Submit"}</Button>
+      <Button disabled={busy}>{busy ? t("wait") : t("send")}</Button>
     </form>
   );
 }

@@ -10,12 +10,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { newKey, rupees } from "@/lib/money";
+import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { Shell, type Schemas } from "./common";
 
 type Inv = Schemas["InvoiceOut"];
 const LABEL = { due: "not paid", reported: "client says paid", paid: "paid", void: "cancelled", refunded: "refunded" };
-const day = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" });
+const day = (iso: string) => dayText(iso, document.documentElement.lang);
 
 function Row({ i, onDone, showClient }: { i: Inv; onDone: () => void; showClient: boolean }) {
   const [method, setMethod] = useState("upi");

@@ -211,7 +211,7 @@ CASES = {
             (14, "Sleep diary shows bedtime between eleven and one. Client lies awake with thoughts going round and round "
                  "about work deadlines and checks the phone in bed. We discussed a worry time earlier in the evening and "
                  "writing worries down before bed. Homework: one thought record this week."),
-            (7, "Only one thought record completed. Client says evenings are busy and thoughts still race at night. "
+            (7, "Finished one of the two thought records. Client says evenings are busy and thoughts still race at night. "
                 "Talked about a wind-down hour without screens. Client feels discouraged about slow progress. Plan to try "
                 "a ten minute worry postponement slot at seven in the evening."),
             (2, "Racing thoughts continue most nights; last night's thoughts were about an upcoming presentation. Client "

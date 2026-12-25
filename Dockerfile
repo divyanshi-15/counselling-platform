@@ -11,7 +11,7 @@ WORKDIR /app
 # This layer only rebuilds when the fastembed pin changes, so the model is downloaded once.
 RUN pip install --upgrade pip setuptools wheel && \
     pip install "fastembed>=0.9,<0.10" && \
-    python -c "from fastembed import TextEmbedding; from fastembed.common.model_description import ModelSource, PoolingType; m='intfloat/multilingual-e5-small'; TextEmbedding.add_custom_model(model=m, pooling=PoolingType.MEAN, normalization=True, sources=ModelSource(hf=m), dim=384, model_file='onnx/model.onnx'); list(TextEmbedding(m, cache_dir='/opt/fastembed').embed(['passage: warmup']))"
+    python -c "from fastembed import TextEmbedding; from fastembed.common.model_description import ModelSource, PoolingType; m='intfloat/multilingual-e5-small'; TextEmbedding.add_custom_model(model=m, pooling=PoolingType.MEAN, normalization=True, sources=ModelSource(hf=m), dim=384, model_file='onnx/model.onnx'); list(TextEmbedding(m, cache_dir='/opt/fastembed').embed(['passage: warmup']))" && chmod -R a+rX /opt/fastembed
 
 # Dependencies come before the code, so a code change does not reinstall them.
 COPY pyproject.toml ./

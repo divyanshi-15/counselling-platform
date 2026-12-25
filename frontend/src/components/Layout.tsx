@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { homeFor, useAuth } from "@/lib/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Loading } from "@/components/states";
+import { SignBackIn } from "@/components/SignBackIn";
+import { useT } from "@/lib/i18n";
 import { Bell } from "@/components/Bell";
 import { Footer } from "@/components/Footer";
 import { Mark, Wordmark } from "@/components/Wordmark";
@@ -27,7 +29,11 @@ export function Layout() {
     const site = own ?? "Saarthi";
     document.title = hit ? `${hit[1]} · ${site}` : site;
   }, [pathname, own]);
-  const { user, logout } = useAuth();
+  const { user, logout, signedOut } = useAuth();
+  const t = useT();
+  const [stillIn, setStillIn] = useState(false);
+  const hindi = user?.language === "hi";
+  useEffect(() => { document.documentElement.lang = hindi ? "hi" : "en"; }, [hindi]);
   const [open, setOpen] = useState(false);
   const wide = ["/", "/match", "/for-practices"].includes(pathname) || pathname.startsWith("/directory") || pathname.startsWith("/p/");
   const pages = useOwnPages(user?.role);
@@ -40,10 +46,10 @@ export function Layout() {
           {own ? <Link to="/" className="truncate font-semibold">{own}</Link> : <Link to="/" aria-label="Saarthi home"><Mark className="sm:hidden" /><Wordmark className="hidden sm:inline-flex" /></Link>}
           {user ? (
             <nav className="flex items-center gap-1 text-sm sm:gap-2">
-              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to={homeFor(user.role)}><Avatar name={user.name} size={24} />My space</Link></Button>
+              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to={homeFor(user.role)}><Avatar name={user.name} size={24} />{t("lySpace")}</Link></Button>
               <Bell />
-              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to="/account">Account</Link></Button>
-              <Button variant="outline" className="whitespace-nowrap px-3 sm:px-4" onClick={() => void logout()}>Log out</Button>
+              <Button variant="ghost" className="whitespace-nowrap px-2 sm:px-4" asChild><Link to="/account">{t("lyAccount")}</Link></Button>
+              <Button variant="outline" className="whitespace-nowrap px-3 sm:px-4" onClick={() => { setStillIn(false); logout().catch(() => setStillIn(true)); }}>{t("lyLogout")}</Button>
             </nav>
           ) : (
             <>
@@ -66,6 +72,8 @@ export function Layout() {
           </nav>
         )}
       </header>
+      {stillIn && <p role="alert" className="border-b bg-destructive/5 px-4 py-2 text-center text-sm text-destructive">{t("lyLogoutFailed")}</p>}
+      {user && signedOut === "expired" && <SignBackIn />}
       {user?.role === "client" && (
         <div className="print:hidden border-b bg-primary-soft text-sm text-center px-4 py-2">
           <p className="font-medium">{user.language === "hi" ? CRISIS_NOTICE_HI : CRISIS_NOTICE}</p>

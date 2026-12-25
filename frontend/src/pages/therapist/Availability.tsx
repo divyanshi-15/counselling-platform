@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { abroad } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { Shell, fmt, type Schemas } from "./common";
 
@@ -106,6 +107,7 @@ function Body() {
         </div>
         <Button disabled={busy || !when}>Add slot</Button>
       </form>
+      {abroad && <p className="text-sm text-muted-foreground">Your device is set to {abroad}: single slots and the list below follow that clock. Weekly hours are Indian time.</p>}
       {actionError != null && <ErrorMsg error={actionError} />}
       {loading && !data ? <Loading /> : error != null || !data ? <ErrorMsg error={error} /> : data.items.length === 0 ? <Empty>No upcoming slots.</Empty> : (
         <ul className="divide-y rounded-xl border bg-card">

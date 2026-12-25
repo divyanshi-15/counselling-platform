@@ -6,11 +6,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { CrisisBox, fmt, RequireClient, type Schemas } from "./common";
 
 type Test = Schemas["InstrumentOut"];
-const day = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" });
+const day = (iso: string) => dayText(iso, document.documentElement.lang);
 
 function Scores({ r }: { r: Schemas["ScreeningResult"] }) {
   return <span className="font-medium">{r.scales.map((s) => `${r.scales.length > 1 ? `${s.name} ` : ""}${s.score}/${s.max}`).join(" · ")}</span>;

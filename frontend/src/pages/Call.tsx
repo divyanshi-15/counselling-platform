@@ -16,7 +16,7 @@ import { useRecorder } from "@/lib/useRecorder";
 import { cn } from "@/lib/utils";
 import { fmt, RequireClient } from "./client/common";
 import { RequireTherapist } from "./therapist/common";
-import { Intake, Notes } from "./therapist/SessionParts";
+import { Intake, Notes, saveNotes, type Draft } from "./therapist/SessionParts";
 
 type Info = components["schemas"]["CallOut"];
 type Role = "client" | "therapist";
@@ -65,13 +65,23 @@ function CallRoom({ info, role }: { info: Info; role: Role }) {
   const noteTaker = (path: string, json?: unknown) => api<{ status: string }>(`/bookings/${info.booking_id}/note-taker/${path}`, { method: "POST", ...(json ? { json } : {}) })
     .then((r) => setNotes(r.status)).catch(setError);
   async function stopNotes() { setError(null); try { await recorder.finish(); } catch (e) { setError(e); } }
-  async function endCall() { if (notes === "recording") await stopNotes(); call.end(); }
+  const draft = useRef<Draft>({ text: "", source: "typed", dirty: false });
+  const [unsaved, setUnsaved] = useState(false);
+  const over = ["ended", "replaced", "refused"].includes(call.phase);
+  const keepNotes = useCallback(async () => {
+    const d = draft.current;
+    if (!d.dirty || !d.text.trim()) return;
+    try { await saveNotes(String(info.booking_id), d); if (draft.current.text === d.text) draft.current = { ...d, dirty: false }; setUnsaved(false); } catch { setUnsaved(true); }
+  }, [info.booking_id]);
+  useEffect(() => { if (over && role === "therapist") void keepNotes(); }, [over, role, keepNotes]);  // however it ended
+  async function endCall() { await keepNotes(); if (notes === "recording") await stopNotes(); call.end(); }
   const home = role === "client" ? "/client" : `/therapist/bookings/${info.booking_id}`;
 
   if (call.phase === "ended" || call.phase === "replaced" || call.phase === "refused") return (
     <Card><CardContent className="space-y-3 pt-6">
       <p role="status" className="font-medium">{call.phase === "ended" ? t("callEnded") : call.phase === "replaced" ? t("callReplaced") : call.reason || t("callFailed")}</p>
-      {call.phase === "ended" && role === "therapist" && <p className="text-sm text-muted-foreground">Your notes{notes && notes !== "declined" ? " and the note-taker's draft" : ""} are on the session page.</p>}
+      {unsaved && <div className="space-y-2 rounded-lg border border-amber-400 p-3"><p role="alert" className="text-sm font-medium">Your notes could not be saved yet. They are still here.</p><Notes bookingId={String(info.booking_id)} draft={draft} /></div>}
+      {call.phase === "ended" && role === "therapist" && !unsaved && <p className="text-sm text-muted-foreground">Your notes{notes && notes !== "declined" ? " and the note-taker's draft" : ""} are on the session page.</p>}
       <div className="flex flex-wrap gap-2">
         <Button asChild><Link to={home}>{role === "client" ? t("moveBack") : "Open session page"}</Link></Button>
         {call.phase !== "ended" && <Button variant="outline" onClick={() => location.reload()}>{t("callAgain")}</Button>}
@@ -128,7 +138,7 @@ function CallRoom({ info, role }: { info: Info; role: Role }) {
               : <><p className="text-muted-foreground">{notes === "declined" || notes === "withdrawn" ? `${info.other_name} said no. Nothing is recorded.` : "Drafts notes from the session for you to edit. Your client is asked first."}</p>
                   <Button variant="outline" disabled={call.phase !== "live"} onClick={() => void noteTaker("request")}>{notes ? "Ask again" : "Ask to use it"}</Button></>}
           </CardContent></Card>
-          <Card><CardHeader><CardTitle>Notes</CardTitle></CardHeader><CardContent><Notes bookingId={String(info.booking_id)} rows={6} /></CardContent></Card>
+          <Card><CardHeader><CardTitle>Notes</CardTitle></CardHeader><CardContent><Notes bookingId={String(info.booking_id)} rows={6} draft={draft} /></CardContent></Card>
           <Card><CardHeader><CardTitle>Intake</CardTitle></CardHeader><CardContent className="max-h-64 overflow-y-auto"><Intake bookingId={String(info.booking_id)} /></CardContent></Card>
           <Button variant="outline" asChild><Link to={`/therapist/clients/${info.client_id}`} target="_blank">Open client file</Link></Button>
         </aside>

@@ -11,11 +11,12 @@ import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useT, type Key } from "@/lib/i18n";
 import { rupees } from "@/lib/money";
+import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import { RequireClient, type Schemas } from "./common";
 
 type Inv = Schemas["InvoiceOut"];
-const day = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" });
+const day = (iso: string) => dayText(iso, document.documentElement.lang);
 
 function List() {
   const t = useT();

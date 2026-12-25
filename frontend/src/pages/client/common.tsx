@@ -3,6 +3,7 @@ import type { components } from "@/api/schema";
 import { Navigate } from "react-router-dom";
 import { Loading } from "@/components/states";
 import { useAuth } from "@/lib/auth";
+import { timeText } from "@/lib/utils";
 
 export function RequireClient({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -20,6 +21,6 @@ export function CrisisBox({ message }: { message: string }) {
   );
 }
 
-export const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+export const fmt = (iso: string) => timeText(iso, document.documentElement.lang);
 
 export type Schemas = components["schemas"];

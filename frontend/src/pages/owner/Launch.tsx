@@ -216,6 +216,7 @@ function Body({ id }: { id: string }) {
     try { setRun(await api<Run>(`/owner/practices/${id}/launch/run`, { method: "POST", json: { idea } })); }
     catch (e) { setError(e); } finally { setStarting(false); }
   }
+  if (state.error != null) return <ErrorMsg error={state.error} />;  // not this owner's practice: no form either
   const action = run?.action ?? (run && run.status !== "complete" ? null : state.data?.latest ?? null);
   const latest = state.data?.latest && state.data.latest.id === action?.id ? state.data.latest : action;
 

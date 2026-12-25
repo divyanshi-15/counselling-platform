@@ -26,7 +26,7 @@ function Threads({ base }: { base: string }) {
   return (
     <div className="space-y-4">
       <PageHeader title={t("msgTitle")} />
-      {data.items.length === 0 ? <Empty>{t("msgNobody")}</Empty> : (
+      {data.items.length === 0 ? <Empty>{base.startsWith("/therapist") ? "Clients appear here once they have booked a session with you." : t("msgNobody")}</Empty> : (
         <ul className="divide-y rounded-xl border bg-card">{data.items.map((p) => (
           <li key={p.user_id}><Link to={`${base}/${p.user_id}`} className="flex items-center gap-3 p-4 hover:bg-primary-soft">
             <Avatar name={p.name} size={36} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span>
@@ -107,7 +107,7 @@ function Thread({ id, base, client }: { id: string; base: string; client: boolea
             {m.flagged && <p className="font-semibold text-red-700">Risk language</p>}
             {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
             {m.file && <a className="flex items-center gap-2 break-all underline" href={`/api/messages/${id}/files/${m.file.id}`} download><Paperclip className="h-4 w-4 shrink-0" />{m.file.name} ({Math.max(1, Math.round(m.file.size / 1024))} KB)</a>}
-            <p className={cn("mt-1 text-xs", m.mine ? "opacity-80" : "text-muted-foreground")}>{fmt(m.created_at)}{m.mine && m.read ? ` · ${t("msgRead")}` : ""}</p>
+            <p className={cn("mt-1 text-xs", m.mine ? "" : "text-muted-foreground")}>{fmt(m.created_at)}{m.mine && m.read ? ` · ${t("msgRead")}` : ""}</p>
           </div>
         ))}
         <div ref={end} />

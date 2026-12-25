@@ -126,6 +126,8 @@ def test_fake_llm_guard(monkeypatch):
         monkeypatch.setenv("APP_ENV", env); monkeypatch.setenv("DEMO_MODE", demo); monkeypatch.setenv("FAKE_LLM", fake)
         fake_llm.assert_safe_config()
     monkeypatch.setenv("FAKE_LLM", "1"); monkeypatch.setenv("DEMO_MODE", "1"); monkeypatch.setenv("APP_ENV", "production")
+    for name in ("POSTGRES_PASSWORD", "APP_DB_PASSWORD"):  # production refuses the example ones
+        monkeypatch.setenv(name, "a-long-random-value-for-this-test")
     with TestClient(app) as c:
         assert c.get("/health").status_code == 200
 

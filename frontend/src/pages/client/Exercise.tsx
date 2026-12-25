@@ -30,7 +30,7 @@ function Body() {
   }
 
   if (res?.status === "crisis") return <CrisisBox message={res.message ?? ""} />; // nothing else shown
-  if (res) return <div className="space-y-3"><p>Check-in saved.</p><Button asChild><Link to="/client">Back to dashboard</Link></Button></div>;
+  if (res) return <div className="space-y-3"><p>{t("exSaved")}</p><Button asChild><Link to="/client">{t("toHome")}</Link></Button></div>;
   if (ex.loading) return <Loading />;
   if (ex.error != null || !ex.data) return <ErrorMsg error={ex.error} />;
   return (
@@ -47,7 +47,7 @@ function Body() {
         </div>
       ))}
       {error != null && <ErrorMsg error={error} />}
-      <Button disabled={busy}>{busy ? "Saving…" : "Save check-in"}</Button>
+      <Button disabled={busy}>{busy ? t("wait") : t("exSave")}</Button>
     </form>
   );
 }

@@ -16,7 +16,7 @@ export function TherapistCard({ t, showPractice = false }: { t: TherapistItem; s
         {showPractice && t.practice && <Link className="text-primary underline" to={`/p/${t.practice.slug}`}>{t.practice.name}</Link>}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           <Button asChild variant="outline"><Link to={`/therapists/${t.id}`}>View profile</Link></Button>
-          <Button asChild><Link to={user?.role === "client" ? `/client/book/${t.id}` : "/signup"}>Book a session</Link></Button>
+          <Button asChild><Link to={user?.role === "client" ? `/client/book/${t.id}` : `/signup?next=${encodeURIComponent(`/client/book/${t.id}`)}`}>Book a session</Link></Button>
         </div>
       </CardContent>
     </Card>

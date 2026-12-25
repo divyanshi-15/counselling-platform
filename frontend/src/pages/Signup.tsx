@@ -14,7 +14,7 @@ export default function Signup() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const asked = params.get("next") ?? "";
-  const next = /^\/(join|match)(\/[A-Za-z0-9]*)?$/.test(asked) ? asked : null;  // only our own pages
+  const next = /^\/((join|match)(\/[A-Za-z0-9]*)?|client\/book\/\d+(\?slot=\d+)?)$/.test(asked) ? asked : null;  // only our own pages
   const preset = ({ therapist: "therapist", practice: "practice_owner", client: "client" } as Record<string, string>)[params.get("role") ?? ""] ?? "client";
   const [f, setF] = useState({ name: "", email: "", password: "", role: preset, language: "en" });
   const [error, setError] = useState<unknown>(null);
@@ -51,7 +51,7 @@ export default function Signup() {
         <Button className="w-full" disabled={busy}>Create account</Button>
       </form>
       <GoogleButton role={f.role} />
-      <p className="text-sm">Have an account? <Link className="text-primary underline" to="/login">Log in</Link></p>
+      <p className="text-sm">Have an account? <Link className="text-primary underline" to={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Log in</Link></p>
     </div>
   );
 }

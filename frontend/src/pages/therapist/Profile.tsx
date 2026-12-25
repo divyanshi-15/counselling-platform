@@ -74,9 +74,8 @@ function StatusBanner({ v }: { v: Verification }) {
   );
 }
 
-function ProfileForm({ profile, onSaved }: { profile: ProfileData; onSaved: () => void }) {
+function ProfileForm({ profile, onSaved, saved, setSaved }: { profile: ProfileData; onSaved: () => void; saved: boolean; setSaved: (v: boolean) => void }) {
   const { busy, error, run } = useAction();
-  const [saved, setSaved] = useState(false);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [langs, setLangs] = useState<string[]>(profile.languages ?? []);
   const [spec, setSpec] = useState((profile.specialisations ?? []).join(", "));
@@ -270,6 +269,7 @@ function Body() {
   const { user } = useAuth();
   const verification = useFetch<Verification>("/therapists/me/verification");
   const profile = useFetch<ProfileData>("/therapists/me/profile");
+  const [saved, setSaved] = useState(false);  // here, because the form starts afresh with what was saved
   const reload = () => { verification.reload(); profile.reload(); };
   const v = verification.data, p = profile.data;
   return (
@@ -284,7 +284,7 @@ function Body() {
           <>
             <StatusBanner v={v} />
             <PracticeNote p={p} v={v} />
-            <Section title="Profile" hint="Shown on your public profile once you are verified."><ProfileForm key={JSON.stringify([p.bio, p.fee])} profile={p} onSaved={reload} /></Section>
+            <Section title="Profile" hint="Shown on your public profile once you are verified."><ProfileForm key={JSON.stringify([p.bio, p.fee])} profile={p} onSaved={reload} saved={saved} setSaved={setSaved} /></Section>
             <EducationSection v={v} locked={v.status === "submitted" || v.status === "rejected"} reload={reload} />
             <LicenseSection v={v} locked={v.status === "submitted" || v.status === "rejected"} reload={reload} />
             <DocumentSection v={v} reload={reload} />

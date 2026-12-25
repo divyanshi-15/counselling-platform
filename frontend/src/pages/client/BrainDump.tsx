@@ -6,12 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/input";
 import { ErrorMsg } from "@/components/states";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { CrisisBox, RequireClient, type Schemas } from "./common";
 
 type Res = Schemas["BrainDumpOut"];
 const MAX = 2000;
 
 function Body() {
+  const t = useT();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -27,22 +29,22 @@ function Body() {
   if (res?.status === "crisis") return <CrisisBox message={res.message} />; // nothing else shown
   if (res) return (
     <div className="space-y-3">
-      <p className="text-lg font-medium">{res.status === "shared" ? res.message : "Shared with your therapist"}</p>
+      <p className="text-lg font-medium">{res.status === "shared" ? res.message : t("bdShared")}</p>
       {res.status !== "shared" && <p className="text-sm text-muted-foreground">{res.message}</p>}
-      <Button asChild><Link to="/client">Back to dashboard</Link></Button>
+      <Button asChild><Link to="/client">{t("toHome")}</Link></Button>
     </div>
   );
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4">
-      <PageHeader title="Brain dump" />
-      <p className="text-sm text-muted-foreground">Write whatever is on your mind. Your therapist will see it.</p>
+      <PageHeader title={t("bdTitle")} />
+      <p className="text-sm text-muted-foreground">{t("bdHint")}</p>
       <div className="space-y-1">
-        <Label htmlFor="text">What is on your mind?</Label>
+        <Label htmlFor="text">{t("bdLabel")}</Label>
         <Textarea id="text" required rows={8} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} />
         <p className="text-right text-xs text-muted-foreground">{text.length}/{MAX}</p>
       </div>
       {error != null && <ErrorMsg error={error} />}
-      <Button disabled={busy || !text.trim()}>{busy ? "Sending…" : "Share with my therapist"}</Button>
+      <Button disabled={busy || !text.trim()}>{busy ? t("sending") : t("bdShare")}</Button>
     </form>
   );
 }

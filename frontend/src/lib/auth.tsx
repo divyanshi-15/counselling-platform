@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, SIGNED_OUT, type User } from "./api";
+import { api, ApiError, SIGNED_IN, SIGNED_OUT, type User } from "./api";
 import { stopPush } from "./push";
 
 interface AuthState {
@@ -41,14 +41,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [signedOut, setSignedOut] = useState<AuthState["signedOut"]>("no");
 
   useEffect(() => {
-    api<User>("/auth/me")
-      .then(setUser)
-      .catch((e) => { if (!(e instanceof ApiError && e.status === 401)) console.error(e); })
-      .finally(() => setLoading(false));
+    let timer = 0;
+    const waits = [1000, 3000, 6000];  // an update of the site takes a few seconds: that is no reason to look signed out
+    const ask = () => void api<User>("/auth/me").then((u) => { setUser(u); setLoading(false); }).catch((e) => {
+      const wait = e instanceof ApiError && e.status === 401 ? undefined : waits.shift();
+      if (wait) timer = window.setTimeout(ask, wait); else setLoading(false);
+    });
+    ask();
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    const expired = () => setUser((u) => { if (u) setSignedOut("expired"); return null; });
+    const expired = () => setSignedOut((s) => (s === "chosen" ? s : "expired"));  // the person stays known, and SignBackIn asks for the password
     window.addEventListener(SIGNED_OUT, expired);
     return () => window.removeEventListener(SIGNED_OUT, expired);
   }, []);
@@ -59,12 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const me = await api<User>("/auth/me");  // also says whether the practice still waits for two-step login
     setSignedOut("no");
     setUser(me);
+    window.dispatchEvent(new Event(SIGNED_IN));
     return me;
   }, []);
   const secondStep = useCallback(async (ticket: string, code: string) => {
     const r = await api<{ user: User }>("/auth/login/second-step", { method: "POST", json: { ticket, code } });
     setSignedOut("no");
     setUser(r.user);
+    window.dispatchEvent(new Event(SIGNED_IN));
     return r.user;
   }, []);
   const endSession = useCallback(() => { setSignedOut("chosen"); setUser(null); }, []);

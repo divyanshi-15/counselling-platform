@@ -1,7 +1,7 @@
 import { LoginRedirect } from "@/components/LoginRedirect";
 import { plain } from "@/lib/evidence";
-import { useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Circle, Copy, FileText, Mail, Sparkles, Trash2, Upload } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { RichEditor, RichText } from "@/components/RichText";
@@ -75,10 +75,12 @@ const toggle = (cur: string[], v: string) => (cur.includes(v) ? cur.filter((x) =
 
 // ---------- 1. details ----------
 
-function DetailsStep({ s, reload }: { s: Setup; reload: () => void }) {
+/** Saves what was typed before moving on. True when the page may change. */
+type Leave = React.RefObject<(() => Promise<boolean>) | null>;
+
+function DetailsStep({ s, reload, leave, saved, setSaved }: { s: Setup; reload: () => void; leave: Leave; saved: boolean; setSaved: (v: boolean) => void }) {
   const d = s.details;
   const { busy, error, run } = useAction();
-  const [saved, setSaved] = useState(false);
   const [f, setF] = useState({
     name: d.name, city: d.city ?? "", address: d.address ?? "", approach: d.approach ?? "", specialisations: (d.specialisations ?? []).join(", "),
     hours: d.hours ?? "", fee_min: d.fee_min?.toString() ?? "", fee_max: d.fee_max?.toString() ?? "", years: d.years_operating?.toString() ?? "",
@@ -87,15 +89,24 @@ function DetailsStep({ s, reload }: { s: Setup; reload: () => void }) {
   const [formats, setFormats] = useState<string[]>(d.session_formats ?? []);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setSaved(false); setF({ ...f, [k]: e.target.value }); };
   const locked = !s.can_edit_details;
+  const typed = JSON.stringify([f, langs, formats]);
+  const [before] = useState(typed);
+  function save() {
+    const words = Object.fromEntries(([["name", f.name], ["city", f.city], ["address", f.address], ["approach", f.approach], ["hours", f.hours]] as const).filter(([, v]) => v.trim()));
+    return run(() => api(`/owner/practices/${s.id}/details`, { method: "PUT", json: {
+      ...words, ...(list(f.specialisations).length ? { specialisations: list(f.specialisations) } : {}), ...(langs.length ? { languages: langs } : {}), ...(formats.length ? { session_formats: formats } : {}),
+      ...(f.fee_min ? { fee_min: Number(f.fee_min) } : {}), ...(f.fee_max ? { fee_max: Number(f.fee_max) } : {}),
+      ...(f.years !== "" ? { years_operating: Number(f.years) } : {}),
+    } }), () => { setSaved(true); reload(); });
+  }
+  useEffect(() => {
+    leave.current = async () => locked || typed === before || save();
+    return () => { leave.current = null; };
+  });
   return (
     <Panel title="Practice details" hint="These details feed your verification and the page draft.">
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); setSaved(false);
-        void run(() => api(`/owner/practices/${s.id}/details`, { method: "PUT", json: {
-          name: f.name, city: f.city, address: f.address, approach: f.approach, hours: f.hours,
-          specialisations: list(f.specialisations), languages: langs, session_formats: formats,
-          ...(f.fee_min ? { fee_min: Number(f.fee_min) } : {}), ...(f.fee_max ? { fee_max: Number(f.fee_max) } : {}),
-          ...(f.years !== "" ? { years_operating: Number(f.years) } : {}),
-        } }), () => { setSaved(true); reload(); }); }}>
+        void save(); }}>
         <fieldset disabled={locked} className="contents">
           <div className="space-y-1"><Label htmlFor="d-name">Practice name</Label><Input id="d-name" required maxLength={255} value={f.name} onChange={set("name")} /></div>
           <div className="space-y-1"><Label htmlFor="d-city">City</Label><Input id="d-city" required maxLength={120} value={f.city} onChange={set("city")} /></div>
@@ -378,7 +389,14 @@ function Stepper({ s, step, onStep }: { s: Setup; step: Step; onStep: (x: Step) 
 
 function Body({ id }: { id: number }) {
   const { data, error, loading, reload } = useFetch<Setup>(`/owner/practices/${id}/setup`);
-  const [step, setStep] = useState<Step>("Details");
+  const [params, setParams] = useSearchParams();
+  const step = STEPS.find((x) => x === params.get("step")) ?? "Details";  // in the address, so a reload or Back stays here
+  const leave = useRef<(() => Promise<boolean>) | null>(null);
+  const [saved, setSaved] = useState(false);
+  async function setStep(to: Step) {
+    if (leave.current && !(await leave.current())) return;
+    setSaved(false); setParams({ step: to });
+  }
   if (loading && !data) return <Loading />;
   if (error != null || !data) return <div className="space-y-3"><ErrorMsg error={error ?? new Error("Practice not found.")} /><Button variant="outline" asChild><Link to="/owner">Back to my practices</Link></Button></div>;
   // keyed on the server state so forms re-initialise after a save, a regenerate or a status change
@@ -390,17 +408,17 @@ function Body({ id }: { id: number }) {
         <h1 className="text-2xl font-semibold">Practice setup · {data.name}</h1>
       </div>
       <StatusBanner s={data} />
-      <Stepper s={data} step={step} onStep={setStep} />
+      <Stepper s={data} step={step} onStep={(x) => void setStep(x)} />
       <div key={`${step}-${key}`}>
-        {step === "Details" && <DetailsStep s={data} reload={reload} />}
+        {step === "Details" && <DetailsStep s={data} reload={reload} leave={leave} saved={saved} setSaved={setSaved} />}
         {step === "Documents" && <DocumentsStep s={data} reload={reload} />}
         {step === "Team" && <TeamStep s={data} reload={reload} />}
         {step === "Page" && <PageStep s={data} reload={reload} />}
         {step === "Submit" && <SubmitStep s={data} reload={reload} />}
       </div>
       <div className="flex justify-between">
-        <Button variant="outline" disabled={step === STEPS[0]} onClick={() => setStep(STEPS[STEPS.indexOf(step) - 1])}>Back</Button>
-        <Button variant="outline" disabled={step === STEPS[STEPS.length - 1]} onClick={() => setStep(STEPS[STEPS.indexOf(step) + 1])}>Next</Button>
+        <Button variant="outline" disabled={step === STEPS[0]} onClick={() => void setStep(STEPS[STEPS.indexOf(step) - 1])}>Back</Button>
+        <Button variant="outline" disabled={step === STEPS[STEPS.length - 1]} onClick={() => void setStep(STEPS[STEPS.indexOf(step) + 1])}>Next</Button>
       </div>
     </div>
   );

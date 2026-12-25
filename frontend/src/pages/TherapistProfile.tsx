@@ -21,7 +21,10 @@ export default function TherapistProfile() {
   if (t.loading) return <Loading />;
   if (t.error != null || !t.data) return <ErrorMsg error={t.error ?? new Error("Therapist not found.")} />;
   const p = t.data;
-  const book = (slot?: number) => user?.role === "client" ? `/client/book/${p.id}${slot ? `?slot=${slot}` : ""}` : "/signup";
+  const book = (slot?: number, way = "/signup") => {  // the chosen time survives signing up or logging in
+    const to = `/client/book/${p.id}${slot ? `?slot=${slot}` : ""}`;
+    return user?.role === "client" ? to : `${way}?next=${encodeURIComponent(to)}`;
+  };
   return (
     <div className="space-y-6">
       <Card><CardHeader><TherapistHeader t={p} size={64} /></CardHeader>
@@ -43,7 +46,7 @@ export default function TherapistProfile() {
             </CardContent></Card>
           ))}
         </div>
-        {!user && <p className="text-sm text-muted-foreground">You'll be asked to <Link className="underline" to="/signup">sign up</Link> or <Link className="underline" to="/login">log in</Link> first.</p>}
+        {!user && <p className="text-sm text-muted-foreground">You'll be asked to <Link className="underline" to={book()}>sign up</Link> or <Link className="underline" to={book(undefined, "/login")}>log in</Link> first.</p>}
       </section>
       {user?.role === "client" && slots.data?.items.length === 0 && <Waitlist therapistId={String(p.id)} />}
       <Packages therapistId={String(p.id)} />
