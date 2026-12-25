@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
 import type { Schemas } from "../client/common";
 
@@ -21,9 +20,6 @@ export function RequireTherapist({ children }: { children: React.ReactNode }) {
   if (user.role !== "therapist") return <Navigate to="/" replace />;
   return <>{children}</>;
 }
-
-const tabs = [["/therapist", "Today", true], ["/therapist/inbox", "Approval inbox", false],
-  ["/therapist/clients", "Clients", false], ["/therapist/bookings", "Bookings", false], ["/therapist/groups", "Groups", false], ["/therapist/messages", "Messages", false], ["/therapist/resources", "Resources", false], ["/therapist/payments", "Payments", false], ["/therapist/availability", "Availability", false], ["/therapist/profile", "Profile and verification", false], ["/therapist/activity", "Agent activity", false]] as const;
 
 function PendingNotice() {
   const { pathname } = useLocation();
@@ -41,14 +37,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <RequireTherapist>
       <div className="space-y-5">
-        <nav className="flex gap-1 overflow-x-auto border-b text-sm" aria-label="Therapist">
-          {tabs.map(([to, label, end]) => (
-            <NavLink key={to} to={to} end={end}
-              className={({ isActive }) => cn("whitespace-nowrap border-b-2 px-3 py-2", isActive ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
         <PendingNotice />
         {children}
       </div>

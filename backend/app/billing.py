@@ -147,14 +147,14 @@ def invoice_for_booking(db: Session, booking: Booking, therapist: TherapistProfi
 
 def late_fee(db: Session, booking: Booking, therapist: TherapistProfile) -> int | None:
     """What cancelling now would cost the client, in paise with tax. None: the practice has no such rule, or no fee to base it on.
-    0: nothing is owed now, because the session came from a package or was already paid."""
+    0: nothing is owed now, because the session came from a package or an employer's programme, or was already paid."""
     with system_privileges(db):
         practice = db.get(Practice, therapist.practice_id)
         details = BillingDetails.model_validate((practice.billing if practice else None) or {})
         if not details.late_cancel_percent:
             return None
         inv = db.scalar(select(Invoice).where(Invoice.booking_id == booking.id, Invoice.status != "void"))
-    if booking.client_package_id is not None or (inv is not None and inv.status != "due"):
+    if booking.client_package_id is not None or booking.programme_id is not None or (inv is not None and inv.status != "due"):
         return 0
     base = inv.subtotal if inv is not None else (therapist.fee or 0) * 100
     if not base:

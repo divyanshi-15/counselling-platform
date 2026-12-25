@@ -54,6 +54,7 @@ from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
 from backend.app.launch_flow import apply_launch_plan
 from backend.app.launch_flow import router as launch_router
+from backend.app.launchpad import router as launchpad_router
 from backend.app.llm_budget import llm_scope
 from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.messages import router as messages_router
@@ -81,6 +82,7 @@ from backend.app.notifications import router as notifications_router
 from backend.app.packages import router as packages_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
+from backend.app.programmes import router as programmes_router
 from backend.app.reach import router as reach_router
 from backend.app.redis_client import redis_status
 from backend.app.resources import router as resources_router
@@ -185,6 +187,8 @@ app.include_router(billing_router)
 app.include_router(gateway_router)
 app.include_router(packages_router)
 app.include_router(move_in_router)
+app.include_router(programmes_router)
+app.include_router(launchpad_router)
 app.include_router(schedule_router)
 app.include_router(groups_router)
 app.include_router(groupcalls_router)

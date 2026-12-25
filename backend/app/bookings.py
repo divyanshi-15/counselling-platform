@@ -12,7 +12,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import outbox, packages
+from backend.app import outbox, packages, programmes
 from backend.app.auth import get_current_user, get_optional_current_user, require_roles
 from backend.app.billing import charge_late_cancellation, invoice_for_booking, late_fee, void_for_booking
 from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text
@@ -288,7 +288,7 @@ def create_booking(
         db.flush()
         events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
         notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
-        if not packages.use_one(db, booking, therapist.id, slot.starts_at):
+        if not programmes.use_one(db, booking, profile, slot.starts_at) and not packages.use_one(db, booking, therapist.id, slot.starts_at):
             invoice_for_booking(db, booking, profile, slot.starts_at)
         db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == current_user.id, WaitlistEntry.therapist_user_id == therapist.id))  # the wait is over
         db.commit()

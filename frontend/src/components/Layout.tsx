@@ -10,6 +10,7 @@ import { Bell } from "@/components/Bell";
 import { Footer } from "@/components/Footer";
 import { Mark, Wordmark } from "@/components/Wordmark";
 import { useSite } from "@/lib/site";
+import { BottomNav, SideNav, useOwnPages } from "@/components/SideNav";
 
 export const CRISIS_NOTICE = "If you are in crisis or thinking of harming yourself, call Tele-MANAS 14416 now.";
 export const SUPPORT_NOTICE = "This is skill-building support, not a replacement for therapy.";
@@ -29,7 +30,8 @@ export function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const wide = pathname === "/" || pathname.startsWith("/directory") || pathname.startsWith("/p/");
-  const box = wide ? "max-w-6xl" : "max-w-5xl";
+  const pages = useOwnPages(user?.role);
+  const box = wide || pages.length ? "max-w-6xl" : "max-w-5xl";
   useEffect(() => setOpen(false), [pathname]);
   return (
     <div className="min-h-screen flex flex-col">
@@ -70,10 +72,14 @@ export function Layout() {
           <p className="text-muted-foreground">{user.language === "hi" ? SUPPORT_NOTICE_HI : SUPPORT_NOTICE}</p>
         </div>
       )}
-      <main className={`mx-auto w-full ${box} flex-1 px-4 py-6 sm:px-6`}>
-        <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
-      </main>
-      <Footer wide={wide} />
+      <div className={`mx-auto flex w-full ${box} flex-1 gap-6 px-4 sm:px-6`}>
+        {pages.length > 0 && <SideNav sections={pages} label={own ?? "Saarthi"} />}
+        <main className="w-full min-w-0 flex-1 py-6">
+          <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
+        </main>
+      </div>
+      <Footer wide={wide || pages.length > 0} />
+      {pages.length > 0 && <BottomNav sections={pages} label={own ?? "Saarthi"} />}
     </div>
   );
 }

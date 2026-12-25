@@ -49,6 +49,8 @@ from backend.app.models import (
     MoodCheckin,
     PasswordResetToken,
     Practice,
+    Programme,
+    ProgrammeMember,
     ReminderPreference,
     Review,
     TherapistProfile,
@@ -270,6 +272,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
                               .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
                               .join(User, User.id == TherapistProfile.user_id).outerjoin(Practice, Practice.id == TherapistProfile.practice_id)
                               .where(Booking.client_id == user.id).order_by(AvailabilitySlot.starts_at)).all()
+        programmes = db.execute(select(ProgrammeMember, Programme.company).join(Programme, Programme.id == ProgrammeMember.programme_id).where(ProgrammeMember.client_id == user.id)).all()
     exercises = db.execute(select(Assignment, func.coalesce(Exercise.title_en, "Task from your therapist")).outerjoin(Exercise, Exercise.id == Assignment.exercise_id)
                            .where(Assignment.client_id == user.id).order_by(Assignment.id)).all()
     checkins = db.execute(select(Checkin, func.coalesce(Exercise.title_en, "Task from your therapist")).join(Assignment, Assignment.id == Checkin.assignment_id)
@@ -302,6 +305,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
             select(Invoice).where(Invoice.client_id == user.id).order_by(Invoice.id))],
         "packages": [{"title": p.title, "sessions": p.sessions, "used": p.used, "use_by": iso(p.expires_on)} for p in db.scalars(
             select(ClientPackage).where(ClientPackage.client_id == user.id).order_by(ClientPackage.id))],
+        "company_programmes": [{"company": company, "sessions_used": m.used, "joined": iso(m.joined_at)} for m, company in programmes],
         "groups": [{"title": title, "shown_name": m.shown_name, "status": m.status, "joined": iso(m.joined_at)} for m, title in db.execute(
             select(GroupMember, Group.title).join(Group, Group.id == GroupMember.group_id).where(GroupMember.client_id == user.id).order_by(GroupMember.id))],
         "waitlist": [{"days": w.days, "parts": w.parts, "since": iso(w.created_at)} for w in db.scalars(select(WaitlistEntry).where(WaitlistEntry.client_id == user.id))],

@@ -13,6 +13,8 @@ export default function Signup() {
   const { login } = useAuth();
   const nav = useNavigate();
   const [params] = useSearchParams();
+  const asked = params.get("next") ?? "";
+  const next = /^\/(join|match)(\/[A-Za-z0-9]*)?$/.test(asked) ? asked : null;  // only our own pages
   const preset = ({ therapist: "therapist", practice: "practice_owner", client: "client" } as Record<string, string>)[params.get("role") ?? ""] ?? "client";
   const [f, setF] = useState({ name: "", email: "", password: "", role: preset, language: "en" });
   const [error, setError] = useState<unknown>(null);
@@ -26,7 +28,7 @@ export default function Signup() {
       await api("/auth/register", { method: "POST", json: f });
       const signedIn = await login(f.email, f.password);
       const role = "role" in signedIn ? signedIn.role : f.role;
-      nav(role === "therapist" && pendingInvite() ? "/invitation" : await landingFor(role));
+      nav(role === "therapist" && pendingInvite() ? "/invitation" : role === "client" && next ? next : await landingFor(role));
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
 

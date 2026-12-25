@@ -95,6 +95,7 @@ TENANT_TABLES: dict[str, Resolver] = {
     "session_packages": _by_therapist_user,
     "client_packages": _by_therapist_user,
     "client_invites": _by_therapist_user,
+    "programme_members": _parent_practice("programmes", "programme_id"),
     "groups": _by_therapist_user,
     "group_meetings": _by_therapist_user,
     "group_members": _by_therapist_user,
@@ -110,7 +111,7 @@ TENANT_TABLES: dict[str, Resolver] = {
 }
 
 # Tables that already carried practice_id before M1-09 (they set it explicitly).
-ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "agent_runs", "jobs", "llm_usage", "contact_messages"}
+ALREADY_SCOPED = {"therapist_profiles", "practice_invites", "pending_actions", "agent_runs", "jobs", "llm_usage", "contact_messages", "programmes"}
 
 # Deliberately not tenant-scoped, with the reason.
 EXEMPT_TABLES: dict[str, str] = {

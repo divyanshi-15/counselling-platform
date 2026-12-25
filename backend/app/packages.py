@@ -87,6 +87,9 @@ def use_one(db: Session, booking: Booking, therapist_user_id: int, starts_at: da
 
 def give_back(db: Session, booking: Booking) -> None:
     """The session was cancelled in time, or by the therapist."""
+    from backend.app import programmes
+
+    programmes.give_back(db, booking)
     if booking.client_package_id is None:
         return
     with system_privileges(db):

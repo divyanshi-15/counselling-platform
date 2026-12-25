@@ -102,6 +102,7 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("refunds", "client_id"): KEEP,
     ("refunds", "therapist_user_id"): KEEP,
     ("client_invites", "accepted_user_id"): DELETE,
+    ("programme_members", "client_id"): DELETE,  # the sessions stay counted on the bookings
     ("client_invites", "therapist_user_id"): DELETE,
     ("client_packages", "client_id"): KEEP,
     ("client_packages", "therapist_user_id"): KEEP,

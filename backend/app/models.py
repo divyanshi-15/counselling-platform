@@ -287,6 +287,7 @@ class Booking(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     client_package_id: Mapped[int | None] = mapped_column(ForeignKey("client_packages.id", ondelete="SET NULL", name="fk_bookings_client_package", use_alter=True), nullable=True)  # paid from this package
+    programme_id: Mapped[int | None] = mapped_column(ForeignKey("programmes.id", ondelete="SET NULL", name="fk_bookings_programme"), nullable=True, index=True)  # paid by an employer
     room_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, default=lambda: secrets.token_hex(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -938,6 +939,36 @@ class ClientPackage(Base):
     used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     expires_on: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class Programme(Base):
+    """An employer pays a practice for its staff's sessions. The practice owner runs it and never learns who joined."""
+    __tablename__ = "programmes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), nullable=False, index=True)
+    company: Mapped[str] = mapped_column(String(120), nullable=False)
+    code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    sessions_each: Mapped[int] = mapped_column(Integer, nullable=False)
+    people: Mapped[int] = mapped_column(Integer, nullable=False)  # the most who can join
+    price: Mapped[int] = mapped_column(Integer, nullable=False)  # paise for each session, before tax
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    report_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class ProgrammeMember(Base):
+    __tablename__ = "programme_members"
+    __table_args__ = (UniqueConstraint("programme_id", "client_id", name="uq_programme_member"), CheckConstraint("used >= 0", name="ck_programme_member_used"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int | None] = mapped_column(ForeignKey("practices.id", ondelete="SET NULL"), nullable=True, index=True)
+    programme_id: Mapped[int] = mapped_column(ForeignKey("programmes.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class ClientInvite(Base):

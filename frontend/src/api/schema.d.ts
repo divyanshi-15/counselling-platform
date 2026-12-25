@@ -1165,6 +1165,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/practices/{practice_id}/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programmes */
+        get: operations["programmes_owner_practices__practice_id__programmes_get"];
+        put?: never;
+        /** Add Programme */
+        post: operations["add_programme_owner_practices__practice_id__programmes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/programmes/{programme_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Programme
+         * @description Nobody else can join and no new session is paid by it. Sessions already booked stay paid.
+         */
+        post: operations["close_programme_owner_programmes__programme_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/programmes/{programme_id}/report-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Report Link
+         * @description A link for the company's HR team. Making a new one stops the old one.
+         */
+        post: operations["make_report_link_owner_programmes__programme_id__report_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Company Report */
+        post: operations["company_report_company_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/programmes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Look Up */
+        get: operations["look_up_programmes__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/programmes/{code}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join */
+        post: operations["join_programmes__code__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Programmes */
+        get: operations["my_programmes_client_programmes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/launchpad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Launchpad */
+        get: operations["launchpad_owner_practices__practice_id__launchpad_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability/weekly": {
         parameters: {
             query?: never;
@@ -4630,6 +4773,33 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** CompanyReportOut */
+        CompanyReportOut: {
+            /** Company */
+            company: string;
+            /** Practice */
+            practice: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Sessions Each */
+            sessions_each: number;
+            /** People */
+            people: number;
+            /** Joined At Least */
+            joined_at_least: number | null;
+            /** Sessions */
+            sessions: number | null;
+            /** Months */
+            months: components["schemas"]["ReportMonth"][];
+        };
         /** CompletenessItem */
         CompletenessItem: {
             /** Label */
@@ -5737,6 +5907,15 @@ export interface components {
             } | null;
             latest: components["schemas"]["PlanActionOut"] | null;
         };
+        /** LaunchpadOut */
+        LaunchpadOut: {
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
         /** LibraryJourney */
         LibraryJourney: {
             /** Id */
@@ -5858,6 +6037,15 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** MonthOut */
+        MonthOut: {
+            /** Month */
+            month: string;
+            /** Sessions */
+            sessions: number;
+            /** Amount */
+            amount: number;
+        };
         /** MonthPoint */
         MonthPoint: {
             /** Month */
@@ -5966,6 +6154,31 @@ export interface components {
         MyGroupsOut: {
             /** Items */
             items: components["schemas"]["MyGroup"][];
+        };
+        /** MyProgramme */
+        MyProgramme: {
+            /** Company */
+            company: string;
+            /** Practice */
+            practice: string;
+            /** Practice Slug */
+            practice_slug: string;
+            /** Sessions Each */
+            sessions_each: number;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Left */
+            left: number;
+            /** Open */
+            open: boolean;
+        };
+        /** MyProgrammesOut */
+        MyProgrammesOut: {
+            /** Items */
+            items: components["schemas"]["MyProgramme"][];
         };
         /** MyReviewOut */
         MyReviewOut: {
@@ -6559,6 +6772,85 @@ export interface components {
             /** Years Experience */
             years_experience?: number | null;
         };
+        /** ProgrammeIn */
+        ProgrammeIn: {
+            /** Company */
+            company: string;
+            /** Sessions Each */
+            sessions_each: number;
+            /** People */
+            people: number;
+            /** Price */
+            price: number | string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+        };
+        /** ProgrammeOut */
+        ProgrammeOut: {
+            /** Id */
+            id: number;
+            /** Company */
+            company: string;
+            /** Code */
+            code: string;
+            /** Join Link */
+            join_link: string;
+            /** Sessions Each */
+            sessions_each: number;
+            /** People */
+            people: number;
+            /** Price */
+            price: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Open */
+            open: boolean;
+            /** Joined At Least */
+            joined_at_least: number | null;
+            /** Sessions */
+            sessions: number;
+            /** Months */
+            months: components["schemas"]["MonthOut"][];
+            /** Has Report Link */
+            has_report_link: boolean;
+        };
+        /** ProgrammePreview */
+        ProgrammePreview: {
+            /** Company */
+            company: string;
+            /** Practice */
+            practice: string;
+            /** Practice Slug */
+            practice_slug: string;
+            /** Sessions Each */
+            sessions_each: number;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+        };
+        /** ProgrammesOut */
+        ProgrammesOut: {
+            /** Items */
+            items: components["schemas"]["ProgrammeOut"][];
+        };
         /** PublicFaq */
         PublicFaq: {
             /**
@@ -6836,6 +7128,23 @@ export interface components {
             daily_checkin: boolean;
             /** Exercise Nudges */
             exercise_nudges: boolean;
+        };
+        /** ReportLinkOut */
+        ReportLinkOut: {
+            /** Link */
+            link: string;
+        };
+        /** ReportMonth */
+        ReportMonth: {
+            /** Month */
+            month: string;
+            /** Sessions */
+            sessions: number | null;
+        };
+        /** ReportTokenIn */
+        ReportTokenIn: {
+            /** Token */
+            token: string;
         };
         /** RequiredDocOut */
         RequiredDocOut: {
@@ -7333,6 +7642,25 @@ export interface components {
             status: string;
             /** Part */
             part?: number | null;
+        };
+        /** Step */
+        Step: {
+            /** Key */
+            key: string;
+            /** Done */
+            done: boolean;
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
+            /**
+             * Optional
+             * @default false
+             */
+            optional: boolean;
+            /** Link */
+            link?: string | null;
         };
         /** StepIn */
         StepIn: {
@@ -10154,6 +10482,280 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    programmes_owner_practices__practice_id__programmes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_programme_owner_practices__practice_id__programmes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_programme_owner_programmes__programme_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_report_link_owner_programmes__programme_id__report_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_report_company_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_up_programmes__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_programmes__code__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProgrammesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_programmes_client_programmes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProgrammesOut"];
+                };
+            };
+        };
+    };
+    launchpad_owner_practices__practice_id__launchpad_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchpadOut"];
+                };
             };
             /** @description Validation Error */
             422: {

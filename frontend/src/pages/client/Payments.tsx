@@ -24,13 +24,24 @@ function List() {
   if (error != null || !data) return <ErrorMsg error={error} />;
   return (
     <div className="space-y-4"><PageHeader title={t("payTitle")} />
-      <MyPackages />
+      <MyProgrammes /><MyPackages />
       {data.items.length === 0 ? <Empty>{t("payNone")}</Empty> : <ul className="space-y-2">{data.items.map((i) => (
         <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm">
           <span><span className="font-medium">{rupees(i.total)}</span> · {i.description}<span className="block text-muted-foreground">{i.number} · {i.therapist} · {day(i.created_at)}</span></span>
           <span className="flex items-center gap-2"><Badge>{t(`pay_${i.status}` as Key)}</Badge><Button variant={i.status === "due" ? "default" : "outline"} asChild><Link to={`/client/invoices/${i.id}`}>{t(i.status === "due" ? "payNow" : "open")}</Link></Button></span>
         </li>))}</ul>}
     </div>
+  );
+}
+
+function MyProgrammes() {
+  const t = useT();
+  const { data } = useFetch<Schemas["MyProgrammesOut"]>("/client/programmes");
+  return (
+    <section className="space-y-2 text-sm">{data?.items.map((p, n) => <p key={n} className="rounded-lg border bg-card p-3 font-medium">{p.open
+      ? t("coLeft").replace("{company}", p.company).replace("{left}", String(p.left)).replace("{n}", String(p.sessions_each)).replace("{practice}", p.practice).replace("{day}", day(`${p.ends_on}T00:00:00`))
+      : t("coEnded").replace("{company}", p.company)}</p>)}
+      <p><Link className="underline" to="/join">{t("coHave")}</Link></p></section>
   );
 }
 

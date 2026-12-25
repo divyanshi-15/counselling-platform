@@ -19,6 +19,12 @@ const Signup = lazy(() => import("@/pages/Signup"));
 const PracticePage = lazy(() => import("@/pages/PracticePage"));
 const Owner = lazy(() => import("@/pages/owner/Owner"));
 const PracticeSetup = lazy(() => import("@/pages/owner/Setup"));
+const OwnerPayments = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerPayments })));
+const OwnerCompanies = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerCompanies })));
+const OwnerAddress = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerAddress })));
+const OwnerEnquiries = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerEnquiries })));
+const JoinProgramme = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.JoinProgramme })));
+const CompanyReport = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.CompanyReport })));
 const Launch = lazy(() => import("@/pages/owner/Launch"));
 const Continue = lazy(() => import("@/pages/Continue"));
 const Clients = lazy(() => import("@/pages/therapist/Clients"));
@@ -132,6 +138,12 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/therapist/session/:bookingId" element={<TherapistCall />} />
             <Route path="/therapist/clients/:clientId" element={<TherapistClient />} />
             <Route path="/owner" element={<Owner />} />
+            <Route path="/owner/payments" element={<OwnerPayments />} />
+            <Route path="/owner/companies" element={<OwnerCompanies />} />
+            <Route path="/owner/web-address" element={<OwnerAddress />} />
+            <Route path="/owner/enquiries" element={<OwnerEnquiries />} />
+            <Route path="/join/:code?" element={<JoinProgramme />} />
+            <Route path="/company-report" element={<CompanyReport />} />
             <Route path="/owner/setup/:id" element={<PracticeSetup />} />
             <Route path="/owner/launch/:id" element={<Launch />} />
             <Route path="/therapist/clients" element={<Clients />} />
