@@ -37,6 +37,9 @@ async def _run_claimed(job_id: int, job: Any) -> None:
         if handler is None:
             raise LookupError(f"no handler registered for job kind '{job.kind}'")
         await asyncio.wait_for(asyncio.to_thread(handler, dict(job.payload)), timeout=jobs.TIMEOUTS.get(job.kind, jobs.JOB_TIMEOUT_SECONDS))
+    except asyncio.CancelledError:  # a deploy or a restart; arq runs it again at once
+        await asyncio.shield(asyncio.to_thread(jobs.release, job_id))
+        raise
     except Exception as exc:  # noqa: BLE001 - every failure is recorded, then retried or dead-lettered
         delay = await asyncio.to_thread(jobs.fail, job_id, exc)
         if delay is None:
@@ -70,6 +73,7 @@ async def relay_outbox(ctx: dict[str, Any]) -> int:
 
 async def erasures(ctx: dict[str, Any]) -> int:
     """Accounts whose grace period ended, and records whose retention period ended."""
+    await asyncio.to_thread(jobs.forget_old)
     return await asyncio.to_thread(erasure.enqueue_due)
 
 

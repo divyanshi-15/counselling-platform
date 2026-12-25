@@ -1,0 +1,37 @@
+# What a real server adds. scripts/server-setup.sh turns it on with COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml in .env.
+x-logs: &logs
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  postgres:
+    mem_limit: 3g
+    shm_size: 256m
+    logging: *logs
+  redis:
+    mem_limit: 512m
+    logging: *logs
+  api:
+    user: "1000:1000"
+    environment: &no_owner
+      POSTGRES_PASSWORD: ""  # only the migration step may act as the database owner, so row-level security cannot be stepped around from here
+      HOME: /tmp
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+    logging: *logs
+  worker:
+    user: "1000:1000"
+    environment: *no_owner
+    mem_limit: 4g
+    logging: *logs
+  turn:
+    mem_limit: 512m
+    logging: *logs
+  caddy:
+    mem_limit: 512m
+    logging: *logs

@@ -11,11 +11,12 @@ import logging
 import os
 import random
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from arq.connections import RedisSettings, create_pool
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
 from backend.app.db import SessionLocal
@@ -81,12 +82,16 @@ def _redis_settings() -> RedisSettings:
     return RedisSettings.from_dsn(redis_url())
 
 
+DELIVERY_SECONDS = 1.5  # somebody is waiting for their page; the sweeper delivers whatever could not be handed over in time
+
+
 def arq_id(job_id: int) -> str:
     return f"job:{job_id}"
 
 
 async def _deliver(job_id: int, defer_seconds: float = 0) -> bool:
-    pool = await create_pool(_redis_settings(), default_queue_name=os.getenv("JOBS_QUEUE", "arq:queue"))
+    quick = replace(_redis_settings(), conn_timeout=1, conn_retries=0)
+    pool = await create_pool(quick, default_queue_name=os.getenv("JOBS_QUEUE", "arq:queue"))
     try:
         # Same _job_id twice is a no-op, which is what makes redelivery by the sweeper safe.
         await pool.enqueue_job(JOB_FUNCTION, job_id, _job_id=arq_id(job_id), _defer_by=defer_seconds or None)
@@ -100,7 +105,7 @@ def deliver(job_id: int, defer_seconds: float = 0) -> bool:
     if not redis_url():
         return False
     try:
-        return asyncio.run(_deliver(job_id, defer_seconds))
+        return asyncio.run(asyncio.wait_for(_deliver(job_id, defer_seconds), DELIVERY_SECONDS))
     except Exception:
         log.warning("job %s not delivered to Redis; the sweeper will retry", job_id)
         return False
@@ -152,6 +157,20 @@ def finish(job_id: int) -> None:
     with SessionLocal() as db:
         db.execute(update(Job).where(Job.id == job_id).values(status="succeeded", finished_at=_now(), updated_at=_now(), last_error=None))
         db.commit()
+
+
+def release(job_id: int) -> None:
+    """The worker is being stopped in the middle of this job: put it back, so it does not wait to be found abandoned."""
+    with SessionLocal() as db:
+        db.execute(update(Job).where(Job.id == job_id, Job.status == "running").values(status="queued", updated_at=_now()))
+        db.commit()
+
+
+def forget_old(days: int = 30) -> int:
+    with SessionLocal() as db:
+        gone = db.execute(delete(Job).where(Job.status == "succeeded", Job.finished_at < _now() - timedelta(days=days)).returning(Job.id)).all()
+        db.commit()
+        return len(gone)
 
 
 def fail(job_id: int, error: BaseException) -> float | None:
@@ -208,6 +227,12 @@ def stale_job_ids(*, queued_after: timedelta = timedelta(minutes=2)) -> list[int
             Job.status == "running", Job.updated_at < now - timedelta(seconds=JOB_TIMEOUT_SECONDS + 60))).all()
         orphaned = [i for i, kind, at in running if at < now - timedelta(seconds=TIMEOUTS.get(kind, JOB_TIMEOUT_SECONDS) + 60)]
         if orphaned:
+            # A job that takes the worker down with it every time is given up, like one that fails every time.
+            dead = db.scalars(update(Job).where(Job.id.in_(orphaned), Job.attempts >= Job.max_tries).values(
+                status="dead", dead_at=now, finished_at=now, updated_at=now, last_error="The worker stopped while running this job").returning(Job.id)).all()
+            orphaned = [i for i in orphaned if i not in dead]
             db.execute(update(Job).where(Job.id.in_(orphaned)).values(status="queued", updated_at=now))
             db.commit()
+            if dead:
+                log.error("jobs given up after stopping the worker each time: %s", list(dead))
     return [*waiting, *orphaned]

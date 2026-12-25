@@ -11,14 +11,15 @@ import secrets
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.auth import get_current_user, require_roles
+from backend.app.crypto import decrypt_bytes, encrypt_bytes
 from backend.app.db import get_db
 from backend.app.models import (
     AuditLog,
@@ -34,6 +35,7 @@ from backend.app.schemas import TherapistProfileOut
 
 router = APIRouter(tags=["verification"])
 
+FILE_PURPOSE = "verification_file"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_DOCS_PER_THERAPIST = 10
 DOC_TYPES = ("degree_certificate", "registration_certificate", "identity_proof", "other")
@@ -289,7 +291,7 @@ def store_file(db: Session, owner_type: str, owner_id: int, doc_type: str, filen
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "wb") as f:
-        f.write(data)
+        f.write(encrypt_bytes(data, FILE_PURPOSE))
     doc = VerificationDocument(owner_type=owner_type, owner_id=owner_id, doc_type=doc_type,
                                filename=clean_filename(filename), content_type=content_type, size=len(data),
                                storage_key=key)
@@ -495,8 +497,11 @@ def download_document(doc_id: int, db: Session = Depends(get_db),
                             entity_type="therapist_profile" if profile is not None else "practice", entity_id=entity.id,
                             details={"document_id": doc.id}))
             db.commit()
-    return FileResponse(path, media_type=doc.content_type, filename=doc.filename,
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    data = path.read_bytes()
+    if len(data) != doc.size:  # stored before these files were sealed: exactly the bytes that were uploaded
+        data = decrypt_bytes(data, FILE_PURPOSE)
+    return Response(data, media_type=doc.content_type, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(doc.filename)}",
+                                                                "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 # ---------- therapist: submit ----------

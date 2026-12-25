@@ -15,6 +15,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from backend.app.clinical import crisis_heard
+from backend.app.exercises import with_notice
+from backend.app.logging_config import log_context
+from backend.app.safety import crisis_message
+
 log = logging.getLogger(__name__)
 JSON_LIMIT, UPLOAD_LIMIT = 1024 * 1024, 6 * 1024 * 1024
 _SUSPECT = re.compile(rb"\\u(?:0000|[dD][89a-fA-F])")
@@ -87,7 +92,18 @@ def _invalid(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse({"detail": [clean({"type": e["type"], "loc": [p if isinstance(p, int) else str(p)[:100] for p in e["loc"]], "msg": e["msg"][:300]}) for e in errors]}, status_code=422)
 
 
+def crisis_reply() -> JSONResponse | None:
+    """The fixed message, when a client's words were a crisis and then something broke. No alert could be saved, and the
+    message says so. Both languages, because who is asking may be the very thing that could not be read."""
+    if not crisis_heard.get() or log_context().get("role") not in ("client", None):
+        return None
+    log.error("a crisis message was answered but the alert could not be saved")
+    return JSONResponse(with_notice({"status": "crisis", "message": crisis_message("en", alerted=False) + "\n\n" + crisis_message("hi", alerted=False)}))
+
+
 def _impossible(request: Request, exc: Exception) -> JSONResponse:
+    if (reply := crisis_reply()) is not None:
+        return reply
     log.info("impossible value refused: %s", type(exc).__name__)
     return JSONResponse({"detail": "One of these values is not possible"}, status_code=422)
 

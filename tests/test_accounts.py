@@ -170,6 +170,8 @@ def test_other_sites_cannot_send_changes_with_a_visitors_cookie() -> None:
 
 
 def test_production_refuses_the_placeholder_signing_secret(monkeypatch) -> None:
+    for name in ("POSTGRES_PASSWORD", "APP_DB_PASSWORD"):
+        monkeypatch.setenv(name, "private")
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setattr(security, "settings", replace(settings, jwt_secret="change-me-in-production"))
     with pytest.raises(security.UnsafeConfigError):

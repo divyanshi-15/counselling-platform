@@ -1,6 +1,8 @@
-"""Create an admin user: python -m backend.scripts.create_admin EMAIL PASSWORD. Only way (besides seed) to get an admin."""
+"""Create an admin user: python -m backend.scripts.create_admin EMAIL [--reset]. Only way (besides seed) to get an admin.
+The password is asked for, so it is not left in the shell history. --reset gives an existing admin a new one and signs them out."""
 from __future__ import annotations
 
+import getpass
 import sys
 
 from sqlalchemy import select
@@ -23,12 +25,27 @@ def create_admin(db, email: str, password: str) -> User:
     return user
 
 
+def reset_admin(db, email: str, password: str) -> User:
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    user = db.scalar(select(User).where(User.email == email.lower(), User.role == UserRole.admin))
+    if user is None:
+        raise ValueError("There is no admin with this email")
+    user.password_hash, user.token_version = hash_password(password), user.token_version + 1
+    db.commit()
+    return user
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or not sys.argv[1] or not sys.argv[2]:
-        sys.exit("usage: make create-admin EMAIL=... PASSWORD=...")
+    args = [a for a in sys.argv[1:] if a and a != "--reset"]
+    if len(args) != 1:
+        sys.exit("usage: make create-admin EMAIL=...   (or make reset-admin EMAIL=...)")
+    secret = getpass.getpass("Password (8 or more characters): ")
+    if secret != getpass.getpass("The same password again: "):
+        sys.exit("The two passwords are different")
     with SessionLocal() as session:
         try:
-            create_admin(session, sys.argv[1], sys.argv[2])
+            (reset_admin if "--reset" in sys.argv else create_admin)(session, args[0], secret)
         except ValueError as exc:
             sys.exit(str(exc))
-    print("Admin created.")
+    print("Password changed." if "--reset" in sys.argv else "Admin created.")

@@ -217,9 +217,16 @@ def _send(db: Session, user: User, other_id: int, text: str, key: str, upload: U
     stored = None
     if upload is not None:
         stored = file_dir() / secrets.token_hex(16)
-        stored.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        stored.write_bytes(encrypt_bytes(upload.data, FILE_PURPOSE))
-        stored.chmod(0o600)
+        try:
+            stored.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            stored.write_bytes(encrypt_bytes(upload.data, FILE_PURPOSE))
+            stored.chmod(0o600)
+        except OSError:
+            stored.unlink(missing_ok=True)
+            if hit is None:
+                raise
+            stored = None  # the disk is full: the words and the alert matter more than the file
+    if upload is not None and stored is not None:
         db.add(MessageFile(message_id=row.id, client_id=client_id, therapist_user_id=therapist_id, sender=row.sender, filename=upload.name, content_type=upload.content_type,
                            size=len(upload.data), storage_key=stored.name))
     if hit:

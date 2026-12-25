@@ -38,7 +38,7 @@ from backend.app.braindump import DraftEdit
 from backend.app.braindump import router as braindump_router
 from backend.app.calls import router as calls_router
 from backend.app.care_record import router as care_record_router
-from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert, scan_client_text
+from backend.app.clinical import assessment_total, crisis_heard, phq9_item9_positive, raise_risk_alert, scan_client_text
 from backend.app.consents import router as consents_router
 from backend.app.contact import router as contact_router
 from backend.app.crypto import assert_keys_configured
@@ -159,6 +159,7 @@ async def request_context(request: Request, call_next):
     if not re.fullmatch(r"[A-Za-z0-9_.-]{8,64}", request_id):
         request_id = uuid4().hex
     token = start_context(request_id=request_id)
+    crisis_heard.set([])
     started = time.perf_counter()
     status = 500
     try:
@@ -171,7 +172,12 @@ async def request_context(request: Request, call_next):
         return response
     except Exception:
         request_log.exception("unhandled error")
-        raise
+        reply = request_guard.crisis_reply()  # never "server error" to somebody who asked for help
+        if reply is None:
+            raise
+        status = 200
+        reply.headers["X-Request-ID"] = request_id
+        return reply
     finally:
         route = getattr(request.scope.get("route"), "path", None) or "unmatched"
         request_log.info("request", extra={"method": request.method, "route": route, "status": status,
@@ -441,7 +447,8 @@ def root() -> dict[str, str]:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health(response: Response) -> dict[str, str]:
+    """503 when the database cannot be used, so a deploy or an uptime check never calls a dead site healthy."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
@@ -449,7 +456,9 @@ def health() -> dict[str, str]:
     except Exception:
         db_status = "unavailable"
     # Redis is optional for liveness: an outage degrades limits and queues but must not take the API out of rotation.
-    return {"status": "ok", "db": db_status, "redis": redis_status()}
+    if db_status != "connected":
+        response.status_code = 503
+    return {"status": "ok" if db_status == "connected" else "unavailable", "db": db_status, "redis": redis_status()}
 
 
 @app.post("/practices/draft", response_model=PracticeDraftOut)

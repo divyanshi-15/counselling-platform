@@ -25,7 +25,9 @@
         request_body {
             max_size 6MB
         }
-        reverse_proxy api:8000
+        reverse_proxy api:8000 {
+            lb_try_duration 20s  # an update restarts the app: visitors wait a moment instead of seeing an error
+        }
     }
 
     # Apps that show a card for a shared link do not run scripts, so they get the page's name and words as plain HTML.

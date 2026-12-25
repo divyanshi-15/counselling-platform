@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
@@ -13,12 +14,18 @@ from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, MoodC
 from backend.app.notifications import notify_user
 from backend.app.safety import free_text_values, risk_scan
 
+# One list per request, shared with the worker threads that handle it: filled when a client's words are a crisis, so the
+# fixed message is still sent if anything after the scan fails (a full disk, a database that is down). See request_guard.py.
+crisis_heard: ContextVar[list[bool] | None] = ContextVar("crisis_heard", default=None)
+
 
 def scan_client_text(value: object) -> dict | None:
     """Run the safety layer over every free-text string in value. Returns the first hit, else None."""
     for text in free_text_values(value):
         result = risk_scan(text)
         if result["flagged"]:
+            if (heard := crisis_heard.get()) is not None:
+                heard.append(True)
             return result | {"text": text}
     return None
 

@@ -176,7 +176,7 @@ def test_files_stored_under_random_private_keys(world, private_uploads) -> None:
     with SessionLocal() as db:
         key = db.scalar(select(VerificationDocument.storage_key).where(VerificationDocument.id == doc["id"]))
     assert len(key) == 32 and key != doc["filename"]
-    assert (private_uploads / key).read_bytes() == PDF
+    assert b"%PDF" not in (private_uploads / key).read_bytes()  # sealed: a copied disk or backup shows nobody's licence
     assert oct((private_uploads / key).stat().st_mode & 0o777) == "0o600"
     # no public route serves the storage directory
     for path in (f"/uploads/{key}", f"/verification/{key}", f"/static/{key}", f"/documents/{doc['id']}"):

@@ -21,6 +21,10 @@ def assert_safe_secrets() -> None:
     """Anyone can read the placeholder in .env.example, so with it they could sign themselves in as any user."""
     if os.getenv("APP_ENV", "development") == "production" and settings.jwt_secret in PLACEHOLDER_SECRETS:
         raise UnsafeConfigError("JWT_SECRET must be set to a private random value when APP_ENV=production")
+    if os.getenv("APP_ENV", "development") == "production":
+        for name, example in (("POSTGRES_PASSWORD", "postgres"), ("APP_DB_PASSWORD", "app_user")):
+            if os.getenv(name) == example:
+                raise UnsafeConfigError(f"{name} still has its example value, which anyone can read. Set a long random one.")
 
 
 def is_cross_site_write(request: Request) -> bool:

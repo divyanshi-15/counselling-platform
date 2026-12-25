@@ -4,7 +4,7 @@ Therapist-in-the-loop AI copilot and idea-to-launch flow for counselling practic
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-009688) ![React](https://img.shields.io/badge/React-19-61DAFB) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-336791)
 
-**Live demo:** https://saarthi-cares.com. Reviewer access: see the hackathon submission.
+**Live site:** https://saarthi-cares.com is moving to a new server and is offline until then ([DEPLOY.md](DEPLOY.md)).
 
 ## Key engineering decisions
 

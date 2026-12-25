@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -520,6 +521,8 @@ def check_retrieval(db: Session) -> bool:
 
 
 if __name__ == "__main__":
+    if os.getenv("APP_ENV") == "production" and os.getenv("DEMO_MODE") != "1":  # its passwords are public
+        sys.exit("Sample accounts are never added to a real site. Set DEMO_MODE=1 for a site that only shows sample data.")
     with SessionLocal() as session:
         seed(session)
         print("Seed complete")

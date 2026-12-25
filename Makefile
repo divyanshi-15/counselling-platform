@@ -1,9 +1,10 @@
 PYTHON ?= python3
 
 # Migrations run as the table owner; the app itself connects as the restricted app_user (row-level security applies to it).
-MIGRATE = OWNER_DATABASE_URL=postgresql+psycopg://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/$$POSTGRES_DB alembic -c backend/alembic.ini upgrade head
+# A production app container does not hold the owner password; there deploy.sh has already migrated.
+MIGRATE = if [ -n "$$POSTGRES_PASSWORD" ]; then OWNER_DATABASE_URL=postgresql+psycopg://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/$$POSTGRES_DB alembic -c backend/alembic.ini upgrade head; fi
 
-.PHONY: up down seed test test-rls kb calibrate risk-report create-admin e2e
+.PHONY: up down seed test test-rls kb calibrate risk-report create-admin reset-admin e2e
 
 up:
 	docker compose up --build -d
@@ -12,7 +13,10 @@ seed:
 	docker compose run --build --rm api sh -c '$(MIGRATE) && python -m backend.scripts.seed $(ARGS)'
 
 create-admin:
-	docker compose run --build --rm api sh -c '$(MIGRATE) && python -m backend.scripts.create_admin "$(EMAIL)" "$(PASSWORD)"'
+	docker compose run --build --rm api sh -c '$(MIGRATE) && python -m backend.scripts.create_admin "$(EMAIL)"'
+
+reset-admin:
+	docker compose run --rm api python -m backend.scripts.create_admin "$(EMAIL)" --reset
 
 kb:
 	docker compose run --build --rm api sh -c '$(MIGRATE) && python -m backend.scripts.load_kb'
