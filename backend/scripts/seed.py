@@ -42,9 +42,12 @@ from backend.app.models import (
     PendingAction,
     Practice,
     PracticeInvite,
+    Programme,
+    ProgrammeMember,
     Resource,
     Review,
     ScreeningRequest,
+    SessionCheck,
     SessionPackage,
     TherapistEducation,
     TherapistLicense,
@@ -265,6 +268,7 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
             db.add(Assessment(client_id=client.id, recorded_by=therapist.id, type=kind, item_scores=_items(total, n),
                               total=total, taken_at=now - timedelta(days=days_ago, minutes=idx)))
     if spec["notes"]:
+        _session_checks(db, client.id, therapist.id, now)
         _care_tools(db, therapist.id, client.id, now)
         _invoices(db, profile, client.id, now)
     plan_age = max([22] + [d + 1 for d, _ in spec["notes"][:1]]) if spec["notes"] else 2
@@ -297,6 +301,19 @@ def _seed_client(db: Session, now: datetime, idx: int, client: User, therapist: 
         db.add(PendingAction(practice_id=profile.practice_id, type=kind, status="pending", assignee_user_id=therapist.id,
                              idempotency_key=f"seed:pending:{client.id}:{kind}:{extra['exercise']}",
                              payload={"client_id": client.id, "seed": True, **extra}))
+
+
+CHECKS = [("How to switch off after work", [5, 4, 4, 5], "The worry list helped."), ("", [5, 5, 4, 5], ""), ("Sleep, and the call with my manager", [4, 3, 3, 3], "We ran out of time for the part about sleep.")]
+
+
+def _session_checks(db: Session, client_id: int, therapist_id: int, now: datetime) -> None:
+    """What the client said around their last sessions, and what they want from the next."""
+    rows = db.execute(select(Booking.id, AvailabilitySlot.ends_at).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
+                      .where(Booking.client_id == client_id).order_by(AvailabilitySlot.starts_at)).tuples().all()
+    held = [(b, ends) for b, ends in rows if ends < now][-len(CHECKS):]
+    for (booking_id, ends), (agenda, ratings, comment) in zip(held, CHECKS[-len(held):] if held else [], strict=True):
+        db.add(SessionCheck(booking_id=booking_id, client_id=client_id, therapist_user_id=therapist_id, agenda=agenda or None, ratings=ratings, comment=comment or None, rated_at=ends + timedelta(hours=2)))
+    db.flush()
 
 
 def _invoices(db: Session, therapist: TherapistProfile, client_id: int, now: datetime) -> None:
@@ -381,6 +398,27 @@ def seed_offers(db: Session, now: datetime, therapist: TherapistProfile) -> None
     db.flush()
 
 
+def seed_programme(db: Session, now: datetime, practice: Practice) -> None:
+    """One employer whose staff used some of the past sessions, so the owner's Companies page has something to show."""
+    if db.scalar(select(Programme.id).where(Programme.practice_id == practice.id).limit(1)) is not None:
+        return
+    programme = Programme(practice_id=practice.id, company="Lotus Textiles", code="LOTUS234", sessions_each=12, people=80, price=120_000,
+                          starts_on=(now - timedelta(days=120)).date(), ends_on=(now + timedelta(days=245)).date())
+    db.add(programme)
+    db.flush()
+    past = db.execute(select(Booking, AvailabilitySlot.starts_at).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
+                      .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id).join(User, User.id == Booking.client_id)
+                      .where(TherapistProfile.practice_id == practice.id, User.email.like("past.client%"), AvailabilitySlot.starts_at > now - timedelta(days=110),
+                             AvailabilitySlot.starts_at < now).order_by(AvailabilitySlot.starts_at)).tuples().all()
+    used: dict[int, int] = {}
+    for booking, _ in past:
+        if used.get(booking.client_id, 0) < programme.sessions_each:
+            booking.programme_id = programme.id
+            used[booking.client_id] = used.get(booking.client_id, 0) + 1
+    db.add_all(ProgrammeMember(programme_id=programme.id, client_id=client_id, used=n, joined_at=now - timedelta(days=115)) for client_id, n in used.items())
+    db.flush()
+
+
 MOOD_DAYS = 30
 
 
@@ -454,6 +492,7 @@ def seed(db: Session, *, load_kb: bool = True, now: datetime | None = None) -> N
     seed_journeys(db, now, users)
     seed_history(db, now, profiles)
     seed_offers(db, now, profiles["therapist@example.com"])
+    seed_programme(db, now, next(iter(practices.values())))
     refresh_slots(db, list(profiles.values()), now)
     db.commit()
 

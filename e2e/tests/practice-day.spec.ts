@@ -33,6 +33,7 @@ test("weekly hours, time off, an invoice paid by UPI, and what the owner sees", 
   await expect(therapist.getByText(/^Took 5 open slots/)).toBeVisible();
   await shot(therapist, "day-availability");
 
+  await owner.goto("/owner/payments");
   await owner.getByRole("button", { name: "Payment details" }).first().click();
   await owner.getByLabel("UPI ID clients pay to").first().fill("calmminds@sample");
   await owner.getByRole("button", { name: "Save payment details" }).first().click();

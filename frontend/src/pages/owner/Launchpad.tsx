@@ -30,7 +30,7 @@ export function Launchpad({ p }: { p: Schemas["PracticeItemOut"] }) {
     <Card><CardHeader><CardTitle className="text-lg">{ready ? `${p.name} is online` : `Take ${p.name} online`}</CardTitle></CardHeader><CardContent className="space-y-4 text-sm">
       {!ready && <div className="space-y-1"><p>{data.done} of {data.total} steps done</p>
         <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Steps done" aria-valuemin={0} aria-valuemax={data.total} aria-valuenow={data.done}><div className="h-2 rounded-full bg-primary" style={{ width: `${(data.done / data.total) * 100}%` }} /></div></div>}
-      {ready && <p className="text-muted-foreground">Clients can find you, book and pay. Two more things you can do:</p>}
+      {ready && <p className="text-muted-foreground">Clients can find you, book and pay. You can also:</p>}
       <ol className="divide-y">{(ready ? left : data.steps).map((s) => {
         const [title, todo, waiting] = TEXT[s.key];
         return <li key={s.key} className="flex flex-wrap items-center gap-3 py-3">

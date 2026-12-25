@@ -85,7 +85,8 @@ test("an answer about a client cites their records", async ({ browser }) => {
 
 test("an owner connects their own address, and a visitor there sees the practice", async ({ browser }) => {
   const owner = await signIn(browser, "owner@example.com", "owner123", /\/owner$/);
-  const card = owner.getByRole("heading", { name: "Your own web address" }).locator("..");
+  await owner.goto("/owner/web-address");
+  const card = owner.getByRole("main");
   await card.getByLabel("An address you already own").first().fill("calmminds.in");
   await card.getByRole("button", { name: "Use this address" }).first().click();
   await expect(card.getByText("_saarthi.calmminds.in")).toBeVisible();

@@ -51,7 +51,7 @@ function Body() {
           <p className="text-muted-foreground">{t("crNever")}</p>
           {seen && <><p className="font-medium">{t("crTheySee")}</p><CareRecordView r={seen} />
             <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="cr-label">{t("crWho")}</Label><Input id="cr-label" required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></div>
-              <div className="space-y-1"><Label htmlFor="cr-days">{t("crDays")}</Label><Select id="cr-days" value={days} onChange={(e) => setDays(e.target.value)}>{["1", "7", "14", "30"].map((d) => <option key={d} value={d}>{t("crDayCount").replace("{n}", d)}</option>)}</Select></div></div></>}
+              <div className="space-y-1"><Label htmlFor="cr-days">{t("crDays")}</Label><Select id="cr-days" value={days} onChange={(e) => setDays(e.target.value)}>{["1", "7", "14", "30"].map((d) => <option key={d} value={d}>{d === "1" ? t("crDayOne") : t("crDayCount").replace("{n}", d)}</option>)}</Select></div></div></>}
           {error != null && <ErrorMsg error={error} />}
           <Button disabled={busy || (!parts.length && !words.trim())}>{t(seen ? "crMake" : "crPreview")}</Button>
         </form></CardContent></Card>)}
