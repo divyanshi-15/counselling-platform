@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -42,7 +42,7 @@ from backend.app.clinical import assessment_total, phq9_item9_positive, raise_ri
 from backend.app.consents import router as consents_router
 from backend.app.contact import router as contact_router
 from backend.app.crypto import assert_keys_configured
-from backend.app.db import engine, get_db
+from backend.app.db import engine, get_db, system_privileges
 from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
@@ -349,9 +349,13 @@ def _release_exercise(db: Session, action: PendingAction, user: User, slug: obje
     exercise = db.query(Exercise).filter(Exercise.slug == (slug or action.payload.get("exercise"))).first()
     if exercise is None or not isinstance(client_id, int) or not therapist_has_client(db, user.id, client_id):
         raise HTTPException(status_code=409, detail="Exercise release is unavailable")
-    notify_user(db, client_id, "homework", "/client")
-    db.add(Assignment(client_id=client_id, therapist_user_id=user.id, exercise_id=exercise.id,
-                      pending_action_id=action.id, status="assigned"))
+    db.execute(select(User.id).where(User.id == client_id).with_for_update())  # two approvals at once
+    already = db.scalar(select(Assignment.id).where(Assignment.client_id == client_id, Assignment.therapist_user_id == user.id,
+                                                    Assignment.exercise_id == exercise.id, Assignment.status == "assigned").limit(1))
+    if already is None:  # the same exercise is not given twice while the first is still open
+        notify_user(db, client_id, "homework", "/client")
+        db.add(Assignment(client_id=client_id, therapist_user_id=user.id, exercise_id=exercise.id,
+                          pending_action_id=action.id, status="assigned"))
     action.status = "approved"
     action.decided_by = user.id
     action.decided_at = datetime.now(timezone.utc)
@@ -1010,7 +1014,9 @@ def therapist_alerts(
 ) -> dict[str, object]:
     rows = (db.query(Alert).filter(Alert.therapist_user_id == current_user.id)
             .order_by(Alert.acknowledged.asc(), Alert.created_at.desc()).all())
-    return {"items": [{"id": r.id, "client_id": r.client_id, "type": r.type, "priority": r.priority,
+    with system_privileges(db):  # an alert can arrive before the client has a booking the therapist can read
+        names = dict(db.execute(select(User.id, User.name).where(User.id.in_({r.client_id for r in rows}))).all())
+    return {"items": [{"id": r.id, "client_id": r.client_id, "client_name": names.get(r.client_id), "type": r.type, "priority": r.priority,
                        "payload": r.payload, "acknowledged": r.acknowledged,
                        "acknowledged_at": r.acknowledged_at.isoformat() if r.acknowledged_at else None,
                        "created_at": r.created_at.isoformat()}
@@ -1032,6 +1038,8 @@ def acknowledge_alert(
     if not replay:
         alert.acknowledged = True
         alert.acknowledged_at = datetime.now(timezone.utc)
+        if alert.type == "risk":
+            alert.dedupe_key = None  # the same words again must alert again
     db.add(AuditLog(action="alert.acknowledge", actor_id=current_user.id, entity_type="alert", entity_id=alert.id,
                     details={"type": alert.type, "idempotent_replay": replay}))
     db.commit()

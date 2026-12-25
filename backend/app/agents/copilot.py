@@ -238,7 +238,7 @@ def structure_notes(db: Session, session: TherapySession | None, *, max_tokens: 
               + render_prompt_data(session.raw_notes))
     def build(payload: Any) -> StructuredNotes:
         structured = StructuredNotes.model_validate(payload)
-        if violations := clinical_output_violations(" ".join(structured.themes + structured.client_reported)):
+        if violations := clinical_output_violations(" ".join(structured.themes + structured.client_reported + [structured.homework or ""])):
             raise ValueError("; ".join(violations))
         return structured
 

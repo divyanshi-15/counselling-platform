@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, therapist_has_client
-from backend.app.clinical import raise_risk_alert, scan_client_text
+from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text, text_digest
 from backend.app.crypto import decrypt_bytes, encrypt_bytes
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AvailabilitySlot, Booking, CasePlan, Message, MessageFile, TherapistProfile, User, UserRole
@@ -168,6 +168,8 @@ def send_file(other_id: int, request: Request, key: Annotated[str, Form(min_leng
               text: Annotated[str, Form(max_length=4000)] = "", db: Session = Depends(get_db), user: User = Depends(either)) -> SentOut:
     """A PDF, JPG or PNG up to 5 MB. Words and the file's name are checked like any message; what is inside the file is not."""
     _thread(db, user, other_id)
+    if user.role == UserRole.client and scan_client_text(text):  # a problem with the file must never hide the words
+        return _send(db, user, other_id, text, key)
     if not count_hit("message_file", str(user.id), 30, 86400):
         raise HTTPException(status_code=429, detail="You have sent many files today. Please try again tomorrow.")
     data = read_upload(request, file)
@@ -198,6 +200,7 @@ def _send(db: Session, user: User, other_id: int, text: str, key: str, upload: U
     from_client = user.role == UserRole.client
     hit = scan_client_text([text, *([os.path.splitext(upload.name)[0].replace("_", " ").replace("-", " ")] if upload else [])]) if from_client else None
     crisis = SentOut(status="crisis", message=crisis_message(user.language)) if hit else None
+    alert_key = f"risk:message:{client_id}:{therapist_id}:{key}:{text_digest(hit['text'])}" if hit else ""
     if not writable and hit is None:
         raise HTTPException(status_code=409, detail="You are not working together at the moment, so new messages cannot be sent")
     row = Message(client_id=client_id, therapist_user_id=therapist_id, sender="client" if from_client else "therapist", text=text.strip(),
@@ -207,6 +210,9 @@ def _send(db: Session, user: User, other_id: int, text: str, key: str, upload: U
         db.flush()
     except IntegrityError:  # the same message sent again after a lost reply
         db.rollback()
+        if hit and not risk_alert_exists(db, alert_key):  # different words under a key that was already used
+            raise_risk_alert(db, therapist_user_id=therapist_id, client_id=client_id, source="message", source_id=None, match=hit["match"], text=hit["text"], dedupe_key=alert_key)
+            db.commit()
         return crisis or SentOut(status="sent")
     stored = None
     if upload is not None:
@@ -217,7 +223,7 @@ def _send(db: Session, user: User, other_id: int, text: str, key: str, upload: U
         db.add(MessageFile(message_id=row.id, client_id=client_id, therapist_user_id=therapist_id, sender=row.sender, filename=upload.name, content_type=upload.content_type,
                            size=len(upload.data), storage_key=stored.name))
     if hit:
-        raise_risk_alert(db, therapist_user_id=therapist_id, client_id=client_id, source="message", source_id=row.id, match=hit["match"], text=hit["text"])
+        raise_risk_alert(db, therapist_user_id=therapist_id, client_id=client_id, source="message", source_id=row.id, match=hit["match"], text=hit["text"], dedupe_key=alert_key)
     notify_user(db, therapist_id if from_client else client_id, "message", f"/{'therapist' if from_client else 'client'}/messages/{user.id}")
     try:
         db.commit()

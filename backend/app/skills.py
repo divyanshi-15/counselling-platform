@@ -2,7 +2,6 @@
 Every client free-text field goes through the safety check first; a hit stops the request with the fixed crisis message."""
 from __future__ import annotations
 
-import hashlib
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -14,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, require_therapist_of_client
 from backend.app.braindump import client_therapist
-from backend.app.clinical import mood_trend, raise_risk_alert, risk_alert_exists, scan_client_text
+from backend.app.clinical import mood_trend, raise_risk_alert, risk_alert_exists, scan_client_text, text_digest
 from backend.app.db import get_db
 from backend.app.exercises import with_notice
 from backend.app.models import Alert, Assignment, Checkin, JournalEntry, MoodCheckin, ReminderPreference, User, UserRole
@@ -182,13 +181,12 @@ def stop_for_crisis(db: Session, user: User, hit: dict, *, source: str, dedupe: 
 @router.put("/client/mood", dependencies=[Depends(client_rate_limit)], response_model=MoodOut)
 def save_mood(payload: MoodIn, db: Session = Depends(get_db), user: User = Depends(client_only)) -> dict[str, Any]:
     day = payload.entry_date or _utc_today()
-    if abs((day - _utc_today()).days) > 1:
-        raise HTTPException(status_code=422, detail="Check-ins are for today only")
     if payload.note:
         hit = scan_client_text(payload.note)  # before anything is stored
         if hit:
-            digest = hashlib.sha256(payload.note.encode()).hexdigest()[:16]
-            return stop_for_crisis(db, user, hit, source="mood_checkin", dedupe=f"{day}:{digest}")
+            return stop_for_crisis(db, user, hit, source="mood_checkin", dedupe=f"{day}:{text_digest(payload.note)}")
+    if abs((day - _utc_today()).days) > 1:
+        raise HTTPException(status_code=422, detail="Check-ins are for today only")
     now = datetime.now(timezone.utc)
     row = db.scalar(select(MoodCheckin).where(MoodCheckin.client_id == user.id, MoodCheckin.entry_date == day))
     if row is None:
@@ -229,14 +227,13 @@ def add_journal_entry(payload: JournalIn, idempotency_key: str | None = Header(d
                       db: Session = Depends(get_db), user: User = Depends(client_only)) -> dict[str, Any]:
     if not idempotency_key or len(idempotency_key) > 100:
         raise HTTPException(status_code=422, detail="An Idempotency-Key header is required")
+    hit = scan_client_text(payload.text)  # before anything is stored, and before a repeated key is answered
+    if hit:
+        return stop_for_crisis(db, user, hit, source="journal", dedupe=f"{_utc_today()}:{text_digest(payload.text)}")
     prior = db.scalar(select(JournalEntry).where(JournalEntry.client_id == user.id,
                                                  JournalEntry.idempotency_key == idempotency_key))
     if prior is not None:
         return with_notice({"status": "saved", "entry": _journal_item(prior)})
-    hit = scan_client_text(payload.text)  # before anything is stored
-    if hit:
-        digest = hashlib.sha256(payload.text.encode()).hexdigest()[:16]
-        return stop_for_crisis(db, user, hit, source="journal", dedupe=f"{_utc_today()}:{digest}")
     row = JournalEntry(client_id=user.id, text=payload.text, shared=payload.shared, idempotency_key=idempotency_key)
     db.add(row)
     try:

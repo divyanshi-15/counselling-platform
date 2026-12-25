@@ -1,14 +1,16 @@
 """Deterministic clinical helpers shared by endpoints and agents. No LLM calls here."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+import hashlib
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db import system_privileges
 from backend.app.instruments import INSTRUMENTS
-from backend.app.models import Alert, MoodCheckin
+from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, MoodCheckin, TherapistProfile, User
+from backend.app.notifications import notify_user
 from backend.app.safety import free_text_values, risk_scan
 
 
@@ -19,6 +21,27 @@ def scan_client_text(value: object) -> dict | None:
         if result["flagged"]:
             return result | {"text": text}
     return None
+
+
+def text_digest(text: str) -> str:
+    return hashlib.sha256(text.encode(errors="replace")).hexdigest()[:16]
+
+
+def current_therapists(db: Session, client_id: int) -> list[tuple[int, int | None]]:
+    """(therapist user id, practice id), the one the client started with most recently first: by live booking or case plan,
+    so somebody who changed therapist is not still matched to the old one. Closed accounts are left out. Ids only, so it
+    reads past the client's own row-level view (a client cannot see their case plan)."""
+    with system_privileges(db):
+        started: dict[int, datetime] = {}
+        booked = select(TherapistProfile.user_id, Booking.created_at).join(AvailabilitySlot, AvailabilitySlot.therapist_id == TherapistProfile.id).join(
+            Booking, Booking.availability_slot_id == AvailabilitySlot.id).where(Booking.client_id == client_id, Booking.status != "cancelled")
+        planned = select(CasePlan.therapist_user_id, CasePlan.created_at).where(CasePlan.client_id == client_id)
+        for therapist, at in [*db.execute(booked), *db.execute(planned)]:
+            if therapist not in started or at > started[therapist]:
+                started[therapist] = at
+        profiles = {p.user_id: p.practice_id for p in db.scalars(select(TherapistProfile).join(User, User.id == TherapistProfile.user_id).where(
+            TherapistProfile.user_id.in_(started), User.is_active.is_(True)))}
+        return [(t, profiles[t]) for t in sorted(started, key=lambda t: started[t], reverse=True) if t in profiles]
 
 
 def raise_risk_alert(db: Session, *, therapist_user_id: int, client_id: int, source: str,
@@ -32,13 +55,15 @@ def raise_risk_alert(db: Session, *, therapist_user_id: int, client_id: int, sou
                   dedupe_key=dedupe_key)
     with system_privileges(db):  # a client's words raise a record only their therapist may read
         db.add(alert)
+        notify_user(db, therapist_user_id, "risk_alert", "/therapist")  # says only that an alert is waiting
         db.flush()
     return alert
 
 
 def risk_alert_exists(db: Session, dedupe_key: str) -> bool:
+    """An alert for the same words is still waiting. Once the therapist has acknowledged it, the same words raise a new one."""
     with system_privileges(db):
-        return db.scalar(select(Alert.id).where(Alert.dedupe_key == dedupe_key)) is not None
+        return db.scalar(select(Alert.id).where(Alert.dedupe_key == dedupe_key, Alert.acknowledged.is_(False))) is not None
 
 
 def assessment_total(kind: str, item_scores: list[int]) -> int:

@@ -162,7 +162,7 @@ def contact_practice(payload: PracticeContactIn, request: Request, idempotency_k
     A name that does not match a listed practice goes to the platform inbox instead."""
     if scan_client_text({"name": _clean(payload.name), "message": payload.message}):
         # Fixed crisis text, never rate limited; the message is not forwarded or saved, so there is nothing to flood.
-        return {"status": "crisis", "message": crisis_message("en", alerted=False)}
+        return {"status": "crisis", "message": crisis_message("hi" if re.search("[\u0900-\u097f]", payload.message) else "en", alerted=False)}
     contact_rate_limit(request)
     name, email = _clean(payload.name), _clean(payload.email)
     if not name or not _EMAIL.match(email):

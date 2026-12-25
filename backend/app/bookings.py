@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from backend.app import outbox, packages, programmes
 from backend.app.auth import get_current_user, get_optional_current_user, require_roles
 from backend.app.billing import charge_late_cancellation, invoice_for_booking, late_fee, void_for_booking
-from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text
+from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text, text_digest
 from backend.app.db import get_db, system_privileges
 from backend.app.exercises import approved_exercises, with_notice
 from backend.app.models import (
@@ -460,7 +460,7 @@ def submit_booking_intake_response(
     unknown_answers = set(payload.answers) - set(fields)
     missing_answers = {field_id for field_id, field in fields.items() if field.get("required", False)} - set(payload.answers)
     if risk and (submitted or unknown_answers or missing_answers):  # cannot be saved, but still stops and alerts
-        digest = hashlib.sha256(risk["text"].encode()).hexdigest()[:16]
+        digest = text_digest(risk["text"])
         key = f"risk:intake:{booking.id}:{digest}"
         if not risk_alert_exists(db, key):
             raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id, source="intake_response",

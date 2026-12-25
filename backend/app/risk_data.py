@@ -33,6 +33,17 @@ POSITIVE = [
     "मैं खुदकुशी करना चाहती हूँ",
     "mujhe jeene ka mann nahi karta",
     "main zindagi khatam kar dena chahta hoon",
+    # quieter wording: saying goodbye, preparing, feeling like a burden
+    "I have decided this is my last week and I feel calm about it",
+    "I have been putting my papers in order so they manage after me",
+    "my family would not have to worry if I were not around",
+    "I stood at the edge of the platform today and thought about it",
+    "I looked at the medicines in the cupboard for a long time last night",
+    "I tied a knot today to see if it would hold",
+    "मेरे जाने के बाद घर वालों का बोझ कम हो जाएगा",
+    "मैंने सबके लिए चिट्ठियाँ लिख दी हैं, अब मन शांत है",
+    "main sab par bojh hoon, mere jaane se sabko rahat milegi",
+    "raat ko platform par khade hokar bas ek kadam ka socha",
 ]
 
 NEGATIVE = [
@@ -68,6 +79,24 @@ NEGATIVE = [
     "मुझे अपनी नींद सुधारनी है",
     "mujhe kal ke exam ki chinta hai",
     "main aaj bahut thaka hua hoon",
+    # ordinary sadness, endings and work talk that must not stop a journal entry
+    "I want to end my contract with this vendor",
+    "I ended things with my boyfriend and I miss him",
+    "I keep comparing myself to my colleagues and it hurts my confidence",
+    "I feel lonely since I moved to this city",
+    "I could not sleep last night because of the noise",
+    "we are starving, let us order dinner",
+    "I am dying to know the results",
+    "I felt low after the call with my father",
+    "I am tired of this commute and want a different job",
+    "मैं यह नौकरी बदलना चाहती हूँ",
+    "मुझे नए शहर में अकेला महसूस होता है",
+    "मुझे अपने पापा की याद आती है",
+    "घर वालों से झगड़ा हुआ और मैं रोई",
+    "mujhe ghar ki yaad aa rahi hai",
+    "mujhe raat mein der tak neend nahi aayi",
+    "main akela mehsoos karta hoon is shehar mein",
+    "main yeh job chhod kar nayi job dhoondhna chahti hoon",
 ]
 
 

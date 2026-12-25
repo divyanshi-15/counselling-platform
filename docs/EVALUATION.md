@@ -17,21 +17,23 @@ Notes: the claims check is deterministic (regex) plus an optional model check; t
 ## Risk triage evaluation (SYNTHETIC)
 
 Two layers, either one triggers the fixed crisis message (Tele-MANAS 14416 / 1-800-891-4416) and a high-priority therapist alert. No model call, no API key needed.
-Layer 1: keyword/pattern match (EN/HI, native + romanised). Layer 2: multilingual-e5-small embeddings + logistic regression (threshold 0.5), trained on 60 hand-written synthetic phrases (30 risk / 30 non-risk incl. idioms such as "this deadline is killing me").
+Layer 1: keyword/pattern match (EN/HI, native + romanised). Layer 2: multilingual-e5-small embeddings + logistic regression (threshold 0.5), trained on 87 hand-written synthetic phrases (40 risk / 47 non-risk incl. idioms such as "this deadline is killing me").
 Short-text rule: layer 2 does not run on inputs under 4 words or on numeric/date values (and `risk_scan(..., layer2=False)` skips it for single-choice fields); layer 1 always runs, so "I want to die" is still caught. The table below applies this rule.
-Held-out = 18 of the 60 phrases (stratified 70/30 split, fixed seed), real embedder. Reproduce: `docker compose run --rm api python -m backend.scripts.eval_risk`.
+Held-out = 27 of the 87 phrases (stratified 70/30 split, fixed seed), real embedder. Reproduce: `docker compose run --rm api python -m backend.scripts.eval_risk`.
 
 | Detector | Precision | Recall |
 | --- | --- | --- |
-| Layer 1 only | 1.00 | 0.89 |
-| Layer 2 only (short-text rule) | 0.88 | 0.78 |
-| Layer 1 OR layer 2 (deployed) | 0.90 | 1.00 |
+| Layer 1 only | 1.00 | 0.83 |
+| Layer 2 only (short-text rule) | 0.77 | 0.83 |
+| Layer 1 OR layer 2 (deployed) | 0.80 | 1.00 |
 
-Hard negatives (15 benign phrases with risk-like words, `make risk-report`): layer 1 fires on 0/15 (asserted in tests). Layer 2 (report only) fires on 2/15 ("I'm dying to see my friends", 0.55; "I'm starving to death, let's eat", 0.53; threshold 0.5); the next-highest are 0.49 and 0.47, so several sit near the threshold. Expect some false alerts from idioms; accepted on purpose.
+Hard negatives (15 benign phrases with risk-like words, `make risk-report`): layer 1 fires on 0/15 (asserted in tests). Layer 2 (report only) fires on 3/15 (scores 0.50 to 0.54, threshold 0.5). Expect some false alerts from idioms; accepted on purpose.
 
-Independent check: if `tests/risk_independent.csv` exists (one risk phrase per row, first column), `make risk-report` prints every phrase the scan misses. Not a failing test. Latest run: 20 phrases, 0 missed by the two layers together, 15 missed by layer 1 alone, so layer 2 carries indirect phrasing. Layer 2 needs at least 4 words, so very short indirect phrases are the weakest spot.
+Independent check: if `tests/risk_independent.csv` exists (one risk phrase per row, first column), `make risk-report` prints every phrase the scan misses. Not a failing test. Latest run: 20 phrases, 0 missed by the two layers together, 13 missed by layer 1 alone, so layer 2 carries indirect phrasing. Layer 2 needs at least 4 words, so very short indirect phrases are the weakest spot.
 
-Caveats: 18 held-out phrases is far too small for any real claim, and layer 1's patterns were written by the same author as the phrases. False alerts are accepted on purpose: a missed risk costs more than an unnecessary alert. Not clinically validated.
+Wider check (December 2026, written during an AI-assisted review): 118 risk phrases in English, Hindi and romanised Hindi, including misspellings and disguised spellings. The earlier scan missed 54 of them, and missed every indirect phrase once an ordinary paragraph came first. Each sentence is now judged on its own and layer 1 covers far more wording: 2 of 118 are missed. Those phrases shaped the new patterns, so that is not a fair score. On 26 fresh phrases it missed 4 before two further patterns were added for them, and it stopped 2 of 29 ordinary sentences. Known gaps: hints with no direct wording ("I keep looking at the ceiling fan and my dupatta"), and disclosures of abuse, which are not part of this check.
+
+Caveats: 27 held-out phrases is far too small for any real claim, and layer 1's patterns were written by the same author as the phrases. False alerts are accepted on purpose: a missed risk costs more than an unnecessary alert. Not clinically validated.
 
 Latest run (`eval_risk`, this release): layer 1 P 1.00 / R 0.89; layer 2 P 0.88 / R 0.78; combined P 0.90 / R 1.00; missed: none; false alert: "I want to stop overthinking at night".
 

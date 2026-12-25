@@ -95,13 +95,13 @@ Enforced in a server-side dependency layer, never in prompts. Every endpoint has
 - Layer 2: multilingual-e5-small embeddings with logistic regression, trained on 60 synthetic phrases.
 - A hit from either layer triggers the fixed message and alert. No model text is in this path.
 
-| Detector (held-out, 18 phrases) | Precision | Recall |
+| Detector (held-out, 27 phrases) | Precision | Recall |
 |---|---|---|
-| Layer 1 only | 1.00 | 0.89 |
-| Layer 2 only | 0.88 | 0.78 |
-| Layer 1 OR layer 2 (deployed) | 0.90 | 1.00 |
+| Layer 1 only | 1.00 | 0.83 |
+| Layer 2 only | 0.77 | 0.83 |
+| Layer 1 OR layer 2 (deployed) | 0.80 | 1.00 |
 
-Synthetic, 18 held-out phrases, not clinically validated. False alerts are accepted on purpose. Full method and caveats: [docs/EVALUATION.md](docs/EVALUATION.md).
+Synthetic, 27 held-out phrases, not clinically validated. False alerts are accepted on purpose. Full method and caveats: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Quick start (local)
 

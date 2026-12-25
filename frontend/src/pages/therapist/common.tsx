@@ -62,7 +62,7 @@ export function RiskAlerts({ alerts, names, children }: { alerts: Schemas["Alert
       {risks.map((a) => (
         <div key={a.id} className="rounded border border-red-300 bg-white p-3 text-sm">
           <p className="font-medium text-red-800">
-            {names[a.client_id] ?? `Client #${a.client_id}`} · {String(a.payload.source ?? "").replace(/_/g, " ")} · matched “{String(a.payload.match ?? "")}”
+            {names[a.client_id] ?? a.client_name ?? `Client #${a.client_id}`} · {String(a.payload.source ?? "").replace(/_/g, " ")} · matched “{String(a.payload.match ?? "")}”
           </p>
           {typeof a.payload.text === "string" && (
             <blockquote className="mt-1 border-l-4 border-red-400 pl-3 italic text-foreground">{a.payload.text}</blockquote>

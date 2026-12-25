@@ -18,7 +18,7 @@ KINDS = {"homework", "homework_done", "homework_feedback", "screening", "screeni
          "session_cancelled", "invoice", "payment_reported", "payment_confirmed", "review", "resource",
          "session_soon", "invoice_due", "payment_online", "payment_twice", "refund",
          "slot_open", "group_joined", "group_change", "client_joined",
-         "session_agenda", "session_feedback", "record_opened"}
+         "session_agenda", "session_feedback", "record_opened", "risk_alert"}
 
 
 class NotificationItem(BaseModel):

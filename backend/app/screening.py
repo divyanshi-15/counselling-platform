@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.auth import get_current_user, require_roles, require_therapist_of_client
-from backend.app.clinical import assessment_total, phq9_item9_positive, raise_risk_alert
+from backend.app.clinical import assessment_total, current_therapists, phq9_item9_positive, raise_risk_alert
 from backend.app.db import get_db, system_privileges
 from backend.app.instruments import INSTRUMENTS, scale_results
 from backend.app.models import Assessment, AvailabilitySlot, Booking, ScreeningRequest, TherapistProfile, User, UserRole
@@ -111,11 +111,7 @@ def _list(db: Session, client_id: int, therapist_id: int | None) -> ScreeningsOu
 
 
 def _treating_therapists(db: Session, client_id: int) -> list[int]:
-    """Therapists with an upcoming or past booking, most recent first."""
-    ids = db.scalars(select(TherapistProfile.user_id).join(AvailabilitySlot, AvailabilitySlot.therapist_id == TherapistProfile.id)
-                     .join(Booking, Booking.availability_slot_id == AvailabilitySlot.id)
-                     .where(Booking.client_id == client_id, Booking.status != "cancelled").order_by(Booking.id.desc())).all()
-    return list(dict.fromkeys(ids))
+    return [therapist for therapist, _ in current_therapists(db, client_id)]
 
 
 @router.get("/screening/instruments", response_model=InstrumentsOut)

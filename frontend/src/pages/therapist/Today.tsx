@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/Avatar";
 import { PageHeader } from "@/components/PageHeader";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Moon, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -97,6 +97,12 @@ function Body() {
   const [busy, setBusy] = useState<"day" | "night" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // a risk alert must not wait for somebody to refresh the page
+  const { reload } = alerts;
+  const latestReload = useRef(reload);
+  latestReload.current = reload;
+  useEffect(() => { const timer = setInterval(() => { if (!document.hidden) latestReload.current(); }, 30_000); return () => clearInterval(timer); }, []);
 
   const names: Record<number, string> = {};
   bookings.data?.items.forEach((b) => { if (b.client.name) names[b.client.id] = b.client.name; });

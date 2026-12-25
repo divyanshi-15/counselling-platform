@@ -16,7 +16,7 @@ from backend.app import outbox
 from backend.app.auth import require_roles
 from backend.app.billing import IST, _paise, _profile, create_invoice
 from backend.app.bookings import public_therapist_query, slot_is_taken
-from backend.app.clinical import raise_risk_alert, scan_client_text
+from backend.app.clinical import current_therapists, raise_risk_alert, scan_client_text
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AuditLog, AvailabilitySlot, Group, GroupMeeting, GroupMember, Invoice, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
@@ -274,10 +274,12 @@ def join_group(group_id: int, payload: JoinIn, db: Session = Depends(get_db), us
     group = db.scalar(select(Group).where(Group.id == group_id))
     hit = scan_client_text(payload.shown_name)
     if hit is not None:
-        if group is not None:
-            raise_risk_alert(db, therapist_user_id=group.therapist_user_id, client_id=user.id, source="group_name", source_id=group.id, match=hit["match"], text=hit["text"])
-            db.commit()
-        return JoinOut(status="crisis", message=crisis_message(user.language))
+        # their own therapist knows them; the group's therapist may be the only one they have
+        therapists = list(dict.fromkeys([t for t, _ in current_therapists(db, user.id)[:1]] + ([group.therapist_user_id] if group is not None else [])))
+        for therapist in therapists:
+            raise_risk_alert(db, therapist_user_id=therapist, client_id=user.id, source="group_name", source_id=group_id, match=hit["match"], text=hit["text"])
+        db.commit()
+        return JoinOut(status="crisis", message=crisis_message(user.language, alerted=bool(therapists)))
     if group is None or group.therapist_user_id not in _listed(db):
         raise HTTPException(status_code=404, detail="Group not found")
     if not payload.agree:

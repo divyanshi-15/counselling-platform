@@ -87,7 +87,7 @@ def therapist_analytics(
     now = datetime.now(timezone.utc)
     booked_clients = (select(Booking.client_id).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
                       .join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id)
-                      .where(TherapistProfile.user_id == me.id))
+                      .where(TherapistProfile.user_id == me.id, Booking.status != "cancelled"))
     planned_clients = select(CasePlan.client_id).where(CasePlan.therapist_user_id == me.id)
     client_ids = union(booked_clients, planned_clients).subquery()
     in_scope = select(client_ids.c.client_id)

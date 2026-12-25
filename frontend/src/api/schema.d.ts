@@ -4297,6 +4297,8 @@ export interface components {
             id: number;
             /** Client Id */
             client_id: number;
+            /** Client Name */
+            client_name?: string | null;
             /** Type */
             type: string;
             /** Priority */

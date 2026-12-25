@@ -528,6 +528,7 @@ class TherapistActionsOut(_Out):
 class AlertItem(_Out):
     id: int
     client_id: int
+    client_name: str | None = None
     type: str
     priority: str
     payload: dict[str, object]
