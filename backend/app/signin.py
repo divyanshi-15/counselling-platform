@@ -34,6 +34,7 @@ from backend.app.auth import (
     get_optional_current_user,
     hash_password,
     set_session_cookie,
+    two_step_required,
     verify_password,
 )
 from backend.app.config import settings
@@ -276,6 +277,8 @@ def confirm_two_step(payload: CodeIn, db: Session = Depends(get_db), user: User 
 def stop_two_step(payload: StopTwoStepIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> MessageResponse:
     _need_password(user, payload.password)
     row = _mfa(db, user.id, lock=True)
+    if two_step_required(db, user):
+        raise HTTPException(status_code=409, detail="Your practice requires two-step login, so it cannot be turned off")
     if row is not None and row.confirmed_at is not None:
         if not _spend_code(row, payload.code):
             raise HTTPException(status_code=403, detail="That code is not right. Use the newest one in your app.")

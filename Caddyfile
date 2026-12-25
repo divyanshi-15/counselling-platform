@@ -25,6 +25,20 @@
         reverse_proxy api:8000
     }
 
+    # Apps that show a card for a shared link do not run scripts, so they get the page's name and words as plain HTML.
+    @card {
+        path / /p/*
+        header_regexp User-Agent (?i)(whatsapp|facebookexternalhit|twitterbot|slackbot|linkedinbot|telegrambot|discordbot|skypeuripreview)
+    }
+    handle @card {
+        rewrite * /link-preview?path={path}
+        reverse_proxy api:8000
+    }
+
+    handle /sitemap.xml {
+        reverse_proxy api:8000
+    }
+
     # Built files carry a hash in their name, so they never change. A missing one is a 404, not the home page, so a tab
     # left open across an update gets a clear error it can recover from.
     handle /assets/* {

@@ -26,6 +26,8 @@ const OwnerEnquiries = lazy(() => import("@/pages/owner/Sections").then((m) => (
 const JoinProgramme = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.JoinProgramme })));
 const CompanyReport = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.CompanyReport })));
 const Launch = lazy(() => import("@/pages/owner/Launch"));
+const Match = lazy(() => import("@/pages/Match"));
+const ForPractices = lazy(() => import("@/pages/ForPractices"));
 const CareRecord = lazy(() => import("@/pages/client/CareRecord"));
 const OpenRecord = lazy(() => import("@/pages/OpenRecord"));
 const Continue = lazy(() => import("@/pages/Continue"));
@@ -92,6 +94,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/terms" element={<Legal />} />
             <Route path="/safety" element={<Legal />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/match" element={<Match />} />
+            <Route path="/for-practices" element={<ForPractices />} />
             <Route path="/directory" element={<Directory />} />
             <Route path="/therapists/:id" element={<TherapistProfile />} />
             <Route path="/p/:slug" element={<PracticePage />} />

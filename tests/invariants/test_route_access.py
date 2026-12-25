@@ -24,6 +24,10 @@ PUBLIC = {
     ("POST", "/payments/razorpay/{practice_id}"),  # tests/test_payments_online.py: HMAC of the body with the practice's own secret
     ("GET", "/resources"), ("GET", "/resources/{resource_id}"), ("GET", "/therapists/{therapist_id}/reviews"),  # tests/test_resources_reviews_files.py
     ("GET", "/site"), ("GET", "/internal/domain-check"),  # tests/test_sites_ask.py
+    ("GET", "/link-preview"), ("GET", "/sitemap.xml"), ("POST", "/match"),  # listed practices and therapists only (tests/test_matching.py)
+    ("POST", "/client-invites/preview"), ("POST", "/client-invites/accept"), ("POST", "/client-invites/decline"),  # tests/test_move_in.py: unguessable token
+    ("GET", "/programmes/{code}"), ("POST", "/company-report"),  # tests/test_programmes.py: code from the employer; unguessable token, grouped numbers
+    ("POST", "/care-record/open"),  # tests/test_checks_and_care_record.py: unguessable token plus a PIN that locks
     ("GET", "/groups"),  # open groups of listed therapists; no member is named (tests/test_groups_waitlist.py)
     ("GET", "/therapists/{therapist_id}/packages"),  # prices of listed therapists only
     ("GET", "/therapists/public"), ("GET", "/therapists/public/{therapist_id}"),

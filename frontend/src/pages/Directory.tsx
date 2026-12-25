@@ -54,6 +54,7 @@ export default function Directory() {
   return (
     <div className="space-y-6">
       <PageHeader title={tab === "practices" ? "Find a practice" : "Find a therapist"} subtitle="Everything listed here belongs to a published, verified practice." />
+      <p className="text-sm"><Link className="text-primary underline" to="/match">Not sure who to choose? Answer five quick questions.</Link></p>
       <div role="tablist" className="inline-flex rounded-xl border bg-card p-1 text-sm shadow-sm">
         {(["therapists", "practices"] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams(t === "therapists" ? {} : { tab: t })}

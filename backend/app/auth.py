@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.config import settings
-from backend.app.db import get_db, set_rls_context
-from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, TherapistProfile, User, UserRole
+from backend.app.db import get_db, set_rls_context, system_privileges
+from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, TherapistProfile, User, UserMfa, UserRole
 
 pwd_context = PasswordHasher()
 COOKIE = "access_token"
@@ -102,6 +102,25 @@ def _renew_if_ageing(request: Request, response: Response, user: User, payload: 
         set_session_cookie(response, request, create_access_token(user.email, user.role, version=user.token_version, signed_in_at=signed_in_at))
 
 
+TWO_STEP_FIRST = "Your practice asks everyone to use two-step login. Turn it on under Account to continue."
+
+
+def two_step_required(db: Session, user: User) -> bool:
+    if user.role not in (UserRole.therapist, UserRole.practice_owner):
+        return False
+    q = select(Practice.id).where(Practice.two_step_required.is_(True))
+    if user.role == UserRole.practice_owner:
+        q = q.where(Practice.owner_id == user.id)
+    else:
+        q = q.join(TherapistProfile, TherapistProfile.practice_id == Practice.id).where(TherapistProfile.user_id == user.id, TherapistProfile.left_practice_at.is_(None))
+    with system_privileges(db):
+        return db.scalar(q.limit(1)) is not None
+
+
+def needs_two_step(db: Session, user: User) -> bool:
+    return two_step_required(db, user) and db.scalar(select(UserMfa.id).where(UserMfa.user_id == user.id, UserMfa.confirmed_at.is_not(None))) is None
+
+
 def get_current_user(
     request: Request,
     response: Response,
@@ -114,6 +133,10 @@ def get_current_user(
     user, payload = _user_for_token(db, token)
     if from_cookie:
         _renew_if_ageing(request, response, user, payload)
+    # Until it is on, only the pages needed to turn it on (or to sign out) work.
+    path = request.scope["path"].removeprefix("/api")
+    if not path.startswith(("/auth/", "/account")) and needs_two_step(db, user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=TWO_STEP_FIRST)
     return user
 
 

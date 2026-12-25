@@ -3,15 +3,27 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles
 from backend.app.billing import _own_practice
 from backend.app.db import get_db, system_privileges
 from backend.app.gateway import gateway_for
-from backend.app.models import AvailabilitySlot, Booking, ClientInvite, PracticeInvite, Programme, TherapistProfile, User, UserRole
+from backend.app.models import (
+    AuditLog,
+    AvailabilitySlot,
+    Booking,
+    ClientInvite,
+    Practice,
+    PracticeInvite,
+    Programme,
+    TherapistProfile,
+    User,
+    UserMfa,
+    UserRole,
+)
 from backend.app.practice_setup import _checklist
 from backend.app.schemas import BaseModel
 
@@ -30,6 +42,39 @@ class LaunchpadOut(BaseModel):
     steps: list[Step]
     done: int  # of the steps every practice needs
     total: int
+
+
+class SafetyRules(BaseModel):
+    two_step_required: bool
+
+
+class SafetyRulesOut(SafetyRules):
+    team: int  # therapists it applies to
+    ready: int  # of them, how many have it on already
+
+
+def _rules(db: Session, p: Practice) -> SafetyRulesOut:
+    with system_privileges(db):
+        on, team = db.execute(select(func.count(UserMfa.confirmed_at), func.count(TherapistProfile.id)).select_from(TherapistProfile).outerjoin(UserMfa, UserMfa.user_id == TherapistProfile.user_id)
+                              .where(TherapistProfile.practice_id == p.id, TherapistProfile.left_practice_at.is_(None))).one()
+    return SafetyRulesOut(two_step_required=p.two_step_required, team=team, ready=on)
+
+
+@router.get("/owner/practices/{practice_id}/safety", response_model=SafetyRulesOut)
+def safety_rules(practice_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.practice_owner))) -> SafetyRulesOut:
+    return _rules(db, _own_practice(db, practice_id, user))
+
+
+@router.put("/owner/practices/{practice_id}/safety", response_model=SafetyRulesOut)
+def set_safety_rules(practice_id: int, payload: SafetyRules, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.practice_owner))) -> SafetyRulesOut:
+    p = _own_practice(db, practice_id, user)
+    if payload.two_step_required and db.scalar(select(UserMfa.id).where(UserMfa.user_id == user.id, UserMfa.confirmed_at.is_not(None))) is None:
+        raise HTTPException(status_code=409, detail="Turn on two-step login for your own account first, under Account")
+    if p.two_step_required != payload.two_step_required:
+        p.two_step_required = payload.two_step_required
+        db.add(AuditLog(action="practice.two_step_rule", actor_id=user.id, entity_type="practice", entity_id=p.id, details={"required": payload.two_step_required}))
+        db.commit()
+    return _rules(db, p)
 
 
 @router.get("/owner/practices/{practice_id}/launchpad", response_model=LaunchpadOut)

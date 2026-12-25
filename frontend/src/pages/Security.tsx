@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorMsg } from "@/components/states";
-import { api } from "@/lib/api";
+import { api, type User } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import type { Schemas } from "./client/common";
@@ -49,7 +50,9 @@ function TwoStep({ s, reload }: { s: Info; reload: () => void }) {
 export function Security() {
   const t = useT();
   const [params] = useSearchParams();
-  const { data: s, reload } = useFetch<Info>("/account/security");
+  const { data: s, reload: again } = useFetch<Info>("/account/security");
+  const { setUser } = useAuth();
+  const reload = () => { again(); void api<User>("/auth/me").then(setUser).catch(() => undefined); };  // it may be what the practice was waiting for
   const [sent, setSent] = useState("");
   const [error, setError] = useState<unknown>(null);
   if (!s) return null;

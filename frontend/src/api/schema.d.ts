@@ -1291,6 +1291,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/practices/{practice_id}/safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Safety Rules */
+        get: operations["safety_rules_owner_practices__practice_id__safety_get"];
+        /** Set Safety Rules */
+        put: operations["set_safety_rules_owner_practices__practice_id__safety_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/practices/{practice_id}/launchpad": {
         parameters: {
             query?: never;
@@ -1302,6 +1320,23 @@ export interface paths {
         get: operations["launchpad_owner_practices__practice_id__launchpad_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match */
+        post: operations["match_match_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3409,6 +3444,47 @@ export interface paths {
          * @description Which practice this web address belongs to, if any. The home page shows that practice instead of Saarthi's own.
          */
         get: operations["site_site_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/link-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Link Preview
+         * @description What WhatsApp and similar apps read to show a card for a shared link. They do not run scripts, so Caddy sends them
+         *     here for practice pages (Caddyfile). The words are the ones on the public page.
+         */
+        get: operations["link_preview_link_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sitemap.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sitemap
+         * @description Public pages only. A practice with its own address is listed there, not here.
+         */
+        get: operations["sitemap_sitemap_xml_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6194,6 +6270,34 @@ export interface components {
             /** Valid Until */
             valid_until?: string | null;
         };
+        /** Match */
+        Match: {
+            therapist: components["schemas"]["PublicTherapist"];
+            /** Reasons */
+            reasons: components["schemas"]["Reason"][];
+            /** Next Free */
+            next_free: string | null;
+        };
+        /** MatchIn */
+        MatchIn: {
+            /** Concerns */
+            concerns?: ("anxiety" | "low_mood" | "sleep" | "work_study" | "relationships" | "family" | "grief" | "change" | "self_worth")[];
+            /** Language */
+            language?: ("en" | "hi") | null;
+            /** Max Fee */
+            max_fee?: number | null;
+            /** Time */
+            time?: ("morning" | "afternoon" | "evening" | "weekend") | null;
+            /** Format */
+            format?: ("online" | "in_person") | null;
+            /** Practice Id */
+            practice_id?: number | null;
+        };
+        /** MatchOut */
+        MatchOut: {
+            /** Items */
+            items: components["schemas"]["Match"][];
+        };
         /** MeasureSeries */
         MeasureSeries: {
             /** Points */
@@ -7299,6 +7403,18 @@ export interface components {
             /** Push Devices */
             push_devices: number;
         };
+        /** Reason */
+        Reason: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "concern" | "language" | "fee" | "time" | "format";
+            /** Met */
+            met: boolean;
+            /** Concern */
+            concern?: ("anxiety" | "low_mood" | "sleep" | "work_study" | "relationships" | "family" | "grief" | "change" | "self_worth") | null;
+        };
         /** Record */
         Record: {
             /** Ref */
@@ -7563,6 +7679,20 @@ export interface components {
             /** Message */
             message: string | null;
             action: components["schemas"]["PlanActionOut"] | null;
+        };
+        /** SafetyRules */
+        SafetyRules: {
+            /** Two Step Required */
+            two_step_required: boolean;
+        };
+        /** SafetyRulesOut */
+        SafetyRulesOut: {
+            /** Two Step Required */
+            two_step_required: boolean;
+            /** Team */
+            team: number;
+            /** Ready */
+            ready: number;
         };
         /** ScaleOut */
         ScaleOut: {
@@ -8342,6 +8472,11 @@ export interface components {
              * @default true
              */
             has_password: boolean;
+            /**
+             * Needs Two Step
+             * @default false
+             */
+            needs_two_step: boolean;
         };
         /** UtilisationOut */
         UtilisationOut: {
@@ -11101,6 +11236,72 @@ export interface operations {
             };
         };
     };
+    safety_rules_owner_practices__practice_id__safety_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_safety_rules_owner_practices__practice_id__safety_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     launchpad_owner_practices__practice_id__launchpad_get: {
         parameters: {
             query?: never;
@@ -11119,6 +11320,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LaunchpadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
                 };
             };
             /** @description Validation Error */
@@ -15443,6 +15677,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+        };
+    };
+    link_preview_link_preview_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sitemap_sitemap_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

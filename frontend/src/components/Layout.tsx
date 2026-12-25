@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/Avatar";
 import { Suspense, useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { homeFor, useAuth } from "@/lib/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -17,7 +17,7 @@ export const SUPPORT_NOTICE = "This is skill-building support, not a replacement
 const CRISIS_NOTICE_HI = "अगर आप संकट में हैं या खुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो अभी Tele-MANAS 14416 पर कॉल करें।";
 const SUPPORT_NOTICE_HI = "यह कौशल-निर्माण सहायता है, थेरेपी का विकल्प नहीं।";
 
-const TITLES: [string, string][] = [["/login", "Log in"], ["/forgot-password", "Reset password"], ["/reset-password", "Reset password"], ["/account", "My account"], ["/signup", "Sign up"], ["/p/", "Practice"], ["/client", "My space"], ["/therapist", "Therapist"], ["/owner", "Practice owner"], ["/admin", "Admin"], ["/directory", "Find a therapist"], ["/therapists/", "Therapist profile"], ["/resources/", "Resource"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/safety", "Safety"], ["/contact", "Contact"], ["/continue", "Your invitation"], ["/join", "Company programme"], ["/company-report", "Company report"], ["/care-record", "Care record"]];
+const TITLES: [string, string][] = [["/login", "Log in"], ["/forgot-password", "Reset password"], ["/reset-password", "Reset password"], ["/account", "My account"], ["/signup", "Sign up"], ["/p/", "Practice"], ["/client", "My space"], ["/therapist", "Therapist"], ["/owner", "Practice owner"], ["/admin", "Admin"], ["/directory", "Find a therapist"], ["/match", "Find a therapist who fits"], ["/for-practices", "For practices"], ["/therapists/", "Therapist profile"], ["/resources/", "Resource"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/safety", "Safety"], ["/contact", "Contact"], ["/continue", "Your invitation"], ["/join", "Company programme"], ["/company-report", "Company report"], ["/care-record", "Care record"]];
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -29,7 +29,7 @@ export function Layout() {
   }, [pathname, own]);
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
-  const wide = pathname === "/" || pathname.startsWith("/directory") || pathname.startsWith("/p/");
+  const wide = ["/", "/match", "/for-practices"].includes(pathname) || pathname.startsWith("/directory") || pathname.startsWith("/p/");
   const pages = useOwnPages(user?.role);
   const box = wide || pages.length ? "max-w-6xl" : "max-w-5xl";
   useEffect(() => setOpen(false), [pathname]);
@@ -48,7 +48,7 @@ export function Layout() {
           ) : (
             <>
               <nav className="hidden items-center gap-2 text-sm md:flex">
-                {!own && <Button variant="ghost" asChild><Link to="/directory">Find a therapist</Link></Button>}
+                {!own && <><Button variant="ghost" asChild><Link to="/directory">Find a therapist</Link></Button><Button variant="ghost" asChild><Link to="/for-practices">For practices</Link></Button></>}
                 <Button variant="ghost" asChild><Link to="/login">Log in</Link></Button>
                 <Button variant="accent" asChild><Link to="/signup">Sign up</Link></Button>
               </nav>
@@ -60,7 +60,7 @@ export function Layout() {
         </div>
         {!user && open && (
           <nav id="mobile-nav" className={`mx-auto flex ${box} flex-col gap-1 border-t px-4 py-3 text-sm sm:px-6 md:hidden`}>
-            {!own && <Button variant="ghost" className="justify-start" asChild><Link to="/directory">Find a therapist</Link></Button>}
+            {!own && <><Button variant="ghost" className="justify-start" asChild><Link to="/directory">Find a therapist</Link></Button><Button variant="ghost" className="justify-start" asChild><Link to="/for-practices">For practices</Link></Button></>}
             <Button variant="ghost" className="justify-start" asChild><Link to="/login">Log in</Link></Button>
             <Button variant="accent" asChild><Link to="/signup">Sign up</Link></Button>
           </nav>
@@ -75,7 +75,7 @@ export function Layout() {
       <div className={`mx-auto flex w-full ${box} flex-1 gap-6 px-4 sm:px-6`}>
         {pages.length > 0 && <SideNav sections={pages} label={own ?? "Saarthi"} />}
         <main className="w-full min-w-0 flex-1 py-6">
-          <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
+          {user?.needs_two_step && pathname !== "/account" ? <Navigate to="/account" replace /> : <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>}
         </main>
       </div>
       <Footer wide={wide || pages.length > 0} />

@@ -7,14 +7,17 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 from datetime import datetime, timezone
+from html import escape
 from urllib.parse import urlsplit
 
 import dns.exception
 import dns.resolver
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -160,6 +163,40 @@ def site(request: Request, db: Session = Depends(get_db)) -> SiteOut:
     """Which practice this web address belongs to, if any. The home page shows that practice instead of Saarthi's own."""
     practice = _live(db, (request.headers.get("host") or "").split(":")[0])
     return SiteOut(slug=practice.slug, name=practice.name) if practice else SiteOut()
+
+
+def _page(title: str, description: str, url: str, lines: list[str], *, status: int = 200) -> HTMLResponse:
+    t, d, u = escape(title, quote=True), escape(description, quote=True), escape(url, quote=True)
+    body = "".join(f"<p>{escape(line)}</p>" for line in lines if line)
+    return HTMLResponse(status_code=status, content=f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{t}</title><meta name="description" content="{d}">
+<meta property="og:type" content="website"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{u}">
+<meta property="og:site_name" content="Saarthi"><meta name="twitter:card" content="summary"><link rel="canonical" href="{u}"></head><body><h1>{t}</h1>{body}</body></html>""")
+
+
+@router.get("/link-preview", response_class=HTMLResponse)
+def link_preview(request: Request, path: str = "/", db: Session = Depends(get_db)) -> HTMLResponse:
+    """What WhatsApp and similar apps read to show a card for a shared link. They do not run scripts, so Caddy sends them
+    here for practice pages (Caddyfile). The words are the ones on the public page."""
+    host = (request.headers.get("host") or "").split(":")[0]
+    p = _live(db, host)
+    if p is None and (m := re.fullmatch(r"/p/([a-z0-9-]{1,120})/?", path)):
+        p = db.scalar(select(Practice).where(Practice.slug == m[1], Practice.status == "published", Practice.verified.is_(True)))
+    if p is None:
+        found = path == "/"
+        return _page("Saarthi", "Find a verified therapist in India, book a session, and keep building skills between sessions.", f"https://{own_host()}/", [], status=200 if found else 404)
+    page = json.loads(p.page_json or "{}")
+    url = f"https://{p.custom_domain}/" if p.domain_live_at else f"https://{own_host()}/p/{p.slug}"
+    return _page(p.name, str(page.get("tagline") or f"Counselling with {p.name}"), url, [str(page.get("about") or ""), str(page.get("location") or "")])
+
+
+@router.get("/sitemap.xml")
+def sitemap(request: Request, db: Session = Depends(get_db)) -> Response:
+    """Public pages only. A practice with its own address is listed there, not here."""
+    own = _live(db, (request.headers.get("host") or "").split(":")[0])
+    urls = [f"https://{own.custom_domain}/"] if own else [f"https://{own_host()}{p}" for p in ("/", "/directory", "/match", "/for-practices", "/safety")] + [
+        f"https://{own_host()}/p/{slug}" for slug in db.scalars(select(Practice.slug).where(Practice.status == "published", Practice.verified.is_(True), Practice.domain_live_at.is_(None)).order_by(Practice.id))]
+    items = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>', media_type="application/xml")
 
 
 @router.get("/internal/domain-check", status_code=204, response_class=Response)

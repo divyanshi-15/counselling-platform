@@ -139,6 +139,7 @@ export default function Account() {
   return (
     <div className="space-y-4">
       <PageHeader title={t("accTitle")} />
+      {user.needs_two_step && <p role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm font-medium text-amber-900">Your practice asks everyone to use two-step login. Turn it on below to continue.</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         <Details user={user} />{(user.role === "client" || user.role === "therapist") && <ReminderChoices client={user.role === "client"} />}<Security /><Password first={!user.has_password} /><Devices />
         {user.role === "client" && <MyData />}

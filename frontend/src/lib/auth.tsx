@@ -56,9 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const r = await api<{ user: User | null; ticket?: string }>("/auth/login", { method: "POST", json: { email, password } });
     if (!r.user) return { ticket: r.ticket! };
+    const me = await api<User>("/auth/me");  // also says whether the practice still waits for two-step login
     setSignedOut("no");
-    setUser(r.user);
-    return r.user;
+    setUser(me);
+    return me;
   }, []);
   const secondStep = useCallback(async (ticket: string, code: string) => {
     const r = await api<{ user: User }>("/auth/login/second-step", { method: "POST", json: { ticket, code } });

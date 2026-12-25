@@ -57,6 +57,7 @@ class UserOut(BaseModel):
     name: str | None = None
     email_verified: bool = False
     has_password: bool = True
+    needs_two_step: bool = False  # their practice requires two-step login and they have not turned it on
 
 
 class PracticeDraft(BaseModel):

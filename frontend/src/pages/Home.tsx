@@ -21,7 +21,7 @@ const LAUNCH = [
 const AUDIENCES = [
   { icon: HeartHandshake, title: "For clients", points: ["Therapists verified by our team", "Sessions in English and Hindi", "Exercises approved by your therapist", "A crisis line (Tele-MANAS 14416) on every page"], cta: ["Find a therapist", "/directory"] },
   { icon: UserCheck, title: "For therapists", points: ["A morning briefing for every client on your day", "Risk alerts pinned first, with the exact words that triggered them", "Every suggestion cites its source and is marked as inferred", "You approve anything before it reaches a client"], cta: ["Join as a therapist", "/signup?role=therapist"] },
-  { icon: UsersRound, title: "For practices", points: ["A public page drafted for you, published only when you approve", "Listings, bookings and availability in one place", "No access to clinical notes, by design", "Verification badge once our team has checked your practice"], cta: ["List your practice", "/signup?role=practice"] },
+  { icon: UsersRound, title: "For practices", points: ["A public page drafted for you, published only when you approve", "Listings, bookings and availability in one place", "No access to clinical notes, by design", "Verification badge once our team has checked your practice"], cta: ["See what you get", "/for-practices"] },
 ] as const;
 
 const TRUST = [
@@ -46,8 +46,8 @@ export default function Home() {
         <h1 className="mx-auto max-w-3xl text-3xl font-semibold tracking-tight md:text-5xl">Counselling that continues between sessions</h1>
         <p className="mx-auto max-w-2xl text-muted-foreground md:text-lg">Saarthi connects you with verified therapists in your language, and gives them the tools to prepare well, follow up carefully and keep you safe.</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button asChild><Link to="/directory">Find a therapist</Link></Button>
-          <Button asChild variant="outline"><Link to="/signup?role=therapist">I'm a therapist or practice</Link></Button>
+          <Button asChild><Link to="/match">Match me with a therapist</Link></Button>
+          <Button asChild variant="outline"><Link to="/for-practices">I'm a therapist or practice</Link></Button>
         </div>
       </section>
 

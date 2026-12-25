@@ -58,6 +58,7 @@ from backend.app.launch_flow import router as launch_router
 from backend.app.launchpad import router as launchpad_router
 from backend.app.llm_budget import llm_scope
 from backend.app.logging_config import configure_logging, end_context, start_context
+from backend.app.matching import router as matching_router
 from backend.app.messages import router as messages_router
 from backend.app.models import (
     AgentRun,
@@ -191,6 +192,7 @@ app.include_router(packages_router)
 app.include_router(move_in_router)
 app.include_router(programmes_router)
 app.include_router(launchpad_router)
+app.include_router(matching_router)
 app.include_router(session_checks_router)
 app.include_router(care_record_router)
 app.include_router(schedule_router)

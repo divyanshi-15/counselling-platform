@@ -23,6 +23,7 @@ from backend.app.auth import (
     create_access_token,
     get_current_user,
     hash_password,
+    needs_two_step,
     require_roles,
     set_session_cookie,
     signed_in_recently,
@@ -190,8 +191,8 @@ def logout_everywhere(response: Response, db: Session = Depends(get_db), user: U
 
 
 @router.get("/auth/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)) -> User:
-    return user
+def me(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> UserOut:
+    return UserOut.model_validate(user, from_attributes=True).model_copy(update={"needs_two_step": needs_two_step(db, user)})
 
 
 @router.patch("/auth/me", response_model=UserOut)

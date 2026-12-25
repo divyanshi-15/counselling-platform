@@ -160,6 +160,7 @@ class Practice(Base):
     hours: Mapped[str | None] = mapped_column(Text, nullable=True)
     years_operating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # how clients pay (billing.BillingDetails), and the number of the last invoice sent
+    two_step_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")  # for the owner and every therapist
     billing: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
     last_invoice: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     gateway: Mapped[dict | None] = mapped_column(EncryptedJSON("practices.gateway"), nullable=True)  # the practice's own payment keys (gateway.Keys)

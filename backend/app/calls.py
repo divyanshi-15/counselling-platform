@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app.auth import COOKIE, _user_for_token, require_roles
+from backend.app.auth import COOKIE, TWO_STEP_FIRST, _user_for_token, needs_two_step, require_roles
 from backend.app.bookings import booking_for_participant
 from backend.app.consents import consent_text, has_consent
 from backend.app.db import ANON_CONTEXT, SessionLocal, get_db, system_privileges
@@ -123,6 +123,8 @@ def _authorise(token: str | None, booking_id: int) -> tuple[int, Role]:
         db.info["rls"] = ANON_CONTEXT
         try:
             user, _ = _user_for_token(db, token)
+            if needs_two_step(db, user):
+                raise CallDenied(4403, TWO_STEP_FIRST)
             if user.role not in (UserRole.client, UserRole.therapist):
                 raise CallDenied(4403, "Access denied")
             _, slot, _ = booking_for_participant(db, booking_id, user)

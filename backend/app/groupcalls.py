@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.auth import _user_for_token, require_roles
+from backend.app.auth import TWO_STEP_FIRST, _user_for_token, needs_two_step, require_roles
 from backend.app.calls import PRESENCE_TTL, ROOM_TTL, CallDenied, IceServer, _key, _now, _window, ice_servers, serve
 from backend.app.consents import consent_text, has_consent
 from backend.app.db import ANON_CONTEXT, SessionLocal, get_db, system_privileges
@@ -83,6 +83,8 @@ def _authorise(token: str | None, meeting_id: int) -> Seat:
         db.info["rls"] = ANON_CONTEXT
         try:
             user, _ = _user_for_token(db, token)
+            if needs_two_step(db, user):
+                raise CallDenied(4403, TWO_STEP_FIRST)
             meeting, _, seat = _seat(db, meeting_id, user)
         except HTTPException as exc:
             raise CallDenied(4401 if exc.status_code == 401 else 4403, str(exc.detail)) from exc
