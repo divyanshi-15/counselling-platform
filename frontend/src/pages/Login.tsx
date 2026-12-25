@@ -29,7 +29,7 @@ export default function Login() {
 
   const enter = useCallback(async (role: string) => {
     const home = homeFor(role);
-    nav(role === "therapist" && pendingInvite() ? "/invitation" : next && (next === home || next.startsWith(`${home}/`) || next === "/account") ? next : await landingFor(role), { replace: true });
+    nav(role === "therapist" && pendingInvite() ? "/invitation" : next && (next === home || next.startsWith(`${home}/`) || next === "/account" || (role === "client" && /^\/(continue|join|match)(\/|$)/.test(next))) ? next : await landingFor(role), { replace: true });
   }, [nav, next]);
   useEffect(() => { if (google === "done" && user) void enter(user.role); }, [google, user, enter]);
 

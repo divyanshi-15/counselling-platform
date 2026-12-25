@@ -17,7 +17,7 @@ router = APIRouter(tags=["notifications"])
 KINDS = {"homework", "homework_done", "homework_feedback", "screening", "screening_done", "message", "session_booked", "session_changed",
          "session_cancelled", "invoice", "payment_reported", "payment_confirmed", "review", "resource",
          "session_soon", "invoice_due", "payment_online", "payment_twice", "refund",
-         "slot_open", "group_joined", "group_change"}
+         "slot_open", "group_joined", "group_change", "client_joined"}
 
 
 class NotificationItem(BaseModel):

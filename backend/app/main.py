@@ -74,6 +74,7 @@ from backend.app.models import (
     User,
     UserRole,
 )
+from backend.app.move_in import router as move_in_router
 from backend.app.notetaker import router as notetaker_router
 from backend.app.notifications import notify_user
 from backend.app.notifications import router as notifications_router
@@ -183,6 +184,7 @@ app.include_router(homework_router)
 app.include_router(billing_router)
 app.include_router(gateway_router)
 app.include_router(packages_router)
+app.include_router(move_in_router)
 app.include_router(schedule_router)
 app.include_router(groups_router)
 app.include_router(groupcalls_router)

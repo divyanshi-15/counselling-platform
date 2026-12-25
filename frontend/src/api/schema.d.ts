@@ -1060,6 +1060,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/therapists/me/clients/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Clients
+         * @description Without `send` this only checks the list. Rows with a problem are never sent.
+         */
+        post: operations["import_clients_therapists_me_clients_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Clients */
+        get: operations["my_clients_therapists_me_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/clients/invites/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Invite */
+        delete: operations["withdraw_invite_therapists_me_clients_invites__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-invites/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Client Invite */
+        post: operations["preview_client_invite_client_invites_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Client Invite */
+        post: operations["accept_client_invite_client_invites_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-invites/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Client Invite */
+        post: operations["decline_client_invite_client_invites_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/availability/weekly": {
         parameters: {
             query?: never;
@@ -4421,6 +4526,38 @@ export interface components {
             /** Approved Exercises */
             approved_exercises: components["schemas"]["ApprovedExercise"][];
         };
+        /** ClientInviteAcceptIn */
+        ClientInviteAcceptIn: {
+            /** Token */
+            token: string;
+            /** Password */
+            password?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "hi";
+        };
+        /** ClientInvitePreview */
+        ClientInvitePreview: {
+            /** Practice */
+            practice: string;
+            /** Therapist */
+            therapist: string;
+            /** Therapist Id */
+            therapist_id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Sessions Paid */
+            sessions_paid: number;
+            /** Has Account */
+            has_account: boolean;
+        };
         /** ClientJourneysOut */
         ClientJourneysOut: {
             /** Items */
@@ -4452,7 +4589,7 @@ export interface components {
             /** Status */
             status: string;
             /** Invoice Id */
-            invoice_id: number;
+            invoice_id?: number | null;
         };
         /** ClientPackagesOut */
         ClientPackagesOut: {
@@ -5080,6 +5217,48 @@ export interface components {
             /** Idea */
             idea: string;
         };
+        /** ImportIn */
+        ImportIn: {
+            /** Text */
+            text: string;
+            /**
+             * Send
+             * @default false
+             */
+            send: boolean;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Items */
+            items: components["schemas"]["ImportRow"][];
+            /** Sent */
+            sent: boolean;
+        };
+        /** ImportRow */
+        ImportRow: {
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Sessions Paid
+             * @default 0
+             */
+            sessions_paid: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "invited" | "again" | "client" | "problem";
+            /** Problem */
+            problem?: ("no_email" | "no_name" | "bad_sessions" | "twice") | null;
+            /** Link */
+            link?: string | null;
+        };
         /** InsightDay */
         InsightDay: {
             /** Date */
@@ -5256,6 +5435,24 @@ export interface components {
              */
             email: string;
         };
+        /** InviteItem */
+        InviteItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Sessions Paid */
+            sessions_paid: number;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** InviteOut */
         InviteOut: {
             /** Id */
@@ -5288,6 +5485,11 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** InviteTokenIn */
+        InviteTokenIn: {
+            /** Token */
+            token: string;
         };
         /** InvoiceIn */
         InvoiceIn: {
@@ -5727,6 +5929,26 @@ export interface components {
             avg_sleep?: number | null;
             /** Entries */
             entries: components["schemas"]["TrendEntry"][];
+        };
+        /** MyClient */
+        MyClient: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Next Session */
+            next_session?: string | null;
+            /** Last Session */
+            last_session?: string | null;
+            /** Sessions Left */
+            sessions_left: number;
+        };
+        /** MyClientsOut */
+        MyClientsOut: {
+            /** Clients */
+            clients: components["schemas"]["MyClient"][];
+            /** Invites */
+            invites: components["schemas"]["InviteItem"][];
         };
         /** MyGroup */
         MyGroup: {
@@ -9759,6 +9981,187 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientPackagesOut"];
+                };
+            };
+        };
+    };
+    import_clients_therapists_me_clients_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_clients_therapists_me_clients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClientsOut"];
+                };
+            };
+        };
+    };
+    withdraw_invite_therapists_me_clients_invites__invite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClientsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_client_invite_client_invites_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientInvitePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_client_invite_client_invites_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientInviteAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_client_invite_client_invites_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

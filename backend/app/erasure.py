@@ -101,6 +101,8 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("online_payments", "therapist_user_id"): KEEP,
     ("refunds", "client_id"): KEEP,
     ("refunds", "therapist_user_id"): KEEP,
+    ("client_invites", "accepted_user_id"): DELETE,
+    ("client_invites", "therapist_user_id"): DELETE,
     ("client_packages", "client_id"): KEEP,
     ("client_packages", "therapist_user_id"): KEEP,
     ("session_packages", "therapist_user_id"): DELETE,  # an offer; packages already bought are separate rows

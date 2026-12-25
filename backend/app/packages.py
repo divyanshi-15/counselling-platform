@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.auth import require_roles, require_therapist_of_client
@@ -57,7 +57,7 @@ class ClientPackageOut(BaseModel):
     left: int
     expires_on: date
     status: str  # to_pay | ready | used | expired | ended
-    invoice_id: int
+    invoice_id: int | None = None  # None: paid before they joined Saarthi
 
 
 class ClientPackagesOut(BaseModel):
@@ -73,8 +73,8 @@ def _out(p: SessionPackage) -> PackageOut:
 def use_one(db: Session, booking: Booking, therapist_user_id: int, starts_at: datetime) -> bool:
     """Pay for this booking from a package, the one that runs out first. The row lock stops two bookings sharing one session."""
     with system_privileges(db):  # clients can read their packages, not change them
-        row = db.scalar(select(ClientPackage).join(Invoice, Invoice.id == ClientPackage.invoice_id).where(
-            ClientPackage.client_id == booking.client_id, ClientPackage.therapist_user_id == therapist_user_id, Invoice.status == "paid",
+        row = db.scalar(select(ClientPackage).outerjoin(Invoice, Invoice.id == ClientPackage.invoice_id).where(
+            ClientPackage.client_id == booking.client_id, ClientPackage.therapist_user_id == therapist_user_id, or_(ClientPackage.invoice_id.is_(None), Invoice.status == "paid"),
             ClientPackage.used < ClientPackage.sessions, ClientPackage.expires_on >= starts_at.astimezone(IST).date())
             .order_by(ClientPackage.expires_on, ClientPackage.id).limit(1).with_for_update(of=ClientPackage).execution_options(populate_existing=True))
         if row is None:
@@ -165,15 +165,15 @@ def buy_package(package_id: int, payload: BuyIn, db: Session = Depends(get_db), 
 
 
 def _bought(db: Session, client_id: int, therapist_user_id: int | None = None) -> ClientPackagesOut:
-    q = (select(ClientPackage, Invoice.status, User.name, TherapistProfile.id).join(Invoice, Invoice.id == ClientPackage.invoice_id)
+    q = (select(ClientPackage, Invoice.status, User.name, TherapistProfile.id).outerjoin(Invoice, Invoice.id == ClientPackage.invoice_id)
          .join(User, User.id == ClientPackage.therapist_user_id).join(TherapistProfile, TherapistProfile.user_id == ClientPackage.therapist_user_id)
-         .where(ClientPackage.client_id == client_id, Invoice.status != "void").order_by(ClientPackage.id.desc()))
+         .where(ClientPackage.client_id == client_id, or_(ClientPackage.invoice_id.is_(None), Invoice.status != "void")).order_by(ClientPackage.id.desc()))
     if therapist_user_id is not None:
         q = q.where(ClientPackage.therapist_user_id == therapist_user_id)
     today, items = datetime.now(timezone.utc).astimezone(IST).date(), []
     with system_privileges(db):  # the therapist's name, even if their practice is no longer listed
         for p, invoice, name, profile_id in db.execute(q).all():
-            status = "to_pay" if invoice in ("due", "reported") else "ended" if invoice != "paid" else "used" if p.used >= p.sessions else "expired" if p.expires_on < today else "ready"
+            status = "to_pay" if invoice in ("due", "reported") else "ended" if invoice not in ("paid", None) else "used" if p.used >= p.sessions else "expired" if p.expires_on < today else "ready"
             items.append(ClientPackageOut(id=p.id, title=p.title, therapist=name or "", therapist_id=profile_id, sessions=p.sessions, left=p.sessions - p.used, expires_on=p.expires_on,
                                           status=status, invoice_id=p.invoice_id))
     return ClientPackagesOut(items=items)

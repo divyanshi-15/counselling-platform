@@ -94,6 +94,7 @@ TENANT_TABLES: dict[str, Resolver] = {
     "refunds": _by_therapist_user,
     "session_packages": _by_therapist_user,
     "client_packages": _by_therapist_user,
+    "client_invites": _by_therapist_user,
     "groups": _by_therapist_user,
     "group_meetings": _by_therapist_user,
     "group_members": _by_therapist_user,

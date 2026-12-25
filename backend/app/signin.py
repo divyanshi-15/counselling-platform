@@ -38,7 +38,7 @@ from backend.app.auth import (
 )
 from backend.app.config import settings
 from backend.app.db import get_db
-from backend.app.models import AuditLog, PasswordResetToken, User, UserIdentity, UserMfa, UserRole
+from backend.app.models import AuditLog, PasswordResetToken, Practice, User, UserIdentity, UserMfa, UserRole
 from backend.app.ratelimit import account_rate_limit, count_hit, login_rate_limit
 from backend.app.schemas import BaseModel, MessageResponse
 from backend.app.verification import ensure_profile
@@ -59,7 +59,10 @@ def _sha(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def public_base() -> str:
+def public_base(practice: Practice | None = None) -> str:
+    """Where links in emails lead: the practice's own web address once it is live, or else Saarthi's."""
+    if practice is not None and practice.custom_domain and practice.domain_live_at is not None and practice.status == "published" and practice.verified:
+        return f"https://{practice.custom_domain}"
     return (os.getenv("PUBLIC_BASE_URL") or f"https://{os.getenv('DOMAIN', 'localhost')}").rstrip("/")
 
 
