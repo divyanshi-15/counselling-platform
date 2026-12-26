@@ -85,6 +85,7 @@ from backend.app.notetaker import router as notetaker_router
 from backend.app.notifications import notify_user
 from backend.app.notifications import router as notifications_router
 from backend.app.packages import router as packages_router
+from backend.app.plans import router as plans_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
 from backend.app.programme_billing import router as programme_billing_router
@@ -226,6 +227,7 @@ app.include_router(analytics_router)
 app.include_router(verification_router)
 app.include_router(admin_queue_router)
 app.include_router(front_desk_router)
+app.include_router(plans_router)
 app.include_router(programme_billing_router)
 app.include_router(audit_router)
 app.include_router(practice_setup_router)

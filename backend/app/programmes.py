@@ -23,6 +23,7 @@ from backend.app.auth import require_roles
 from backend.app.billing import IST, _own_practice, _paise
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AuditLog, AvailabilitySlot, Booking, Practice, Programme, ProgrammeMember, TherapistProfile, User, UserRole
+from backend.app.plans import needs_extras
 from backend.app.ratelimit import client_rate_limit, invite_rate_limit
 from backend.app.schemas import BaseModel
 from backend.app.signin import public_base
@@ -219,6 +220,7 @@ def add_programme(practice_id: int, payload: ProgrammeIn, db: Session = Depends(
     practice = _own_practice(db, practice_id, user)
     if practice.status != "published" or not practice.verified:
         raise HTTPException(status_code=409, detail="Your practice has to be published and verified first, so staff can find your therapists")
+    needs_extras(db, practice.id)
     if payload.ends_on < _today():
         raise HTTPException(status_code=422, detail="The programme would already be over")
     row = Programme(practice_id=practice.id, company=payload.company.strip(), code="".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH)), sessions_each=payload.sessions_each,

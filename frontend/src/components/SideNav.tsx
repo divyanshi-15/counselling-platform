@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, CreditCard, FolderHeart, Globe, Home, Inbox, LineChart, Mail, Menu, MessageCircle, NotebookPen, Route as RouteIcon, SmilePlus, Star, UserRound, UsersRound, X, BellRing, History, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BookOpen, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, CreditCard, FolderHeart, Globe, Home, Inbox, LineChart, Mail, Menu, MessageCircle, NotebookPen, Route as RouteIcon, SmilePlus, Star, UserRound, UsersRound, X, BellRing, History, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useT, type Key } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -20,9 +20,9 @@ function useSections(role: string | undefined): Section[] {
     ["Your practice", [["/therapist/availability", "Availability", CalendarClock], ["/therapist/intake-form", "Intake form", ClipboardList], ["/therapist/groups", "Groups", UsersRound], ["/therapist/resources", "Resources", BookOpen], ["/therapist/payments", "Payments", CreditCard]]],
     ["You", [["/therapist/profile", "Profile and verification", UserRound], ["/therapist/activity", "Agent activity", History]]],
   ];
-  if (role === "practice_owner") return [["", [["/owner", "Overview", Home], ["/owner/payments", "Payments", CreditCard], ["/owner/companies", "Companies", Building2], ["/owner/enquiries", "Enquiries", Mail], ["/owner/web-address", "Web address", Globe]]]];
+  if (role === "practice_owner") return [["", [["/owner", "Overview", Home], ["/owner/payments", "Payments", CreditCard], ["/owner/companies", "Companies", Building2], ["/owner/enquiries", "Enquiries", Mail], ["/owner/web-address", "Web address", Globe], ["/owner/plan", "Plan", BadgeCheck]]]];
   if (role === "front_desk") return [["", [["/desk", "Today", Home], ["/desk/book", "Book", CalendarDays], ["/desk/payments", "Payments", CreditCard]]]];
-  if (role === "admin") return [["", [["/admin", "Verification", ClipboardCheck], ["/admin/reviews", "Reviews", Star], ["/admin/contact-messages", "Contact messages", Mail], ["/admin/activity", "Activity log", History]]]];
+  if (role === "admin") return [["", [["/admin", "Verification", ClipboardCheck], ["/admin/reviews", "Reviews", Star], ["/admin/contact-messages", "Contact messages", Mail], ["/admin/plans", "Plan payments", CreditCard], ["/admin/activity", "Activity log", History]]]];
   return [];
 }
 

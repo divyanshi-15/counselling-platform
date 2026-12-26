@@ -2,6 +2,9 @@ import { Building2, CalendarDays, FileSpreadsheet, Globe, HeartPulse, ShieldChec
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFetch } from "@/lib/useFetch";
+import type { Schemas } from "./client/common";
+import { PlanCards } from "./owner/PlanCards";
 
 const START = [
   ["Describe your practice", "Answer a short form. AI drafts your page and you edit it."],
@@ -29,6 +32,7 @@ const DAILY = [
 ] as const;
 
 export default function ForPractices() {
+  const { data } = useFetch<Schemas["PlansOut"]>("/plans");
   return (
     <div className="space-y-14">
       <section className="space-y-4 pt-4 text-center md:pt-8">
@@ -43,6 +47,7 @@ export default function ForPractices() {
         <ul className="grid gap-3 md:grid-cols-3">{NEW.map(([Icon, t, d]) => <li key={t} className="space-y-2 rounded-2xl bg-primary-soft p-5"><Icon className="h-6 w-6 text-primary" aria-hidden /><h3 className="text-lg font-semibold">{t}</h3><p className="text-sm">{d}</p></li>)}</ul></section>
       <section aria-labelledby="daily" className="space-y-4"><h2 id="daily" className="text-2xl font-semibold">Everything for the working day</h2>
         <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{DAILY.map(([Icon, t, d]) => <li key={t} className="flex gap-3"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden /><div className="space-y-1 text-sm"><h3 className="text-base font-medium">{t}</h3><p className="text-muted-foreground">{d}</p></div></li>)}</ul></section>
+      {data?.on && <section aria-labelledby="price" className="space-y-4"><h2 id="price" className="text-2xl font-semibold">Plans</h2><p className="text-muted-foreground">Try everything for {data.trial_days} days. No card needed.</p><PlanCards plans={data.plans} /></section>}
     </div>
   );
 }

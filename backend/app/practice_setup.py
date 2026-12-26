@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app import outbox
+from backend.app import outbox, plans
 from backend.app.agents import copilot
 from backend.app.agents.launch import _regex_claim_check
 from backend.app.auth import require_roles
@@ -500,6 +500,7 @@ def invite_therapist(practice_id: int, payload: InviteIn, response: Response,
     email = payload.email.lower()
     if any(m["email"].lower() == email for m in _team(db, practice)):
         raise HTTPException(status_code=409, detail="This therapist is already on your team")
+    plans.room_for_therapist(db, practice.id, inviting=True)
     now = _now()
     since = now - timedelta(days=1)
     if (db.scalar(select(func.count(PracticeInvite.id)).where(PracticeInvite.created_by == user.id, PracticeInvite.created_at > since)) or 0) >= INVITES_A_DAY:
@@ -590,6 +591,8 @@ def accept_invitation(payload: TokenIn, db: Session = Depends(get_db), user: Use
     row = _load_invite(db, payload.token, user, lock=True)
     practice = db.get(Practice, row.practice_id)
     profile = db.scalar(select(TherapistProfile).where(TherapistProfile.user_id == user.id))
+    if profile is None or profile.practice_id != practice.id or profile.left_practice_at is not None:
+        plans.room_for_therapist(db, practice.id, inviting=False)
     if profile is None:
         profile = TherapistProfile(user_id=user.id, practice_id=practice.id, bio="", fee=practice.fee_min or 1000,
                                    languages=practice.languages or ["en"], verified=False)

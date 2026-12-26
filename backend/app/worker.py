@@ -12,7 +12,7 @@ from typing import Any
 
 from arq import Retry, cron
 
-from backend.app import audit, erasure, gateway, job_handlers, jobs, notetaker, outbox
+from backend.app import audit, erasure, gateway, job_handlers, jobs, notetaker, outbox, plans
 from backend.app.logging_config import configure_logging, end_context, start_context
 from backend.app.redis_client import redis_url
 
@@ -99,6 +99,10 @@ async def check_audit(ctx: dict[str, Any]) -> None:
     await asyncio.to_thread(audit.nightly_check)
 
 
+async def plan_reminders(ctx: dict[str, Any]) -> int:
+    return await asyncio.to_thread(plans.remind_ending)
+
+
 async def nightly(ctx: dict[str, Any]) -> int:
     """Fan the overnight check out into one job per therapist."""
     return await asyncio.to_thread(job_handlers.enqueue_nightly)
@@ -127,7 +131,8 @@ class WorkerSettings:
                  cron(relay_outbox, second=30, run_at_startup=True, unique=True),
                  cron(erasures, minute=15, second=0, unique=True), cron(abandoned_recordings, minute={5, 35}, second=0, unique=True),
                  cron(open_payments, minute=set(range(3, 60, 10)), second=20, unique=True),
-                 cron(seal_audit, second=45, unique=True), cron(check_audit, hour={20}, minute={40}, second=0, unique=True), *_scheduled()]
+                 cron(seal_audit, second=45, unique=True), cron(check_audit, hour={20}, minute={40}, second=0, unique=True),
+                 cron(plan_reminders, hour={4}, minute={50}, second=0, unique=True), *_scheduled()]
     redis_settings = jobs._redis_settings() if redis_url() else None
     max_tries = 1000  # retries are bounded by jobs.max_tries in Postgres, not by Arq
     job_timeout = max([jobs.JOB_TIMEOUT_SECONDS, *jobs.TIMEOUTS.values()]) + 30

@@ -1002,6 +1002,34 @@ class Programme(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
+class PracticePlan(Base):
+    """What a practice has from Saarthi (plans.py). Made the first time plans are looked at, which starts the trial."""
+    __tablename__ = "practice_plans"
+
+    practice_id: Mapped[int] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), primary_key=True)
+    plan: Mapped[str] = mapped_column(String(16), nullable=False, default="starter")  # the last one paid for
+    trial_until: Mapped[date] = mapped_column(Date, nullable=False)
+    paid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class PlanPayment(Base):
+    __tablename__ = "plan_payments"
+    __table_args__ = (Index("uq_plan_payment_waiting", "practice_id", unique=True, postgresql_where=text("status = 'waiting'")),
+                      Index("uq_plan_payment_reference", "reference", unique=True, postgresql_where=text("status <> 'declined'")),
+                      CheckConstraint("amount > 0 AND months > 0", name="ck_plan_payment_amount"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), nullable=False, index=True)
+    plan: Mapped[str] = mapped_column(String(16), nullable=False)
+    months: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)  # paise
+    reference: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="waiting")  # waiting | confirmed | declined
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    covers_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
 class ProgrammeInvoice(Base):
     """What a company owes for finished months of its programme (programme_billing.py). Paise."""
     __tablename__ = "programme_invoices"

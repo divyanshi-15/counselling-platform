@@ -3238,6 +3238,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans */
+        get: operations["plans_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Plan */
+        get: operations["my_plan_owner_practices__practice_id__plan_get"];
+        put?: never;
+        /**
+         * Pay For Plan
+         * @description The owner's word that they paid. The plan starts when an admin has seen the money.
+         */
+        post: operations["pay_for_plan_owner_practices__practice_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/practices/{practice_id}/plan/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pay Link */
+        get: operations["pay_link_owner_practices__practice_id__plan_pay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plan-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan Payments */
+        get: operations["plan_payments_admin_plan_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plan-payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Plan Payment */
+        post: operations["decide_plan_payment_admin_plan_payments__payment_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/programmes/{programme_id}/invoices": {
         parameters: {
             query?: never;
@@ -4560,6 +4649,38 @@ export interface components {
             /** User Id */
             user_id: number | null;
         };
+        /** AdminPlanPayment */
+        AdminPlanPayment: {
+            /** Id */
+            id: number;
+            /** Plan */
+            plan: string;
+            /** Months */
+            months: number;
+            /** Amount */
+            amount: number;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "confirmed" | "declined";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Covers Until */
+            covers_until?: string | null;
+            /** Practice */
+            practice: string;
+        };
+        /** AdminPlanPayments */
+        AdminPlanPayments: {
+            /** Items */
+            items: components["schemas"]["AdminPlanPayment"][];
+        };
         /** AdminPracticeVerificationOut */
         AdminPracticeVerificationOut: {
             /** Id */
@@ -5706,6 +5827,11 @@ export interface components {
             /** Fee */
             fee?: number | null;
             practice: components["schemas"]["PracticeRef"];
+        };
+        /** DecideIn */
+        DecideIn: {
+            /** Arrived */
+            arrived: boolean;
         };
         /** DeletionIn */
         DeletionIn: {
@@ -7482,6 +7608,13 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PayLink */
+        PayLink: {
+            /** Amount */
+            amount: number;
+            /** Upi Link */
+            upi_link: string;
+        };
         /** PendingActionOut */
         PendingActionOut: {
             /** Id */
@@ -7563,6 +7696,61 @@ export interface components {
             /** Slug */
             slug?: string | null;
         };
+        /** PlanInfo */
+        PlanInfo: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /** Year */
+            year: number;
+            /** Therapists */
+            therapists: number;
+            /** Extras */
+            extras: boolean;
+        };
+        /** PlanPayIn */
+        PlanPayIn: {
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "practice" | "clinic";
+            /**
+             * Months
+             * @enum {integer}
+             */
+            months: 1 | 12;
+            /** Reference */
+            reference: string;
+        };
+        /** PlanPaymentOut */
+        PlanPaymentOut: {
+            /** Id */
+            id: number;
+            /** Plan */
+            plan: string;
+            /** Months */
+            months: number;
+            /** Amount */
+            amount: number;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "confirmed" | "declined";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Covers Until */
+            covers_until?: string | null;
+        };
         /** PlanSnapshot */
         PlanSnapshot: {
             /** Approach */
@@ -7581,6 +7769,15 @@ export interface components {
             update_notes?: string | null;
             /** Update Notes Label */
             update_notes_label?: string | null;
+        };
+        /** PlansOut */
+        PlansOut: {
+            /** On */
+            on: boolean;
+            /** Trial Days */
+            trial_days: number;
+            /** Plans */
+            plans: components["schemas"]["PlanInfo"][];
         };
         /** Point */
         Point: {
@@ -7687,6 +7884,36 @@ export interface components {
             page: {
                 [key: string]: unknown;
             };
+        };
+        /** PracticePlanOut */
+        PracticePlanOut: {
+            /** On */
+            on: boolean;
+            /** Trial Days */
+            trial_days: number;
+            /** Plans */
+            plans: components["schemas"]["PlanInfo"][];
+            /** Plan */
+            plan: string;
+            /** Trial Until */
+            trial_until?: string | null;
+            /** Paid Until */
+            paid_until?: string | null;
+            /**
+             * Therapists Now
+             * @default 0
+             */
+            therapists_now: number;
+            /**
+             * Upi Id
+             * @default
+             */
+            upi_id: string;
+            /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PlanPaymentOut"][];
         };
         /** PracticeRef */
         PracticeRef: {
@@ -16080,6 +16307,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskInvoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
+                };
+            };
+        };
+    };
+    my_plan_owner_practices__practice_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticePlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_for_plan_owner_practices__practice_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanPayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticePlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_link_owner_practices__practice_id__plan_pay_get: {
+        parameters: {
+            query: {
+                plan: "practice" | "clinic";
+                months: "1" | "12";
+            };
+            header?: never;
+            path: {
+                practice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_payments_admin_plan_payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanPayments"];
+                };
+            };
+        };
+    };
+    decide_plan_payment_admin_plan_payments__payment_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanPayments"];
                 };
             };
             /** @description Validation Error */

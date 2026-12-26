@@ -4,6 +4,7 @@ import { fmt, type Schemas } from "../client/common";
 import { Billing } from "./Billing";
 import { Companies } from "./Companies";
 import { OwnerPage } from "./common";
+import { PlanPage } from "./Plan";
 import { WebAddress } from "./WebAddress";
 
 function Enquiries({ p }: { p: Schemas["PracticeItemOut"] }) {
@@ -30,4 +31,5 @@ function Enquiries({ p }: { p: Schemas["PracticeItemOut"] }) {
 export const OwnerPayments = () => <OwnerPage title="Payments" subtitle="What came in, what is owed, and how clients pay." render={(p) => <Billing key={p.id} practice={p} />} />;
 export const OwnerCompanies = () => <OwnerPage title="Companies" subtitle="Offer counselling to an employer's staff. The company pays, and never learns who came." render={(p) => <Companies key={p.id} p={p} />} />;
 export const OwnerAddress = () => <OwnerPage title="Your own web address" subtitle="Show your practice page at an address you own." render={(p) => <WebAddress key={p.id} p={p} />} />;
+export const OwnerPlan = () => <OwnerPage title="Plan" subtitle="What your practice has from Saarthi." render={(p) => <PlanPage key={p.id} p={p} />} />;
 export const OwnerEnquiries = () => <OwnerPage title="Enquiries" subtitle="Messages from your public page." render={(p) => <Enquiries key={p.id} p={p} />} />;

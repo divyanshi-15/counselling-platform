@@ -25,6 +25,7 @@ from backend.app.config import settings
 from backend.app.db import get_db
 from backend.app.launch_flow import _practice, owner_only
 from backend.app.models import AuditLog, Practice, User
+from backend.app.plans import needs_extras
 from backend.app.ratelimit import rate_limit
 from backend.app.schemas import BaseModel
 
@@ -120,6 +121,7 @@ def set_domain(practice_id: int, payload: SiteDomainIn, db: Session = Depends(ge
     if host == own_host() or host.endswith("." + own_host()):
         raise HTTPException(status_code=422, detail="That address belongs to Saarthi. Enter one you own.")
     if host != practice.custom_domain:
+        needs_extras(db, practice.id)
         practice.custom_domain, practice.domain_confirmed_at, practice.domain_live_at = host, datetime.now(timezone.utc), None
         db.add(AuditLog(action="domain.set", actor_id=user.id, entity_type="practice", entity_id=practice.id, details={"domain": host}))
         db.commit()

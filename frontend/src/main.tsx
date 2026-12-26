@@ -28,6 +28,7 @@ const PracticeSetup = lazy(() => import("@/pages/owner/Setup"));
 const OwnerPayments = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerPayments })));
 const OwnerCompanies = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerCompanies })));
 const OwnerAddress = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerAddress })));
+const OwnerPlan = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerPlan })));
 const OwnerEnquiries = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerEnquiries })));
 const JoinProgramme = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.JoinProgramme })));
 const CompanyReport = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.CompanyReport })));
@@ -62,6 +63,7 @@ const TherapistMessages = lazy(() => import("@/pages/Messages").then((m) => ({ d
 const Resource = lazy(() => import("@/pages/Resource"));
 const ClientResources = lazy(() => import("@/pages/client/Resources"));
 const TherapistResources = lazy(() => import("@/pages/therapist/Resources"));
+const AdminPlans = lazy(() => import("@/pages/admin/Plans"));
 const AdminActivity = lazy(() => import("@/pages/admin/Activity"));
 const AdminReviews = lazy(() => import("@/pages/admin/Reviews"));
 const ClientGroups = lazy(() => import("@/pages/client/Groups"));
@@ -122,6 +124,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/resources/:id" element={<Resource />} />
             <Route path="/client/resources" element={<ClientResources />} />
             <Route path="/therapist/resources" element={<TherapistResources />} />
+            <Route path="/admin/plans" element={<AdminPlans />} />
             <Route path="/admin/activity" element={<AdminActivity />} />
             <Route path="/admin/reviews" element={<AdminReviews />} />
             <Route path="/client/groups" element={<ClientGroups />} />
@@ -161,6 +164,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/owner/payments" element={<OwnerPayments />} />
             <Route path="/owner/companies" element={<OwnerCompanies />} />
             <Route path="/owner/web-address" element={<OwnerAddress />} />
+            <Route path="/owner/plan" element={<OwnerPlan />} />
             <Route path="/owner/enquiries" element={<OwnerEnquiries />} />
             <Route path="/join/:code?" element={<JoinProgramme />} />
             <Route path="/company-invoice" element={<CompanyInvoice />} />

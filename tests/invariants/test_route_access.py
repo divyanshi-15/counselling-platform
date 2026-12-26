@@ -26,7 +26,7 @@ PUBLIC = {
     ("GET", "/site"), ("GET", "/internal/domain-check"),  # tests/test_sites_ask.py
     ("GET", "/link-preview"), ("GET", "/sitemap.xml"), ("POST", "/match"),  # listed practices and therapists only (tests/test_matching.py)
     ("POST", "/client-invites/preview"), ("POST", "/client-invites/accept"), ("POST", "/client-invites/decline"),  # tests/test_move_in.py: unguessable token
-    ("GET", "/programmes/{code}"), ("POST", "/company-report"), ("POST", "/company-invoice"), ("POST", "/company-invoice/paid"),  # tests/test_programmes.py: code from the employer; unguessable token, grouped numbers
+    ("GET", "/programmes/{code}"), ("GET", "/plans"), ("POST", "/company-report"), ("POST", "/company-invoice"), ("POST", "/company-invoice/paid"),  # tests/test_programmes.py: code from the employer; unguessable token, grouped numbers
     ("POST", "/desk/invitation"), ("POST", "/desk/invitation/accept"),  # tests/test_front_desk.py: single-use unguessable token
     ("POST", "/care-record/open"),  # tests/test_checks_and_care_record.py: unguessable token plus a PIN that locks
     ("GET", "/groups"),  # open groups of listed therapists; no member is named (tests/test_groups_waitlist.py)
