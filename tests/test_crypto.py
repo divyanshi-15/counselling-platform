@@ -52,12 +52,14 @@ def test_production_needs_a_real_key(monkeypatch) -> None:
         crypto.assert_keys_configured()
 
 
-def _dump(marker: str) -> list[str]:
-    """Every table and column whose stored value contains the marker, read past the ORM."""
+def _dump(marker: str, *, digits: bool = False) -> list[str]:
+    """Every table and column whose stored value contains the marker, read past the ORM.
+    A short run of digits also occurs by chance in timestamps and hashes: digits=True finds it only standing by itself."""
+    test, value = ("~", f"(^|[^0-9a-zA-Z.]){marker}([^0-9a-zA-Z]|$)") if digits else ("ILIKE", f"%{marker}%")
     hits = []
     with SessionLocal() as db:
         for table in Base.metadata.sorted_tables:
-            if db.scalar(text(f"SELECT count(*) FROM {table.name} t WHERE row_to_json(t)::text ILIKE :m"), {"m": f"%{marker}%"}):
+            if db.scalar(text(f"SELECT count(*) FROM {table.name} t WHERE row_to_json(t)::text {test} :m"), {"m": value}):
                 hits.append(table.name)
     return hits
 

@@ -122,7 +122,7 @@ def test_phone_numbers_are_confirmed_encrypted_and_removable(pair, texts, monkey
     assert web.post("/account/phone/confirm", json={"code": wrong}, headers=h).status_code == 422
     assert web.post("/account/phone/confirm", json={"code": code}, headers=pair["other"]).status_code == 410  # someone else's code
     out = web.post("/account/phone/confirm", json={"code": code}, headers=h).json()
-    assert out["phone_ending"] == "3210" and _dump("9876543210") == [] and _dump(code) == []
+    assert out["phone_ending"] == "3210" and _dump("9876543210") == [] and _dump(code, digits=True) == []
     assert "9876543210" in web.get("/client/export", headers=h).text
     assert web.delete("/account/phone", headers=h).json()["phone_confirmed"] is False
     assert [web.post("/account/phone", json={"phone": PHONE}, headers=h).status_code for _ in range(3)] == [200, 200, 429]
