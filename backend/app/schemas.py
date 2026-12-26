@@ -100,10 +100,6 @@ class BookingIn(BaseModel):
     availability_slot_id: int
 
 
-class IntakeFormIn(BaseModel):
-    fields: list[dict[str, object]] = Field(min_length=1)
-
-
 class IntakeResponseIn(BaseModel):
     answers: dict[str, object]
 
@@ -275,6 +271,7 @@ class IntakeField(_Out):
     label: str
     type: str | None = None
     required: bool | None = None
+    options: list[str] | None = None
 
 
 class IntakeFormOut(_Out):
@@ -300,6 +297,7 @@ class IntakeResponseOut(_Out):
     booking_id: int
     client_id: int
     answers: dict[str, object]
+    questions: list[IntakeField]  # as they were asked
     submitted_at: str
 
 

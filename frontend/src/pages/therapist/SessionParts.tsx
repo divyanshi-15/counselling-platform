@@ -10,11 +10,10 @@ import type { Schemas } from "./common";
 
 export function Intake({ bookingId }: { bookingId: string }) {
   const resp = useFetch<Schemas["IntakeResponseOut"]>(`/bookings/${bookingId}/intake-response`);
-  const form = useFetch<Schemas["IntakeFormOut"]>(`/bookings/${bookingId}/intake-form`);
-  if (resp.loading || form.loading) return <Loading />;
+  if (resp.loading) return <Loading />;
   if (resp.error instanceof ApiError && resp.error.status === 404) return <p className="text-sm text-muted-foreground">Intake form not submitted yet.</p>;
   if (resp.error != null || !resp.data) return <ErrorMsg error={resp.error} />;
-  const labels = new Map(form.data?.fields.map((f) => [f.id, f.label]));
+  const labels = new Map(resp.data.questions.map((f) => [f.id, f.label]));
   return (
     <dl className="space-y-2 text-sm">
       {Object.entries(resp.data.answers).map(([k, v]) => (

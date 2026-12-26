@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 
@@ -12,7 +13,7 @@ from backend.app.db import system_privileges
 from backend.app.instruments import INSTRUMENTS
 from backend.app.models import Alert, AvailabilitySlot, Booking, CasePlan, MoodCheckin, TherapistProfile, User
 from backend.app.notifications import notify_user
-from backend.app.safety import free_text_values, risk_scan
+from backend.app.safety import free_text_values, risk_check, risk_scan
 
 # One list per request, shared with the worker threads that handle it: filled when a client's words are a crisis, so the
 # fixed message is still sent if anything after the scan fails (a full disk, a database that is down). See request_guard.py.
@@ -27,6 +28,20 @@ def scan_client_text(value: object) -> dict | None:
             if (heard := crisis_heard.get()) is not None:
                 heard.append(True)
             return result | {"text": text}
+    return None
+
+
+_NO = re.compile(r"\W*(?:no|none|never|not at all|nope|na|n/a|nahi+n?|nahin?|kabhi nahi+n?|नहीं|कभी नहीं|बिल्कुल नहीं)\W*", re.IGNORECASE)
+
+
+def risk_question(fields: list[dict], answers: dict[str, object]) -> dict | None:
+    """A question that itself asks about self-harm, answered with anything but a plain no. "Yes" alone says nothing to the scan."""
+    for field in fields:
+        answer = str(answers.get(field["id"]) or "").strip()
+        if answer and not _NO.fullmatch(answer) and risk_check(field["label"])["flagged"]:
+            if (heard := crisis_heard.get()) is not None:
+                heard.append(True)
+            return {"flagged": True, "match": "answer to a question about self-harm", "text": f"{field['label']} {answer}"}
     return None
 
 

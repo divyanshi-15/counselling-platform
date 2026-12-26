@@ -291,7 +291,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_r
         "account": {"name": user.name, "email": user.email, "language": user.language, "created_at": iso(user.created_at)},
         "sessions": [{"starts_at": iso(s.starts_at), "ends_at": iso(s.ends_at), "status": b.status, "therapist": t, "practice": p}
                      for b, s, t, p in sessions],
-        "intake_answers": [{"submitted_at": iso(r.submitted_at), "answers": r.answers_json} for r in db.scalars(
+        "intake_answers": [{"submitted_at": iso(r.submitted_at), "answers": {next((q["label"] for q in r.questions_json or [] if q["id"] == k), k): v for k, v in r.answers_json.items()}} for r in db.scalars(
             select(IntakeResponse).where(IntakeResponse.client_id == user.id).order_by(IntakeResponse.id))],
         "mood_checkins": [{"date": iso(r.entry_date), "mood": r.mood, "sleep_hours": r.sleep_hours, "note": r.note} for r in db.scalars(
             select(MoodCheckin).where(MoodCheckin.client_id == user.id).order_by(MoodCheckin.entry_date))],

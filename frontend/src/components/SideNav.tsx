@@ -17,7 +17,7 @@ function useSections(role: string | undefined): Section[] {
   ];
   if (role === "therapist") return [
     ["", [["/therapist", "Today", Home], ["/therapist/clients", "Clients", FolderHeart], ["/therapist/bookings", "Bookings", CalendarDays], ["/therapist/messages", "Messages", MessageCircle], ["/therapist/inbox", "Approval inbox", Inbox]]],
-    ["Your practice", [["/therapist/availability", "Availability", CalendarClock], ["/therapist/groups", "Groups", UsersRound], ["/therapist/resources", "Resources", BookOpen], ["/therapist/payments", "Payments", CreditCard]]],
+    ["Your practice", [["/therapist/availability", "Availability", CalendarClock], ["/therapist/intake-form", "Intake form", ClipboardList], ["/therapist/groups", "Groups", UsersRound], ["/therapist/resources", "Resources", BookOpen], ["/therapist/payments", "Payments", CreditCard]]],
     ["You", [["/therapist/profile", "Profile and verification", UserRound], ["/therapist/activity", "Agent activity", History]]],
   ];
   if (role === "practice_owner") return [["", [["/owner", "Overview", Home], ["/owner/payments", "Payments", CreditCard], ["/owner/companies", "Companies", Building2], ["/owner/enquiries", "Enquiries", Mail], ["/owner/web-address", "Web address", Globe]]]];

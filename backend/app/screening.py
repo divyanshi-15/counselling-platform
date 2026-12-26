@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from backend.app.auth import get_current_user, require_roles, require_therapist_of_client
 from backend.app.clinical import assessment_total, current_therapists, phq9_item9_positive, raise_risk_alert
 from backend.app.db import get_db, system_privileges
-from backend.app.instruments import INSTRUMENTS, scale_results
+from backend.app.instruments import HINDI, INSTRUMENTS, scale_results, wording
 from backend.app.models import Assessment, AvailabilitySlot, Booking, ScreeningRequest, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
@@ -38,6 +38,7 @@ class InstrumentOut(BaseModel):
     items: list[str]
     options: list[Option]
     source: str
+    language: str  # of the questions: Hindi only where a published translation exists
 
 
 class InstrumentsOut(BaseModel):
@@ -59,6 +60,7 @@ class ScreeningResult(BaseModel):
     scales: list[ScaleOut]
     answers: list[int] | None = None  # only for the therapist
     item9_positive: bool = False
+    language: str = "en"  # the wording the client answered
 
 
 class OpenRequest(BaseModel):
@@ -84,6 +86,7 @@ class AskIn(BaseModel):
 class AnswersIn(BaseModel):
     type: Kind
     answers: list[int] = Field(max_length=40)
+    language: Literal["en", "hi"] = "en"  # the wording that was on the screen
 
 
 class SubmittedOut(BaseModel):
@@ -95,17 +98,17 @@ class SubmittedOut(BaseModel):
 
 def _result(row: Assessment, *, clinical: bool) -> ScreeningResult:
     scales = [ScaleOut.model_validate(s if clinical else s | {"band": None}) for s in scale_results(row.type, row.item_scores)]
-    return ScreeningResult(id=row.id, type=row.type, name=INSTRUMENTS[row.type].name, taken_at=row.taken_at, scales=scales,
+    return ScreeningResult(id=row.id, type=row.type, name=INSTRUMENTS[row.type].name, taken_at=row.taken_at, scales=scales, language=row.language,
                            answers=row.item_scores if clinical else None, item9_positive=clinical and phq9_item9_positive(row.type, row.item_scores))
 
 
-def _list(db: Session, client_id: int, therapist_id: int | None) -> ScreeningsOut:
+def _list(db: Session, client_id: int, therapist_id: int | None, language: str = "en") -> ScreeningsOut:
     requests = select(ScreeningRequest).where(ScreeningRequest.client_id == client_id, ScreeningRequest.assessment_id.is_(None))
     if therapist_id is not None:
         requests = requests.where(ScreeningRequest.therapist_user_id == therapist_id)
     rows = db.scalars(select(Assessment).where(Assessment.client_id == client_id).order_by(Assessment.taken_at.desc(), Assessment.id.desc()).limit(100)).all()
     return ScreeningsOut(
-        open=[OpenRequest(id=r.id, type=r.type, name=INSTRUMENTS[r.type].name, about=INSTRUMENTS[r.type].about, due_on=r.due_on, created_at=r.created_at)
+        open=[OpenRequest(id=r.id, type=r.type, name=INSTRUMENTS[r.type].name, about=wording(r.type, language)[0].about, due_on=r.due_on, created_at=r.created_at)
               for r in db.scalars(requests.order_by(ScreeningRequest.id))],
         results=[_result(r, clinical=therapist_id is not None) for r in rows])
 
@@ -115,9 +118,13 @@ def _treating_therapists(db: Session, client_id: int) -> list[int]:
 
 
 @router.get("/screening/instruments", response_model=InstrumentsOut)
-def list_instruments(_: User = Depends(get_current_user)) -> InstrumentsOut:
-    return InstrumentsOut(items=[InstrumentOut(type=k, name=i.name, about=i.about, question=i.question, items=list(i.items), source=i.source,
-                                               options=[Option(score=s, label=label) for s, label in i.options]) for k, i in INSTRUMENTS.items()])
+def list_instruments(user: User = Depends(get_current_user)) -> InstrumentsOut:
+    out = []
+    for kind, test in INSTRUMENTS.items():
+        w, language = wording(kind, user.language if user.role == UserRole.client else "en")
+        out.append(InstrumentOut(type=kind, name=w.name, about=w.about, question=w.question, items=list(w.items), source=w.source, language=language,
+                                 options=[Option(score=score, label=label) for (score, _), label in zip(test.options, w.options, strict=True)]))
+    return InstrumentsOut(items=out)
 
 
 @router.get("/clients/{client_id}/screenings", response_model=ScreeningsOut)
@@ -156,7 +163,7 @@ def withdraw_screening(client_id: int, request_id: int, db: Session = Depends(ge
 
 @router.get("/client/screenings", response_model=ScreeningsOut, dependencies=[Depends(client_rate_limit)])
 def my_screenings(db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.client))) -> ScreeningsOut:
-    return _list(db, user.id, None)
+    return _list(db, user.id, None, user.language)
 
 
 @router.post("/client/screenings", response_model=SubmittedOut, dependencies=[Depends(client_rate_limit)])
@@ -167,7 +174,8 @@ def submit_screening(payload: AnswersIn, db: Session = Depends(get_db), user: Us
         raise HTTPException(status_code=422, detail="Please answer every question") from exc
     crisis = phq9_item9_positive(payload.type, payload.answers)
     with system_privileges(db):  # clients may read their results but not write clinical rows directly
-        row = Assessment(client_id=user.id, recorded_by=user.id, type=payload.type, item_scores=payload.answers, total=total, taken_at=datetime.now(timezone.utc))
+        row = Assessment(client_id=user.id, recorded_by=user.id, type=payload.type, item_scores=payload.answers, total=total,
+                         language=payload.language if payload.type in HINDI else "en", taken_at=datetime.now(timezone.utc))
         db.add(row)
         db.flush()
         asked = db.scalars(select(ScreeningRequest).where(ScreeningRequest.client_id == user.id, ScreeningRequest.type == payload.type,

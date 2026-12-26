@@ -104,6 +104,44 @@ INSTRUMENTS: dict[str, Instrument] = {
 }
 
 
+@dataclass(frozen=True)
+class Wording:
+    name: str
+    about: str
+    question: str
+    items: tuple[str, ...]
+    options: tuple[str, ...]  # same order as the instrument's
+    source: str
+
+
+# Published Hindi forms, copied exactly (spelling included): "PHQ9_Hindi for India" and "GAD7_Hindi for India" from phqscreeners.com.
+# DASS-21, K10 and PCL-5 stay in English until their published Hindi forms have been checked in the same way.
+HINDI: dict[str, Wording] = {
+    "PHQ9": Wording(
+        "PHQ-9", "मन का हाल, 9 सवाल", "पिछले 2 सप्ताहों में, आप इन समस्याओं में से किसी से भी कितनी बार परेशान रहे/रही हैं?",
+        ("कुछ करने में बहुत कम दिलचस्पी या मज़ा आना", "उदास, अवसादग्रस्त या निराश महसूस करना", "नींद आने या सोये रहने में परेशानी, या फिर बहुत अधिक सोना",
+         "थकान महसूस करना या बहुत कम ऊर्जा होना", "भूख कम लगना या ज़्यादा खाना",
+         "अपने बारे में बुरा महसूस करना - या ऐसा महसूस करना कि आप नाकाम इंसान हैं और आपने खुद को और अपने परिवार को नीचा दिखाया है",
+         "अखबार पढ़ने या टेलीविज़न देखने जैसी चीज़ों पर ध्यान देने में परेशानी",
+         "इतना धीमे चलना-फिरना या बोलना कि लोगों का ध्यान जाये? या इसका उल्टा - इतना अस्थिर या बेचैन होना कि आप सामान्य से काफ़ी ज़्यादा हिलते-डुलते और चलते-फिरते रहे हैं",
+         "ऐसे विचार कि आप मर जाते तो अच्छा होता या किसी ढंग से ख़ुद को नुक्सान पहुंचाना"),
+        ("बिल्कुल नहीं", "कई दिन", "आधे से अधिक दिन", "लगभग हर दिन"), "Spitzer, Williams, Kroenke and colleagues. Hindi for India, free to use."),
+    "GAD7": Wording(
+        "GAD-7", "चिंता और घबराहट, 7 सवाल", "पिछले 2 सप्ताहों के दौरान, आप निम्नलिखित समस्याओं से कितनी बार परेशान हुए?",
+        ("बेचैनी, चिंता या तनाव महसूस करना", "चिंता रोकने या नियंत्रित कर सकने में असफल रहना", "विभिन्न चीज़ों के लिए बहुत ज्यादा चिंता करना", "आराम करने मे परेशानी",
+         "इतनी ज्यादा बेचैनी, कि स्थिर बैठना मुश्किल हो जाता है", "आसानी से चिढ़ना या खिजना", "डर महसूस होना कि शायद कुछ बहुत बुरा हो सकता है"),
+        ("बिल्कुल नहीं", "कई दिनों तक", "आधे से ज्यादा दिनों तक", "लगभग रोज़ाना"), "Spitzer, Williams, Kroenke and colleagues. Hindi for India, free to use."),
+}
+
+
+def wording(kind: str, language: str | None) -> tuple[Wording, str]:
+    """The questionnaire in the person's language where a published translation exists, else in English."""
+    if language == "hi" and kind in HINDI:
+        return HINDI[kind], "hi"
+    i = INSTRUMENTS[kind]
+    return Wording(i.name, i.about, i.question, i.items, tuple(label for _, label in i.options), i.source), "en"
+
+
 def scale_results(kind: str, answers: list[int]) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     for scale in INSTRUMENTS[kind].scales:

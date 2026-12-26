@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { dayText } from "@/lib/utils";
 import { useFetch } from "@/lib/useFetch";
@@ -49,6 +50,7 @@ function List() {
 
 function Questions({ test }: { test: Test }) {
   const t = useT();
+  const { user } = useAuth();
   const [answers, setAnswers] = useState<(number | null)[]>(() => test.items.map(() => null));
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -64,13 +66,13 @@ function Questions({ test }: { test: Test }) {
   const last = i === test.items.length - 1;
   async function send() {
     setBusy(true); setError(null);
-    try { setDone(await api<Schemas["SubmittedOut"]>("/client/screenings", { method: "POST", json: { type: test.type, answers } })); }
+    try { setDone(await api<Schemas["SubmittedOut"]>("/client/screenings", { method: "POST", json: { type: test.type, answers, language: test.language } })); }
     catch (e) { setError(e); } finally { setBusy(false); }
   }
   return (
     <div className="space-y-4">
       <PageHeader title={test.name} />
-      <p className="text-sm text-muted-foreground">{t("scrEnglish")}</p>
+      <p className="text-sm text-muted-foreground">{t(user?.language === "hi" && test.language !== "hi" ? "scrEnglish" : "scrChoose")}</p>
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={test.items.length} aria-valuenow={i + 1} aria-label={test.name}><div className="h-full bg-primary" style={{ width: `${((i + 1) / test.items.length) * 100}%` }} /></div>
       <Card><CardHeader><p className="text-sm text-muted-foreground">{test.question}</p>
         <CardTitle><span id="question" tabIndex={-1} className="outline-none">{i + 1}. {test.items[i]}</span></CardTitle></CardHeader>

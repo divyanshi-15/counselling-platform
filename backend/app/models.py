@@ -313,6 +313,7 @@ class IntakeResponse(Base):
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), unique=True, nullable=False)
     client_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     answers_json: Mapped[dict] = mapped_column(EncryptedJSON("intake_responses.answers_json"), nullable=False, default=dict)
+    questions_json: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)  # the form as it was then; None: sent before forms were kept
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
@@ -478,6 +479,7 @@ class Assessment(Base):
     type: Mapped[str] = mapped_column(String(8), nullable=False)
     item_scores: Mapped[list[int]] = mapped_column(EncryptedJSON("assessments.item_scores"), nullable=False)
     total: Mapped[int] = mapped_column(Integer, nullable=False)
+    language: Mapped[str] = mapped_column(String(5), nullable=False, default="en", server_default="en")  # the wording the client answered
     taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

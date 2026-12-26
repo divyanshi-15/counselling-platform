@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from backend.app import fake_llm, rag
 from backend.app.agents.launch import _budget_exceeded, _cached_model_output, _record_token_usage, _write_cache
 from backend.app.citations import CitationError, Suggestion, validate_suggestions
-from backend.app.clinical import mood_trend, phq9_item9_positive, scan_client_text
+from backend.app.clinical import mood_trend, phq9_item9_positive, risk_question, scan_client_text
 from backend.app.json_extract import ModelText, extract_json, was_truncated
 from backend.app.llm_budget import llm_scope, practice_of_therapist
 from backend.app.models import (
@@ -209,6 +209,10 @@ def get_intake(db: Session, client_id: int, therapist_user_id: int) -> dict[str,
     ).scalar_one_or_none()
     answers = row.answers_json if row else {}
     hit = scan_client_text(answers)
+    asked = {q["id"]: q["label"] for q in (row.questions_json if row else None) or []}
+    if row and asked:  # "yes" means nothing without its question
+        hit = hit or risk_question(row.questions_json or [], answers)
+        answers = {asked.get(k, k): v for k, v in answers.items()}
     return {"id": row.id if row else None, "answers": answers, "risk": hit["match"] if hit else None}
 
 

@@ -1,8 +1,7 @@
-"""Availability, bookings, intake and the client dashboard. A booking is cancelled, never deleted: its slot opens again
+"""Availability, bookings and the client dashboard. A booking is cancelled, never deleted: its slot opens again
 (or is withdrawn when the therapist cancels) and at most one live booking can hold a slot, enforced by a partial unique index."""
 from __future__ import annotations
 
-import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -13,9 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app import outbox, packages, programmes
-from backend.app.auth import get_current_user, get_optional_current_user, require_roles
+from backend.app.auth import get_optional_current_user, require_roles
 from backend.app.billing import charge_late_cancellation, invoice_for_booking, late_fee, void_for_booking
-from backend.app.clinical import raise_risk_alert, risk_alert_exists, scan_client_text, text_digest
 from backend.app.db import get_db, system_privileges
 from backend.app.exercises import approved_exercises, with_notice
 from backend.app.models import (
@@ -24,8 +22,6 @@ from backend.app.models import (
     AvailabilitySlot,
     Booking,
     GroupMeeting,
-    IntakeForm,
-    IntakeResponse,
     Invoice,
     Practice,
     TherapistProfile,
@@ -35,7 +31,6 @@ from backend.app.models import (
 )
 from backend.app.notifications import notify_user
 from backend.app.ratelimit import client_rate_limit
-from backend.app.safety import crisis_message
 from backend.app.schemas import (
     AvailabilityOut,
     AvailabilitySlotIn,
@@ -43,11 +38,6 @@ from backend.app.schemas import (
     BookingIn,
     BookingOut,
     ClientDashboardOut,
-    IntakeFormIn,
-    IntakeFormOut,
-    IntakeResponseIn,
-    IntakeResponseOut,
-    IntakeSubmitOut,
     MySlotOut,
     MySlotsOut,
     TherapistBookingsOut,
@@ -413,125 +403,6 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
     else:
         slot = old
     return {"id": booking.id, "status": booking.status, "starts_at": slot.starts_at.isoformat(), "ends_at": slot.ends_at.isoformat()}
-
-
-@router.put("/therapists/me/intake-form")
-def save_intake_form(
-    payload: IntakeFormIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.therapist)),
-) -> dict[str, object]:
-    field_ids: set[str] = set()
-    for field in payload.fields:
-        field_id = field.get("id")
-        label = field.get("label")
-        if not isinstance(field_id, str) or not field_id or not isinstance(label, str) or not label.strip():
-            raise HTTPException(status_code=422, detail="Each intake field needs a non-empty id and label")
-        if field_id in field_ids:
-            raise HTTPException(status_code=422, detail="Intake field ids must be unique")
-        field_ids.add(field_id)
-
-    profile = db.query(TherapistProfile).filter(TherapistProfile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Therapist profile not found")
-    form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        form = IntakeForm(therapist_id=profile.id, fields_json=payload.fields)
-        db.add(form)
-    else:
-        form.fields_json = payload.fields
-        form.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(form)
-    return {"id": form.id, "therapist_id": profile.id, "fields": form.fields_json}
-
-
-# Used until a therapist writes their own questions, so the first client of a new therapist never meets an error.
-FIRST_QUESTIONS = {
-    "en": [("goals", "What would you like help with?", True), ("history", "Have you had counselling before? What helped, and what did not?", False),
-           ("anything_else", "Is there anything else your therapist should know before you meet?", False)],
-    "hi": [("goals", "आप किस बात में मदद चाहते हैं?", True), ("history", "क्या आपने पहले काउंसलिंग ली है? किससे मदद मिली, किससे नहीं?", False),
-           ("anything_else", "मिलने से पहले आपके थेरेपिस्ट को और क्या पता होना चाहिए?", False)],
-}
-
-
-def _intake_form(db: Session, profile: TherapistProfile, language: str | None = "en") -> IntakeForm:
-    with system_privileges(db):  # the caller was already checked as a participant in this booking
-        form = db.query(IntakeForm).filter(IntakeForm.therapist_id == profile.id).first()
-    if form is None:
-        questions = FIRST_QUESTIONS["hi" if language == "hi" else "en"]
-        return IntakeForm(therapist_id=profile.id, fields_json=[{"id": i, "label": label, "required": needed} for i, label, needed in questions])
-    return form
-
-
-@router.get("/bookings/{booking_id}/intake-form", response_model=IntakeFormOut)
-def get_booking_intake_form(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> dict[str, object]:
-    booking, _, profile = booking_for_participant(db, booking_id, current_user)
-    form = _intake_form(db, profile, current_user.language)
-    return {"booking_id": booking.id, "fields": form.fields_json}
-
-
-@router.post("/bookings/{booking_id}/intake-response", dependencies=[Depends(client_rate_limit)],
-          response_model=IntakeSubmitOut)
-def submit_booking_intake_response(
-    booking_id: int,
-    payload: IntakeResponseIn,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.client)),
-) -> dict[str, object]:
-    booking, _, profile = booking_for_participant(db, booking_id, current_user)
-    form = _intake_form(db, profile)
-    submitted = db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first() is not None
-    risk = scan_client_text(payload.answers)  # before validation: an incomplete form must not swallow a crisis
-    fields = {field["id"]: field for field in form.fields_json}
-    unknown_answers = set(payload.answers) - set(fields)
-    missing_answers = {field_id for field_id, field in fields.items() if field.get("required", False)} - set(payload.answers)
-    if risk and (submitted or unknown_answers or missing_answers):  # cannot be saved, but still stops and alerts
-        digest = text_digest(risk["text"])
-        key = f"risk:intake:{booking.id}:{digest}"
-        if not risk_alert_exists(db, key):
-            raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id, source="intake_response",
-                             source_id=None, match=risk["match"], text=risk["text"], dedupe_key=key)
-            db.commit()
-        return with_notice({"id": None, "booking_id": booking.id, "answers": payload.answers, "submitted_at": None,
-                            "safety": {"flagged": True, "message": crisis_message(current_user.language)}})
-    if unknown_answers or missing_answers:
-        raise HTTPException(status_code=422, detail="Answers must match the intake form fields")
-    if submitted:
-        raise HTTPException(status_code=409, detail="Intake response already submitted")
-    response = IntakeResponse(booking_id=booking.id, client_id=current_user.id, answers_json=payload.answers)
-    db.add(response)
-    if risk:
-        db.flush()
-        raise_risk_alert(db, therapist_user_id=profile.user_id, client_id=current_user.id,
-                         source="intake_response", source_id=response.id, match=risk["match"], text=risk["text"])
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Intake response already submitted") from exc
-    db.refresh(response)
-    return with_notice({"id": response.id, "booking_id": response.booking_id, "answers": response.answers_json,
-                        "submitted_at": response.submitted_at.isoformat(),
-                        "safety": {"flagged": bool(risk), "message": crisis_message(current_user.language) if risk else None}})
-
-
-@router.get("/bookings/{booking_id}/intake-response", response_model=IntakeResponseOut)
-def get_booking_intake_response(
-    booking_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> dict[str, object]:
-    booking, _, _ = booking_for_participant(db, booking_id, current_user)
-    response = db.query(IntakeResponse).filter(IntakeResponse.booking_id == booking.id).first()
-    if response is None:
-        raise HTTPException(status_code=404, detail="Intake response not found")
-    return {"id": response.id, "booking_id": response.booking_id, "client_id": response.client_id,
-            "answers": response.answers_json, "submitted_at": response.submitted_at.isoformat()}
 
 
 @router.get("/client/dashboard", dependencies=[Depends(client_rate_limit)], response_model=ClientDashboardOut)

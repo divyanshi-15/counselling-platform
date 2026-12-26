@@ -2327,6 +2327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Dashboard */
+        get: operations["client_dashboard_client_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/therapists/me/intake-form": {
         parameters: {
             query?: never;
@@ -2334,7 +2351,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** My Intake Form */
+        get: operations["my_intake_form_therapists_me_intake_form_get"];
         /** Save Intake Form */
         put: operations["save_intake_form_therapists_me_intake_form_put"];
         post?: never;
@@ -2373,23 +2391,6 @@ export interface paths {
         put?: never;
         /** Submit Booking Intake Response */
         post: operations["submit_booking_intake_response_bookings__booking_id__intake_response_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/client/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Client Dashboard */
-        get: operations["client_dashboard_client_dashboard_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4359,6 +4360,12 @@ export interface components {
             type: "PHQ9" | "GAD7" | "DASS21" | "K10" | "PCL5";
             /** Answers */
             answers: number[];
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "hi";
         };
         /** ApprovedExercise */
         ApprovedExercise: {
@@ -5799,6 +5806,8 @@ export interface components {
             options: components["schemas"]["Option"][];
             /** Source */
             source: string;
+            /** Language */
+            language: string;
         };
         /** InstrumentsOut */
         InstrumentsOut: {
@@ -5815,15 +5824,10 @@ export interface components {
             type?: string | null;
             /** Required */
             required?: boolean | null;
+            /** Options */
+            options?: string[] | null;
         } & {
             [key: string]: unknown;
-        };
-        /** IntakeFormIn */
-        IntakeFormIn: {
-            /** Fields */
-            fields: {
-                [key: string]: unknown;
-            }[];
         };
         /** IntakeFormOut */
         IntakeFormOut: {
@@ -5851,6 +5855,8 @@ export interface components {
             answers: {
                 [key: string]: unknown;
             };
+            /** Questions */
+            questions: components["schemas"]["IntakeField"][];
             /** Submitted At */
             submitted_at: string;
         };
@@ -7381,6 +7387,38 @@ export interface components {
             /** Endpoint */
             endpoint: string;
         };
+        /** QuestionIn */
+        QuestionIn: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Type
+             * @default long_text
+             * @enum {string}
+             */
+            type: "text" | "long_text" | "yes_no" | "choice";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /** Options */
+            options?: string[];
+        };
+        /** QuestionsIn */
+        QuestionsIn: {
+            /** Fields */
+            fields: components["schemas"]["QuestionIn"][];
+        };
+        /** QuestionsOut */
+        QuestionsOut: {
+            /** Fields */
+            fields: components["schemas"]["QuestionIn"][];
+            /** Own */
+            own: boolean;
+        };
         /** QueueItem */
         QueueItem: {
             /** Id */
@@ -7809,6 +7847,11 @@ export interface components {
              * @default false
              */
             item9_positive: boolean;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
         };
         /** ScreeningsOut */
         ScreeningsOut: {
@@ -13413,6 +13456,46 @@ export interface operations {
             };
         };
     };
+    client_dashboard_client_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDashboardOut"];
+                };
+            };
+        };
+    };
+    my_intake_form_therapists_me_intake_form_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionsOut"];
+                };
+            };
+        };
+    };
     save_intake_form_therapists_me_intake_form_put: {
         parameters: {
             query?: never;
@@ -13422,7 +13505,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["IntakeFormIn"];
+                "application/json": components["schemas"]["QuestionsIn"];
             };
         };
         responses: {
@@ -13432,9 +13515,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["QuestionsOut"];
                 };
             };
             /** @description Validation Error */
@@ -13541,26 +13622,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    client_dashboard_client_dashboard_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientDashboardOut"];
                 };
             };
         };

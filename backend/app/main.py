@@ -50,6 +50,7 @@ from backend.app.gateway import router as gateway_router
 from backend.app.groupcalls import router as groupcalls_router
 from backend.app.groups import router as groups_router
 from backend.app.homework import router as homework_router
+from backend.app.intake import router as intake_router
 from backend.app.jobs_api import router as jobs_router
 from backend.app.journeys import approve_journey_draft
 from backend.app.journeys import router as journeys_router
@@ -212,6 +213,7 @@ app.include_router(messages_router)
 app.include_router(notifications_router)
 app.include_router(screening_router)
 app.include_router(bookings_router)
+app.include_router(intake_router)
 app.include_router(erasure_router)
 app.include_router(exercises_router)
 app.include_router(braindump_router)

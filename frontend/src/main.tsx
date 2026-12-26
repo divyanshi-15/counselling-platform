@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 
 // Each page is its own download, so a visitor to the public site never fetches the clinical screens or the chart library.
 const Availability = lazy(() => import("@/pages/therapist/Availability"));
+const IntakeEditor = lazy(() => import("@/pages/therapist/IntakeEditor"));
 const TherapistProfilePage = lazy(() => import("@/pages/therapist/Profile"));
 const Directory = lazy(() => import("@/pages/Directory"));
 const TherapistProfile = lazy(() => import("@/pages/TherapistProfile"));
@@ -138,6 +139,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/therapist/inbox" element={<Inbox />} />
             <Route path="/therapist/activity" element={<Activity />} />
             <Route path="/therapist/availability" element={<Availability />} />
+            <Route path="/therapist/intake-form" element={<IntakeEditor />} />
             <Route path="/therapist/profile" element={<TherapistProfilePage />} />
             <Route path="/therapist/bookings" element={<Bookings />} />
             <Route path="/therapist/bookings/:bookingId" element={<BookingDetail />} />
