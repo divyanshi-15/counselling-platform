@@ -21,7 +21,7 @@ function useSections(role: string | undefined): Section[] {
     ["You", [["/therapist/profile", "Profile and verification", UserRound], ["/therapist/activity", "Agent activity", History]]],
   ];
   if (role === "practice_owner") return [["", [["/owner", "Overview", Home], ["/owner/payments", "Payments", CreditCard], ["/owner/companies", "Companies", Building2], ["/owner/enquiries", "Enquiries", Mail], ["/owner/web-address", "Web address", Globe]]]];
-  if (role === "admin") return [["", [["/admin", "Verification", ClipboardCheck], ["/admin/reviews", "Reviews", Star], ["/admin/contact-messages", "Contact messages", Mail]]]];
+  if (role === "admin") return [["", [["/admin", "Verification", ClipboardCheck], ["/admin/reviews", "Reviews", Star], ["/admin/contact-messages", "Contact messages", Mail], ["/admin/activity", "Activity log", History]]]];
   return [];
 }
 

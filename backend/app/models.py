@@ -362,6 +362,17 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, nullable=False)
 
 
+class AuditSeal(Base):
+    """One link of the chain that shows whether the audit log was changed (backend/app/audit.py)."""
+    __tablename__ = "audit_seals"
+
+    number: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    audit_id: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)  # no foreign key: a removed entry must show, not cascade
+    key_id: Mapped[str] = mapped_column(String(12), nullable=False)
+    mac: Mapped[str] = mapped_column(String(64), nullable=False)
+    sealed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
 class ContactMessage(Base):
     __tablename__ = "contact_messages"
 

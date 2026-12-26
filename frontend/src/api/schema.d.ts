@@ -3021,6 +3021,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity
+         * @description Who did what, newest first. Clients are never named: that somebody is a client is itself private.
+         */
+        get: operations["activity_admin_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/activity/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Activity */
+        post: operations["check_activity_admin_activity_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/practices": {
         parameters: {
             query?: never;
@@ -4161,6 +4198,31 @@ export interface components {
             name?: string | null;
             /** Language */
             language?: ("en" | "hi") | null;
+        };
+        /** ActivityItem */
+        ActivityItem: {
+            /** Id */
+            id: number;
+            /** Action */
+            action: string;
+            /** Who */
+            who: string;
+            /** About */
+            about: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Sealed */
+            sealed: boolean;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Items */
+            items: components["schemas"]["ActivityItem"][];
+            /** More */
+            more: boolean;
         };
         /** AdminJobOut */
         AdminJobOut: {
@@ -6303,6 +6365,24 @@ export interface components {
             issue_year: number;
             /** Valid Until */
             valid_until?: string | null;
+        };
+        /** LogCheckIn */
+        LogCheckIn: {
+            /** Checkpoint */
+            checkpoint?: string | null;
+        };
+        /** LogCheckOut */
+        LogCheckOut: {
+            /** Ok */
+            ok: boolean;
+            /** Sealed */
+            sealed: number;
+            /** Waiting */
+            waiting: number;
+            /** Checkpoint */
+            checkpoint: string | null;
+            /** Problem */
+            problem?: string | null;
         };
         /** Match */
         Match: {
@@ -14925,6 +15005,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_admin_activity_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+                about?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_activity_admin_activity_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogCheckOut"];
                 };
             };
             /** @description Validation Error */

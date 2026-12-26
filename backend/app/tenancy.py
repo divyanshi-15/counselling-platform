@@ -129,6 +129,7 @@ EXEMPT_TABLES: dict[str, str] = {
     "user_identities": "belongs to a global account",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
+    "audit_seals": "hashes over the audit trail, admin only",
     "kb_documents": "shared knowledge base (practice-specific content arrives with M2-11)",
     "kb_chunks": "shared knowledge base",
     "exercises": "shared exercise library",

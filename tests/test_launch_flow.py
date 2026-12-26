@@ -84,7 +84,6 @@ def world():
     with SessionLocal() as db:
         db.execute(delete(PendingAction).where(PendingAction.practice_id == info["pid"]))
         db.execute(delete(AgentRun).where(AgentRun.practice_id == info["pid"]))
-        db.execute(delete(AuditLog).where(AuditLog.entity_id == info["pid"], AuditLog.entity_type == "practice"))
         db.execute(delete(User).where(User.id.in_(info["uids"])))
         db.execute(delete(Practice).where(Practice.id == info["pid"]))
         db.commit()

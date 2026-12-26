@@ -29,7 +29,6 @@ def people(monkeypatch):
     yield out
     with SessionLocal() as db:
         db.execute(delete(Job).where(Job.kind == "test.api"))
-        db.execute(delete(AuditLog).where(AuditLog.action == "job.requeue", AuditLog.actor_id.in_([i for _, i in out.values()])))
         db.execute(delete(User).where(User.id.in_([i for _, i in out.values()])))
         db.commit()
 

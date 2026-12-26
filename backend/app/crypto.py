@@ -71,6 +71,15 @@ def _derive(master: bytes, purpose: str) -> bytes:
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=b"saarthi-clinical-v1", info=purpose.encode()).derive(master)
 
 
+def active_key_id() -> str:
+    return next(iter(_keys()))
+
+
+def derive_key(purpose: str, key_id: str) -> bytes:
+    """A key for something other than encryption, such as sealing the audit log. A key that is no longer configured is a KeyError."""
+    return _derive(_keys()[key_id], purpose)
+
+
 def encrypt(value: str, column: str) -> str:
     key_id, master = next(iter(_keys().items()))
     nonce = os.urandom(12)

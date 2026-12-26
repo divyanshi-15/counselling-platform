@@ -25,6 +25,7 @@ from backend.app.agents.copilot import CopilotError, prepare_my_day
 from backend.app.agents.launch import run_launch_agent
 from backend.app.agents.monitor import overnight_status, run_overnight_check
 from backend.app.analytics import router as analytics_router
+from backend.app.audit import router as audit_router
 from backend.app.auth import (
     get_current_user,
     require_roles,
@@ -222,6 +223,7 @@ app.include_router(journeys_router)
 app.include_router(analytics_router)
 app.include_router(verification_router)
 app.include_router(admin_queue_router)
+app.include_router(audit_router)
 app.include_router(practice_setup_router)
 app.include_router(launch_router)
 app.include_router(sites_router)

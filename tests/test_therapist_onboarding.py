@@ -22,7 +22,6 @@ def cleanup():
     yield emails
     with SessionLocal() as db:
         ids = [u for (u,) in db.execute(select(User.id).where(User.email.in_(emails)))]
-        db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(ids)))
         db.execute(delete(User).where(User.id.in_(ids)))
         db.commit()
 

@@ -56,6 +56,7 @@ const TherapistMessages = lazy(() => import("@/pages/Messages").then((m) => ({ d
 const Resource = lazy(() => import("@/pages/Resource"));
 const ClientResources = lazy(() => import("@/pages/client/Resources"));
 const TherapistResources = lazy(() => import("@/pages/therapist/Resources"));
+const AdminActivity = lazy(() => import("@/pages/admin/Activity"));
 const AdminReviews = lazy(() => import("@/pages/admin/Reviews"));
 const ClientGroups = lazy(() => import("@/pages/client/Groups"));
 const TherapistGroups = lazy(() => import("@/pages/therapist/Groups"));
@@ -115,6 +116,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/resources/:id" element={<Resource />} />
             <Route path="/client/resources" element={<ClientResources />} />
             <Route path="/therapist/resources" element={<TherapistResources />} />
+            <Route path="/admin/activity" element={<AdminActivity />} />
             <Route path="/admin/reviews" element={<AdminReviews />} />
             <Route path="/client/groups" element={<ClientGroups />} />
             <Route path="/client/group-session/:meetingId" element={<ClientGroupCall />} />
