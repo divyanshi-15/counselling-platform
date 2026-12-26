@@ -18,6 +18,7 @@ from backend.app.models import (
     ClientInvite,
     Practice,
     PracticeInvite,
+    PracticeStaff,
     Programme,
     TherapistProfile,
     User,
@@ -49,7 +50,7 @@ class SafetyRules(BaseModel):
 
 
 class SafetyRulesOut(SafetyRules):
-    team: int  # therapists it applies to
+    team: int  # therapists and front desk it applies to
     ready: int  # of them, how many have it on already
 
 
@@ -57,6 +58,9 @@ def _rules(db: Session, p: Practice) -> SafetyRulesOut:
     with system_privileges(db):
         on, team = db.execute(select(func.count(UserMfa.confirmed_at), func.count(TherapistProfile.id)).select_from(TherapistProfile).outerjoin(UserMfa, UserMfa.user_id == TherapistProfile.user_id)
                               .where(TherapistProfile.practice_id == p.id, TherapistProfile.left_practice_at.is_(None))).one()
+        desk_on, desk = db.execute(select(func.count(UserMfa.confirmed_at), func.count(PracticeStaff.id)).select_from(PracticeStaff).outerjoin(UserMfa, UserMfa.user_id == PracticeStaff.user_id)
+                                   .where(PracticeStaff.practice_id == p.id, PracticeStaff.status == "active")).one()
+        on, team = on + desk_on, team + desk
     return SafetyRulesOut(two_step_required=p.two_step_required, team=team, ready=on)
 
 

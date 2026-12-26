@@ -55,6 +55,7 @@ class UserRole(str):
     therapist = "therapist"
     practice_owner = "practice_owner"
     admin = "admin"
+    front_desk = "front_desk"  # a practice's receptionist: sessions, names and fees, never anything clinical
 
 
 class User(Base):
@@ -193,6 +194,21 @@ class PracticeInvite(Base):
     idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     accepted_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class PracticeStaff(Base):
+    """Somebody at the front desk. Invited by the owner; removing them ends their access at once."""
+    __tablename__ = "practice_staff"
+    __table_args__ = (Index("uq_staff_user", "user_id", unique=True), Index("uq_staff_live_email", "practice_id", "email", unique=True, postgresql_where=text("status <> 'removed'")))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="invited")  # invited | active | removed
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
 class TherapistProfile(Base):

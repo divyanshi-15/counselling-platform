@@ -11,6 +11,7 @@ USERS = {
     "practice_owner": "owner@example.com",
     "therapist": "therapist@example.com",          # Calm Minds; treats client Alpha
     "other_therapist": "therapist3@example.com",   # Harbour; has no relationship with Alpha
+    "front_desk": "frontdesk@example.com",         # Calm Minds
     "client": "client@example.com",                # Alpha
     "other_client": "client2@example.com",         # Beta
 }

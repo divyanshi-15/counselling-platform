@@ -282,17 +282,24 @@ def create_booking(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.client)),
 ) -> dict[str, object]:
-    slot, public_row = _bookable_slot(db, payload.availability_slot_id)
+    return make_booking(db, current_user, payload.availability_slot_id)
+
+
+def make_booking(db: Session, client: User, slot_id: int, practice_id: int | None = None) -> dict[str, object]:
+    """Book, decide who pays, tell both people. The front desk passes its own practice."""
+    slot, public_row = _bookable_slot(db, slot_id)
     profile, therapist, practice = public_row
-    booking = Booking(client_id=current_user.id, availability_slot_id=slot.id, status="confirmed")
+    if practice_id is not None and practice.id != practice_id:
+        raise HTTPException(status_code=404, detail="Availability slot not found")
+    booking = Booking(client_id=client.id, availability_slot_id=slot.id, status="confirmed")
     db.add(booking)
     try:
         db.flush()
-        events = _stage_booking_confirmation(db, booking, current_user, therapist, practice, slot)
+        events = _stage_booking_confirmation(db, booking, client, therapist, practice, slot)
         notify_user(db, therapist.id, "session_booked", "/therapist/bookings")
         if not programmes.use_one(db, booking, profile, slot.starts_at) and not packages.use_one(db, booking, therapist.id, slot.starts_at):
             invoice_for_booking(db, booking, profile, slot.starts_at)
-        db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == current_user.id, WaitlistEntry.therapist_user_id == therapist.id))  # the wait is over
+        db.execute(delete(WaitlistEntry).where(WaitlistEntry.client_id == client.id, WaitlistEntry.therapist_user_id == therapist.id))  # the wait is over
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -354,19 +361,22 @@ def cancel_booking(booking_id: int, accept_fee: bool = False, db: Session = Depe
     late = current_user.role == UserRole.client and is_late(slot)
     if late and (not accept_fee or late_fee(db, booking, profile) is None):
         _changeable_booking(db, booking_id, current_user)  # says how long before the start this is possible
+    return end_booking(db, booking, slot, profile, current_user, late=late)
+
+
+def end_booking(db: Session, booking: Booking, slot: AvailabilitySlot, profile: TherapistProfile, actor: User, *, late: bool = False) -> dict[str, object]:
     now = datetime.now(timezone.utc)
-    booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, current_user.id
-    if current_user.role == UserRole.therapist:
+    booking.status, booking.cancelled_at, booking.cancelled_by = CANCELLED, now, actor.id
+    if actor.role == UserRole.therapist:
         slot.withdrawn_at = now
     if late:  # what the client accepted: a fee, or the session from their package
         charge_late_cancellation(db, booking, profile)
     else:
         void_for_booking(db, booking.id)
         packages.give_back(db, booking)
-    db.add(AuditLog(action="booking.cancel", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
-                    details={"by": str(current_user.role), "late": late}))
+    db.add(AuditLog(action="booking.cancel", actor_id=actor.id, entity_type="booking", entity_id=booking.id, details={"by": str(actor.role), "late": late}))
     events = notify_change(db, booking, profile, "A counselling session was cancelled", f"The session on {session_time(slot)} was cancelled.",
-                           kind="session_cancelled", actor_id=current_user.id)
+                           kind="session_cancelled", actor_id=actor.id)
     db.commit()
     for event_id in events:
         outbox.dispatch(event_id)
@@ -378,8 +388,12 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
                        current_user: User = Depends(require_roles(UserRole.client))) -> dict[str, object]:
     """Move to another open time with the same therapist. The booking keeps its intake answers and its room."""
     booking, old, profile = _changeable_booking(db, booking_id, current_user)
-    if payload.availability_slot_id != old.id:
-        slot, _ = _bookable_slot(db, payload.availability_slot_id)
+    return move_booking(db, booking, old, profile, payload.availability_slot_id, current_user)
+
+
+def move_booking(db: Session, booking: Booking, old: AvailabilitySlot, profile: TherapistProfile, slot_id: int, actor: User) -> dict[str, object]:
+    if slot_id != old.id:
+        slot, _ = _bookable_slot(db, slot_id)
         if slot.therapist_id != profile.id:
             raise HTTPException(status_code=422, detail="Choose a time with the same therapist")
         if not packages.covers(db, booking, slot.starts_at):
@@ -387,13 +401,13 @@ def reschedule_booking(booking_id: int, payload: BookingIn, db: Session = Depend
         booking.availability_slot_id = slot.id
         with system_privileges(db):
             db.execute(update(Invoice).where(Invoice.booking_id == booking.id, Invoice.status == "due").values(due_on=slot.starts_at.astimezone(_IST).date()))
-        db.add(AuditLog(action="booking.reschedule", actor_id=current_user.id, entity_type="booking", entity_id=booking.id,
+        db.add(AuditLog(action="booking.reschedule", actor_id=actor.id, entity_type="booking", entity_id=booking.id,
                         details={"from_slot": old.id, "to_slot": slot.id}))
         events = []
         try:
             db.flush()
             events = notify_change(db, booking, profile, "A counselling session was moved",
-                                   f"The session on {session_time(old)} was moved to {session_time(slot)}.", kind="session_changed", actor_id=current_user.id)
+                                   f"The session on {session_time(old)} was moved to {session_time(slot)}.", kind="session_changed", actor_id=actor.id)
             db.commit()
         except IntegrityError as exc:
             db.rollback()

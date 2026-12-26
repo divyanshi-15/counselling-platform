@@ -21,11 +21,12 @@ function useSections(role: string | undefined): Section[] {
     ["You", [["/therapist/profile", "Profile and verification", UserRound], ["/therapist/activity", "Agent activity", History]]],
   ];
   if (role === "practice_owner") return [["", [["/owner", "Overview", Home], ["/owner/payments", "Payments", CreditCard], ["/owner/companies", "Companies", Building2], ["/owner/enquiries", "Enquiries", Mail], ["/owner/web-address", "Web address", Globe]]]];
+  if (role === "front_desk") return [["", [["/desk", "Today", Home], ["/desk/book", "Book", CalendarDays], ["/desk/payments", "Payments", CreditCard]]]];
   if (role === "admin") return [["", [["/admin", "Verification", ClipboardCheck], ["/admin/reviews", "Reviews", Star], ["/admin/contact-messages", "Contact messages", Mail], ["/admin/activity", "Activity log", History]]]];
   return [];
 }
 
-const HOMES = ["/client", "/therapist", "/owner", "/admin"];
+const HOMES = ["/client", "/desk", "/therapist", "/owner", "/admin"];
 
 /** The signed-in person's own pages, always in reach: a column beside the page, or a bar at the bottom of a phone. */
 export function useOwnPages(role: string | undefined): Section[] {

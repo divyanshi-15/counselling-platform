@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import type { Schemas } from "../client/common";
 import { Launchpad } from "./Launchpad";
+import { FrontDesk } from "./FrontDesk";
 import { SafetyRules } from "./SafetyRules";
 import { RequireOwner } from "./common";
 import { PracticeAnalytics } from "./PracticeAnalytics";
@@ -128,6 +129,7 @@ function Body() {
             <div className="space-y-4">{pending.map((a) => <PublishRow key={a.id} a={a} practice={byId.get(a.practice_id)} onDone={reload} />)}</div>}
       </section>
       {!!practices.data?.items.length && <PracticeAnalytics />}
+      {practices.data?.items.map((p) => <FrontDesk key={p.id} p={p} />)}
       {practices.data?.items.map((p) => <SafetyRules key={p.id} p={p} />)}
       {practices.data && practices.data.items.length > 0 && <AgentActivity key={rev} practices={practices.data.items} />}
       {!!practices.data?.items.length && <details><summary className="cursor-pointer font-medium">Add another practice</summary><div className="pt-3"><NewPractice /></div></details>}

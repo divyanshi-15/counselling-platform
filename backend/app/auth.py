@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.db import get_db, set_rls_context, system_privileges
-from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, TherapistProfile, User, UserMfa, UserRole
+from backend.app.models import AvailabilitySlot, Booking, CasePlan, Practice, PracticeStaff, TherapistProfile, User, UserMfa, UserRole
 
 pwd_context = PasswordHasher()
 COOKIE = "access_token"
@@ -106,11 +106,13 @@ TWO_STEP_FIRST = "Your practice asks everyone to use two-step login. Turn it on 
 
 
 def two_step_required(db: Session, user: User) -> bool:
-    if user.role not in (UserRole.therapist, UserRole.practice_owner):
+    if user.role not in (UserRole.therapist, UserRole.practice_owner, UserRole.front_desk):
         return False
     q = select(Practice.id).where(Practice.two_step_required.is_(True))
     if user.role == UserRole.practice_owner:
         q = q.where(Practice.owner_id == user.id)
+    elif user.role == UserRole.front_desk:
+        q = q.join(PracticeStaff, PracticeStaff.practice_id == Practice.id).where(PracticeStaff.user_id == user.id, PracticeStaff.status == "active")
     else:
         q = q.join(TherapistProfile, TherapistProfile.practice_id == Practice.id).where(TherapistProfile.user_id == user.id, TherapistProfile.left_practice_at.is_(None))
     with system_privileges(db):

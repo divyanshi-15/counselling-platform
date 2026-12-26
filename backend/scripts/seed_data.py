@@ -7,6 +7,7 @@ LOGINS = [  # (email, password, role, name)
     ("owner2@example.com", "owner123", "practice_owner", "Prakash Gowda"),
     ("owner3@example.com", "owner123", "practice_owner", "Imran Qureshi"),
     ("owner4@example.com", "owner123", "practice_owner", "Kiran Pillai"),
+    ("frontdesk@example.com", "frontdesk123", "front_desk", "Fatima Khan"),
     ("therapist@example.com", "therapist123", "therapist", "Dr Meera Krishnan"),
     ("therapist2@example.com", "therapist123", "therapist", "Arjun Nair"),
     ("therapist4@example.com", "therapist123", "therapist", "Dr Kavya Shetty"),

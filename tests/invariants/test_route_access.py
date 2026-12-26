@@ -27,6 +27,7 @@ PUBLIC = {
     ("GET", "/link-preview"), ("GET", "/sitemap.xml"), ("POST", "/match"),  # listed practices and therapists only (tests/test_matching.py)
     ("POST", "/client-invites/preview"), ("POST", "/client-invites/accept"), ("POST", "/client-invites/decline"),  # tests/test_move_in.py: unguessable token
     ("GET", "/programmes/{code}"), ("POST", "/company-report"),  # tests/test_programmes.py: code from the employer; unguessable token, grouped numbers
+    ("POST", "/desk/invitation"), ("POST", "/desk/invitation/accept"),  # tests/test_front_desk.py: single-use unguessable token
     ("POST", "/care-record/open"),  # tests/test_checks_and_care_record.py: unguessable token plus a PIN that locks
     ("GET", "/groups"),  # open groups of listed therapists; no member is named (tests/test_groups_waitlist.py)
     ("GET", "/therapists/{therapist_id}/packages"),  # prices of listed therapists only
@@ -66,7 +67,7 @@ HANDLER_CHECKED = {
     ("GET", "/verification-documents/{doc_id}/download"): "tests/test_verification.py",
 }
 
-ALL_ROLES = ("admin", "practice_owner", "therapist", "client")
+ALL_ROLES = ("admin", "practice_owner", "front_desk", "therapist", "client")
 
 
 def classify(route) -> tuple[str, tuple[str, ...]]:
@@ -149,6 +150,6 @@ def test_clinical_routes_only_for_the_clients_therapist(key, tokens, ids) -> Non
     url = re.sub(r"\{[^}]+\}", "1", url)
     body = {} if method in {"POST", "PUT", "PATCH"} else None
     # owner, admin, another client, the client themself, and a therapist with no booking or plan with this client.
-    for who in ("practice_owner", "admin", "other_client", "client", "other_therapist"):
+    for who in ("practice_owner", "front_desk", "admin", "other_client", "client", "other_therapist"):
         resp = client.request(method, url, headers=tokens[who], json=body)
         assert resp.status_code == 403, f"{who} reached {key}: {resp.status_code}"

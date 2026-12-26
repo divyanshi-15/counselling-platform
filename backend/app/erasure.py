@@ -41,6 +41,7 @@ from backend.app.models import (
     PendingAction,
     Practice,
     PracticeInvite,
+    PracticeStaff,
     Review,
     TherapistEducation,
     TherapistLicense,
@@ -70,6 +71,7 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("account_deletions", "user_id"): KEEP,
     ("practice_invites", "created_by"): KEEP,
     ("practice_invites", "accepted_user_id"): KEEP,
+    ("practice_staff", "user_id"): DELETE,
     ("therapist_profiles", "user_id"): PROFILE,
     ("bookings", "client_id"): KEEP,
     ("bookings", "cancelled_by"): KEEP,
@@ -312,6 +314,7 @@ def erase(db: Session, user_id: int) -> bool:
     db.execute(delete(PendingAction).where(PendingAction.payload["client_id"].as_integer() == user_id))
     db.execute(delete(Job).where(Job.user_id == user_id, Job.status.in_(("succeeded", "dead"))))
     db.execute(update(PracticeInvite).where(func.lower(PracticeInvite.email) == old_email.lower()).values(email=f"deleted-{user_id}@deleted.invalid"))
+    db.execute(delete(PracticeStaff).where(PracticeStaff.email == old_email.lower()))  # an invitation nobody answered
     db.execute(delete(ContactMessage).where(func.lower(ContactMessage.email) == old_email.lower()))
     user.email, user.password_hash, user.is_active = f"deleted-{user_id}@deleted.invalid", hash_password(secrets.token_hex(32)), False
     user.token_version += 1

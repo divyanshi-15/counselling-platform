@@ -156,7 +156,8 @@ def login(payload: UserLogin, request: Request, db: Session = Depends(get_db)) -
     return _signed_in(request, user)
 
 
-DEMO_ACCOUNTS = {"client": "client@example.com", "therapist": "therapist@example.com", "practice_owner": "owner@example.com"}
+DEMO_ACCOUNTS = {"client": "client@example.com", "therapist": "therapist@example.com", "practice_owner": "owner@example.com",
+                 "front_desk": "frontdesk@example.com"}
 
 
 def _demo_mode() -> bool:

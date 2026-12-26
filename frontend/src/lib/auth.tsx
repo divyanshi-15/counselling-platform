@@ -22,7 +22,7 @@ export const useAuth = () => {
 };
 
 export const homeFor = (role: string) =>
-  ({ client: "/client", therapist: "/therapist", practice_owner: "/owner", admin: "/admin" })[role] ?? "/";
+  ({ client: "/client", therapist: "/therapist", practice_owner: "/owner", admin: "/admin", front_desk: "/desk" })[role] ?? "/";
 
 /** Therapists whose credentials are still open land on the profile page; everyone else on their usual home. */
 export async function landingFor(role: string): Promise<string> {

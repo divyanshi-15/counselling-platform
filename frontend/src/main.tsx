@@ -18,6 +18,11 @@ const Legal = lazy(() => import("@/pages/Legal"));
 const Login = lazy(() => import("@/pages/Login"));
 const Signup = lazy(() => import("@/pages/Signup"));
 const PracticePage = lazy(() => import("@/pages/PracticePage"));
+const desk = (name: "DeskToday" | "DeskBook" | "DeskPayments" | "DeskJoin") => lazy(() => import("@/pages/desk/Desk").then((m) => ({ default: m[name] })));
+const DeskToday = desk("DeskToday");
+const DeskBook = desk("DeskBook");
+const DeskPayments = desk("DeskPayments");
+const DeskJoin = desk("DeskJoin");
 const Owner = lazy(() => import("@/pages/owner/Owner"));
 const PracticeSetup = lazy(() => import("@/pages/owner/Setup"));
 const OwnerPayments = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerPayments })));
@@ -147,6 +152,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/therapist/bookings/:bookingId" element={<BookingDetail />} />
             <Route path="/therapist/session/:bookingId" element={<TherapistCall />} />
             <Route path="/therapist/clients/:clientId" element={<TherapistClient />} />
+            <Route path="/desk" element={<DeskToday />} />
+            <Route path="/desk/book" element={<DeskBook />} />
+            <Route path="/desk/payments" element={<DeskPayments />} />
+            <Route path="/front-desk" element={<DeskJoin />} />
             <Route path="/owner" element={<Owner />} />
             <Route path="/owner/payments" element={<OwnerPayments />} />
             <Route path="/owner/companies" element={<OwnerCompanies />} />

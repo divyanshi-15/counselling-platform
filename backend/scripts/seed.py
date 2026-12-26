@@ -43,6 +43,7 @@ from backend.app.models import (
     PendingAction,
     Practice,
     PracticeInvite,
+    PracticeStaff,
     Programme,
     ProgrammeMember,
     Resource,
@@ -473,10 +474,16 @@ def seed_journeys(db: Session, now: datetime, users: dict[str, User]) -> None:
                                    completed_at=now - timedelta(days=spec["started_days_ago"] - step.week - step.position)))
 
 
+def _front_desk(db: Session, now: datetime, user: User, practice: Practice) -> None:
+    if db.scalar(select(PracticeStaff.id).where(PracticeStaff.user_id == user.id)) is None:
+        db.add(PracticeStaff(practice_id=practice.id, user_id=user.id, email=user.email, status="active", expires_at=now))
+
+
 def seed(db: Session, *, load_kb: bool = True, now: datetime | None = None) -> None:
     now = now or datetime.now(timezone.utc)
     users = {email: _user(db, email, pw, role, name) for email, pw, role, name in LOGINS}
     practices = {p["slug"]: _practice(db, p, users[p["owner"]]) for p in PRACTICES}
+    _front_desk(db, now, users["frontdesk@example.com"], next(iter(practices.values())))
     _setup_practice(db, now, users)
     profiles = {row[0]: _profile(db, users[row[0]], practices[row[1]], row) for row in THERAPISTS}
     pending = PENDING_THERAPIST

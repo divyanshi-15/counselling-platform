@@ -47,6 +47,7 @@ from backend.app.db import engine, get_db, system_privileges
 from backend.app.erasure import router as erasure_router
 from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
+from backend.app.front_desk import router as front_desk_router
 from backend.app.gateway import router as gateway_router
 from backend.app.groupcalls import router as groupcalls_router
 from backend.app.groups import router as groups_router
@@ -223,6 +224,7 @@ app.include_router(journeys_router)
 app.include_router(analytics_router)
 app.include_router(verification_router)
 app.include_router(admin_queue_router)
+app.include_router(front_desk_router)
 app.include_router(audit_router)
 app.include_router(practice_setup_router)
 app.include_router(launch_router)
