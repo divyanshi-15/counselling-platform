@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from backend.app import outbox
 from backend.app.auth import require_roles
-from backend.app.bookings import client_change_notice, public_therapist_query, slot_is_taken
+from backend.app.bookings import client_change_notice, public_therapist_query, slot_is_busy, slot_is_taken
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AvailabilitySlot, TherapistProfile, User, UserRole, WaitlistEntry
 from backend.app.notifications import notify_user
@@ -58,7 +58,7 @@ def _part(at: datetime) -> str:
 def _matching(db: Session, entry: WaitlistEntry, now: datetime) -> list[AvailabilitySlot]:
     """Free times that suit them and that they could still cancel themselves. Ask with system privileges."""
     rows = db.scalars(select(AvailabilitySlot).join(TherapistProfile, TherapistProfile.id == AvailabilitySlot.therapist_id).where(
-        TherapistProfile.user_id == entry.therapist_user_id, AvailabilitySlot.starts_at > now + client_change_notice(), AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken()))
+        TherapistProfile.user_id == entry.therapist_user_id, AvailabilitySlot.starts_at > now + client_change_notice(), AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken(), ~slot_is_busy()))
     return [s for s in rows if (not entry.days or s.starts_at.astimezone(IST).weekday() in entry.days) and (not entry.parts or _part(s.starts_at) in entry.parts)]
 
 

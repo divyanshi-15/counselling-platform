@@ -21,6 +21,7 @@ from backend.app.models import (
     AuditLog,
     AvailabilitySlot,
     Booking,
+    CalendarBusy,
     GroupMeeting,
     Invoice,
     Practice,
@@ -53,6 +54,13 @@ def slot_is_taken():
     """SQL condition: a live (not cancelled) booking holds this slot. Ask it with system privileges: a client's own view
     does not include other people's bookings."""
     return select(Booking.id).where(Booking.availability_slot_id == AvailabilitySlot.id, Booking.status != CANCELLED).exists()
+
+
+def slot_is_busy():
+    """SQL condition: the therapist is busy then, according to their Google Calendar. With system privileges, like slot_is_taken."""
+    return (select(CalendarBusy.id).join(TherapistProfile, TherapistProfile.user_id == CalendarBusy.user_id)
+            .where(TherapistProfile.id == AvailabilitySlot.therapist_id, CalendarBusy.starts_at < AvailabilitySlot.ends_at, CalendarBusy.ends_at > AvailabilitySlot.starts_at)
+            .correlate(AvailabilitySlot).exists())
 
 
 def client_change_notice() -> timedelta:
@@ -143,8 +151,9 @@ def my_availability(
                                               AvailabilitySlot.withdrawn_at.is_(None),
                                               AvailabilitySlot.starts_at > datetime.now(timezone.utc))
             .order_by(AvailabilitySlot.starts_at.asc()).all())
+    elsewhere = set(db.scalars(select(AvailabilitySlot.id).where(AvailabilitySlot.therapist_id == profile.id, AvailabilitySlot.starts_at > datetime.now(timezone.utc), slot_is_busy())))
     return {"items": [{"id": r.id, "starts_at": r.starts_at.isoformat(), "ends_at": r.ends_at.isoformat(),
-                       "booked": r.id in booked} for r in rows]}
+                       "booked": r.id in booked, "elsewhere": r.id in elsewhere} for r in rows]}
 
 
 @router.get("/therapists/{therapist_id}/availability", response_model=AvailabilityOut)
@@ -167,6 +176,7 @@ def public_therapist_availability(
                 AvailabilitySlot.starts_at > datetime.now(timezone.utc),
                 AvailabilitySlot.withdrawn_at.is_(None),
                 ~slot_is_taken(),
+                ~slot_is_busy(),
             )
             .order_by(AvailabilitySlot.starts_at.asc())
             .all()
@@ -271,8 +281,11 @@ def _bookable_slot(db: Session, slot_id: int):
         raise HTTPException(status_code=409, detail="Availability slot is no longer bookable")
     with system_privileges(db):
         taken = db.scalar(select(Booking.id).where(Booking.availability_slot_id == slot.id, Booking.status != CANCELLED)) is not None
+        busy = db.scalar(select(AvailabilitySlot.id).where(AvailabilitySlot.id == slot.id, slot_is_busy())) is not None
     if taken:
         raise HTTPException(status_code=409, detail="Availability slot is already booked")
+    if busy:
+        raise HTTPException(status_code=409, detail="The therapist is no longer free at this time. Please choose another.")
     return slot, public_row
 
 

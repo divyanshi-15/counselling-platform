@@ -13,7 +13,7 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.bookings import public_therapist_query, slot_is_taken, therapist_payload
+from backend.app.bookings import public_therapist_query, slot_is_busy, slot_is_taken, therapist_payload
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AvailabilitySlot, TherapistProfile
 from backend.app.ratelimit import rate_limit
@@ -79,7 +79,7 @@ def match(payload: MatchIn, db: Session = Depends(get_db)) -> MatchOut:
     with system_privileges(db):  # only open times leave this block, as on a therapist's own page
         for therapist_id, starts in db.execute(select(AvailabilitySlot.therapist_id, AvailabilitySlot.starts_at).where(
                 AvailabilitySlot.therapist_id.in_([p.id for p, _, _ in rows]), AvailabilitySlot.starts_at > now, AvailabilitySlot.starts_at < now + timedelta(days=AHEAD_DAYS),
-                AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken()).order_by(AvailabilitySlot.starts_at)):
+                AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken(), ~slot_is_busy()).order_by(AvailabilitySlot.starts_at)):
             free.setdefault(therapist_id, []).append(starts)
     found: list[Match] = []
     for profile, user, practice in rows:

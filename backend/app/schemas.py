@@ -239,6 +239,7 @@ class MySlotOut(_Out):
     starts_at: str
     ends_at: str
     booked: bool = False
+    elsewhere: bool = False  # busy in Google Calendar, so clients are not offered it
 
 
 class MySlotsOut(_Out):

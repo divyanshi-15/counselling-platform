@@ -49,6 +49,7 @@ from backend.app.exercises import router as exercises_router
 from backend.app.exercises import template_for
 from backend.app.front_desk import router as front_desk_router
 from backend.app.gateway import router as gateway_router
+from backend.app.google_calendar import router as google_calendar_router
 from backend.app.groupcalls import router as groupcalls_router
 from backend.app.groups import router as groups_router
 from backend.app.homework import router as homework_router
@@ -227,6 +228,7 @@ app.include_router(analytics_router)
 app.include_router(verification_router)
 app.include_router(admin_queue_router)
 app.include_router(front_desk_router)
+app.include_router(google_calendar_router)
 app.include_router(plans_router)
 app.include_router(programme_billing_router)
 app.include_router(audit_router)

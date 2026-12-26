@@ -3238,6 +3238,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/therapists/me/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Calendar */
+        get: operations["my_calendar_therapists_me_calendar_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Calendar
+         * @description Forget the permission here and at Google. The "Saarthi" calendar stays in their account: it is theirs to delete.
+         */
+        delete: operations["disconnect_calendar_therapists_me_calendar_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/therapists/me/calendar/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connect Calendar */
+        get: operations["connect_calendar_therapists_me_calendar_google_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar Callback */
+        get: operations["calendar_callback_calendar_google_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans": {
         parameters: {
             query?: never;
@@ -5282,6 +5337,23 @@ export interface components {
             /** Key */
             key: string;
         };
+        /** CalendarOut */
+        CalendarOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Connected
+             * @default false
+             */
+            connected: boolean;
+            /**
+             * Broken
+             * @default false
+             */
+            broken: boolean;
+            /** Synced At */
+            synced_at?: string | null;
+        };
         /** CallOut */
         CallOut: {
             /** Booking Id */
@@ -7311,6 +7383,11 @@ export interface components {
              * @default false
              */
             booked: boolean;
+            /**
+             * Elsewhere
+             * @default false
+             */
+            elsewhere: boolean;
         };
         /** MySlotsOut */
         MySlotsOut: {
@@ -16307,6 +16384,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskInvoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_calendar_therapists_me_calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+        };
+    };
+    disconnect_calendar_therapists_me_calendar_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+        };
+    };
+    connect_calendar_therapists_me_calendar_google_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    calendar_callback_calendar_google_callback_get: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

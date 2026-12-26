@@ -107,6 +107,31 @@ class UserIdentity(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
+class CalendarLink(Base):
+    """A therapist's permission for Saarthi to use their Google Calendar (google_calendar.py)."""
+    __tablename__ = "calendar_links"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    refresh_token: Mapped[str] = mapped_column(EncryptedText("calendar_links.refresh_token"), nullable=False)
+    calendar_id: Mapped[str | None] = mapped_column(String(255), nullable=True)  # the calendar Saarthi made
+    pushed: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)  # event id: [start, end], as Google has it
+    tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    broken: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class CalendarBusy(Base):
+    """When a therapist is busy according to Google. Times only; replaced at every round."""
+    __tablename__ = "calendar_busy"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class PasswordResetToken(Base):
     """Single-use emailed link (reset a password, or confirm an address). Only a hash is stored; the token exists only in the email."""
 

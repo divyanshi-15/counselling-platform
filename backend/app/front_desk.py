@@ -22,7 +22,7 @@ from backend.app import outbox
 from backend.app.accounts import _signed_in
 from backend.app.auth import hash_password, require_roles
 from backend.app.billing import IST, ConfirmIn, Status, _own_practice, owner
-from backend.app.bookings import CANCELLED, _lock_booking, end_booking, make_booking, move_booking, slot_is_taken
+from backend.app.bookings import CANCELLED, _lock_booking, end_booking, make_booking, move_booking, slot_is_busy, slot_is_taken
 from backend.app.db import get_db, system_privileges
 from backend.app.models import AuditLog, AvailabilitySlot, Booking, Invoice, Practice, PracticeStaff, TherapistProfile, User, UserRole
 from backend.app.notifications import notify_user
@@ -294,7 +294,7 @@ def desk_openings(therapist_id: int, d: Desk = Depends(at_desk)) -> DeskSlots:
     if therapist_id not in {t.id for t in _therapists(d)}:
         raise HTTPException(status_code=404, detail="Therapist not found")
     return DeskSlots(items=[DeskSlot(id=s.id, starts_at=s.starts_at, ends_at=s.ends_at) for s in d.db.scalars(select(AvailabilitySlot).where(
-        AvailabilitySlot.therapist_id == therapist_id, AvailabilitySlot.starts_at > _now(), AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken()).order_by(AvailabilitySlot.starts_at).limit(300))])
+        AvailabilitySlot.therapist_id == therapist_id, AvailabilitySlot.starts_at > _now(), AvailabilitySlot.withdrawn_at.is_(None), ~slot_is_taken(), ~slot_is_busy()).order_by(AvailabilitySlot.starts_at).limit(300))])
 
 
 def _has_been_here(d: Desk):

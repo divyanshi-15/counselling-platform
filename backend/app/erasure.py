@@ -68,6 +68,8 @@ ON_ERASE: dict[tuple[str, str], str] = {
     ("contact_preferences", "user_id"): DELETE,
     ("push_subscriptions", "user_id"): DELETE,
     ("user_identities", "user_id"): DELETE,
+    ("calendar_links", "user_id"): DELETE,
+    ("calendar_busy", "user_id"): DELETE,
     ("account_deletions", "user_id"): KEEP,
     ("practice_invites", "created_by"): KEEP,
     ("practice_invites", "accepted_user_id"): KEEP,

@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { dayName } from "@/components/Waitlist";
@@ -99,6 +101,7 @@ function Body() {
       <PageHeader title="Availability" />
       <Card><CardHeader><CardTitle>Weekly hours</CardTitle></CardHeader><CardContent><Weekly onDone={reload} /></CardContent></Card>
       <Card><CardHeader><CardTitle>Time off</CardTitle></CardHeader><CardContent><TimeOff onDone={reload} /></CardContent></Card>
+      <GoogleCalendar />
       <Waiting />
       <form onSubmit={(e) => void add(e)} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
@@ -117,7 +120,7 @@ function Body() {
               {slots.map((s) => {
                 const time = new Date(s.starts_at).toLocaleTimeString([], { timeStyle: "short" });
                 return s.booked ? <span key={s.id} className="rounded-full border border-primary bg-primary-soft px-3 py-1">{time} · booked</span>
-                  : <span key={s.id} className="inline-flex items-center gap-1 rounded-full border pl-3">{time}
+                  : <span key={s.id} className="inline-flex items-center gap-1 rounded-full border pl-3">{time}{s.elsewhere && <span className="text-muted-foreground"> · busy in Google</span>}
                     <button type="button" disabled={busy} aria-label={`Remove slot ${fmt(s.starts_at)}`} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50" onClick={() => void remove(s.id)}><X className="h-4 w-4" /></button></span>;
               })}
             </li>
@@ -125,6 +128,24 @@ function Body() {
         </ul>
       )}
     </div>
+  );
+}
+const RESULT: Record<string, string> = { connected: "Your Google Calendar is connected. Sessions appear there within a few minutes.", partial: "Google needs both boxes ticked. Please connect again and leave them on.", failed: "Google Calendar was not connected. Please try again." };
+function GoogleCalendar() {
+  const [params] = useSearchParams();
+  const { data, reload } = useFetch<Schemas["CalendarOut"]>("/therapists/me/calendar");
+  const [error, setError] = useState<unknown>(null);
+  if (!data || (!data.available && !data.connected)) return null;
+  const connect = <Button asChild><a href="/api/therapists/me/calendar/google">{data.broken ? "Connect again" : "Connect Google Calendar"}</a></Button>;
+  return (
+    <Card><CardHeader><CardTitle>Google Calendar</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+      {RESULT[params.get("calendar") ?? ""] && <p role="status" className="rounded-xl bg-primary-soft p-3">{RESULT[params.get("calendar") ?? ""]}</p>}
+      <p className="text-muted-foreground">Your sessions appear in a calendar called Saarthi, without client names. Times when you are busy in Google are not offered to clients. We never see what your events are. Changes take up to five minutes.</p>
+      {data.broken && <p className="font-medium">Google stopped accepting the connection. Until you connect again, clients can book times when you are busy in Google.</p>}
+      {data.connected && !data.broken && <p>{data.synced_at ? `Last updated ${fmt(data.synced_at)}.` : "Connected. The first update is on its way."}</p>}
+      {error != null && <ErrorMsg error={error} />}
+      <div className="flex flex-wrap gap-2">{data.available && (!data.connected || data.broken) && connect}{data.connected && <ConfirmButton label="Disconnect" question="Disconnect Google Calendar? Clients can then book times when you are busy in Google." yes="Yes, disconnect" no="Keep it" onConfirm={() => api("/therapists/me/calendar", { method: "DELETE" }).then(reload).catch(setError)} />}</div>
+    </CardContent></Card>
   );
 }
 function Waiting() {

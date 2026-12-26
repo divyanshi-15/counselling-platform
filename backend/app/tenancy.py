@@ -127,6 +127,8 @@ EXEMPT_TABLES: dict[str, str] = {
     "push_subscriptions": "a person's own browsers; holds an address at the browser maker, no content",
     "user_mfa": "belongs to a global account",
     "user_identities": "belongs to a global account",
+    "calendar_links": "belongs to a global account; the permission is stored encrypted",
+    "calendar_busy": "belongs to a global account; times only",
     "practices": "the tenant itself",
     "audit_log": "platform audit trail, admin only",
     "audit_seals": "hashes over the audit trail, admin only",

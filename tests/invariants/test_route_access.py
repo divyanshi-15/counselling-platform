@@ -19,7 +19,7 @@ PUBLIC = {
     ("POST", "/contact"), ("POST", "/practices/contact"),
     ("POST", "/auth/password/forgot"), ("POST", "/auth/password/reset"),  # tests/test_accounts.py: single-use token, no enumeration
     ("POST", "/auth/email/verify"), ("POST", "/auth/login/second-step"),  # tests/test_signin.py: single-use token; ticket plus code
-    ("GET", "/auth/google/start"), ("GET", "/auth/google/callback"),  # tests/test_signin.py: state, nonce and PKCE
+    ("GET", "/auth/google/start"), ("GET", "/auth/google/callback"), ("GET", "/calendar/google/callback"),  # tests/test_signin.py: state, nonce and PKCE
     ("GET", "/p/{slug}"), ("GET", "/practices/public"),
     ("POST", "/payments/razorpay/{practice_id}"),  # tests/test_payments_online.py: HMAC of the body with the practice's own secret
     ("GET", "/resources"), ("GET", "/resources/{resource_id}"), ("GET", "/therapists/{therapist_id}/reviews"),  # tests/test_resources_reviews_files.py
