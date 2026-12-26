@@ -1,3 +1,4 @@
+import { CompanyBills } from "./CompanyBills";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Empty, ErrorMsg, Loading } from "@/components/states";
@@ -48,6 +49,7 @@ function Programme({ g, reload }: { g: One; reload: () => void }) {
       <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-semibold">{g.company}</h3><Badge>{g.open ? "open" : "closed"}</Badge><span className="text-muted-foreground">{day(g.starts_on)} to {day(g.ends_on)}</span></div>
       <dl className="grid gap-3 sm:grid-cols-3">{[["People who joined", g.joined_at_least ? `${g.joined_at_least} or more, of ${g.people}` : `Fewer than 5, of ${g.people}`], ["Sessions to bill so far", g.sessions], ["Agreed", `${g.sessions_each} sessions each at ${rupees(g.price)}`]].map(([k, v]) => <div key={k} className="rounded-lg bg-muted p-3"><dt className="text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
       {g.months.length > 0 && <table className="w-full text-left"><thead><tr className="text-muted-foreground"><th className="py-1">Month</th><th>Sessions</th><th className="text-right">To bill, before tax</th></tr></thead><tbody>{g.months.map((m) => <tr key={m.month} className="border-t"><td className="py-1">{monthLabel(m.month)}</td><td>{m.sessions}</td><td className="text-right">{rupees(m.amount)}</td></tr>)}</tbody></table>}
+      <CompanyBills id={g.id} />
       {g.open && <p>Give staff this link, or the code <span className="font-mono font-medium">{g.code}</span>: <span className="break-all font-medium">{g.join_link}</span></p>}
       {link && <p className="rounded-xl bg-primary-soft p-3">Send this private report link to the company's HR team. It is shown once: <span className="break-all font-medium">{link}</span></p>}
       {error != null && <ErrorMsg error={error} />}
@@ -71,7 +73,7 @@ export function Companies({ p }: { p: Practice }) {
     <Card><CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><CardTitle>{p.name}</CardTitle><Button variant={adding ? "outline" : "default"} aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add a company"}</Button></CardHeader><CardContent className="space-y-4">
       {adding && <NewProgramme id={p.id} onDone={() => { setAdding(false); reload(); }} />}
       {data.items.length === 0 ? !adding && <Empty>No companies yet. Agree a price with an employer, then add them here to get a link for their staff.</Empty> : <ul className="space-y-3">{data.items.map((g) => <Programme key={g.id} g={g} reload={reload} />)}</ul>}
-      <p className="text-xs text-muted-foreground">Neither you nor the company sees who joined. The number of people is given in steps of five, and only from five up. Send the company its invoice yourself; Saarthi does not collect this payment.</p>
+      <p className="text-xs text-muted-foreground">Neither you nor the company sees who joined. The number of people is given in steps of five, and only from five up. The company pays you directly, by UPI or bank transfer; Saarthi never holds the money.</p>
     </CardContent></Card>
   );
 }

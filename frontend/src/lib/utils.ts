@@ -18,4 +18,6 @@ export function timeText(iso: string, lang?: string) {
   return d.toLocaleString(lang === "hi" ? "hi-IN" : [], { dateStyle: "medium", timeStyle: "short" }) + (z ? ` ${z}` : "");
 }
 
+/** "Jan 2027", or "Jan 2027 to Mar 2027" when months are counted together. */
+export const monthRange = (first: string, last: string) => [...new Set([first, last])].map((m) => new Date(`${m}-01T00:00:00Z`).toLocaleString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })).join(" to ");
 export const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleString("en-IN", { month: "short", timeZone: "UTC" });

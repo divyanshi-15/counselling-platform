@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
@@ -100,6 +103,7 @@ class ReportTokenIn(BaseModel):
 
 
 class ReportMonth(BaseModel):
+    first_month: str  # small months are counted together with the next ones
     month: str
     sessions: int | None  # None: fewer than five people that month
 
@@ -128,12 +132,33 @@ def _step(count: int) -> int | None:
     return count // SMALL_GROUP * SMALL_GROUP or None
 
 
-def _months(db: Session, programme_id: int) -> list[tuple[str, int, int]]:
-    """Month, sessions that have happened or were cancelled too late, and how many different people. Ask with system privileges."""
+@dataclass(frozen=True)
+class Period:
+    first: str
+    last: str
+    sessions: int
+
+
+def _visits(db: Session, programme_id: int) -> Sequence[tuple[str, int, int]]:
+    """Month, person, sessions. Ask with system privileges, and let only `periods` of it out."""
     month = func.to_char(func.timezone("Asia/Kolkata", AvailabilitySlot.starts_at), "YYYY-MM")
-    return [(m, sessions, people) for m, sessions, people in db.execute(
-        select(month, func.count(Booking.id), func.count(func.distinct(Booking.client_id))).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id)
-        .where(Booking.programme_id == programme_id, AvailabilitySlot.starts_at <= datetime.now(timezone.utc)).group_by(month).order_by(month))]
+    return db.execute(select(month, Booking.client_id, func.count(Booking.id)).join(AvailabilitySlot, AvailabilitySlot.id == Booking.availability_slot_id).where(
+        Booking.programme_id == programme_id, AvailabilitySlot.starts_at <= datetime.now(timezone.utc)).group_by(month, Booking.client_id).order_by(month)).tuples().all()
+
+
+def periods(visits: Sequence[tuple[str, int, int]]) -> tuple[list[Period], Period | None]:
+    """Months put together until five different people came in each stretch, and what is left over at the end."""
+    done: list[Period] = []
+    first, last, sessions, people = "", "", 0, set[int]()
+    for month in sorted({v[0] for v in visits}):
+        first, last = first or month, month
+        for _, person, count in (v for v in visits if v[0] == month):
+            people.add(person)
+            sessions += count
+        if len(people) >= SMALL_GROUP:
+            done.append(Period(first, last, sessions))
+            first, sessions, people = "", 0, set()
+    return done, Period(first, last, sessions) if first else None
 
 
 def _joined(db: Session, programme_id: int, before: datetime | None = None) -> int:
@@ -143,10 +168,13 @@ def _joined(db: Session, programme_id: int, before: datetime | None = None) -> i
 
 def _out(db: Session, p: Programme, practice: Practice) -> ProgrammeOut:
     with system_privileges(db):  # counts only; owners cannot read the members
-        joined, months = _joined(db, p.id), _months(db, p.id)
+        joined, visits = _joined(db, p.id), _visits(db, p.id)
+    months = Counter[str]()
+    for month, _, count in visits:
+        months[month] += count
     return ProgrammeOut(id=p.id, company=p.company, code=p.code, join_link=f"{public_base(practice)}/join/{p.code}", sessions_each=p.sessions_each, people=p.people, price=p.price,
-                        starts_on=p.starts_on, ends_on=p.ends_on, open=p.closed_at is None and p.ends_on >= _today(), joined_at_least=_step(joined), sessions=sum(m[1] for m in months),
-                        months=[MonthOut(month=m, sessions=n, amount=n * p.price) for m, n, _ in months], has_report_link=p.report_hash is not None)
+                        starts_on=p.starts_on, ends_on=p.ends_on, open=p.closed_at is None and p.ends_on >= _today(), joined_at_least=_step(joined), sessions=months.total(),
+                        months=[MonthOut(month=m, sessions=n, amount=n * p.price) for m, n in sorted(months.items())], has_report_link=p.report_hash is not None)
 
 
 # ---------- used by bookings; the caller's transaction ----------
@@ -242,10 +270,12 @@ def company_report(payload: ReportTokenIn, db: Session = Depends(get_db)) -> Com
         p, practice = row
         # Finished months only. Numbers that moved during the month would show when somebody joined or had a session.
         this_month = datetime.combine(_today().replace(day=1), time(), tzinfo=IST)
-        joined, months = _step(_joined(db, p.id, this_month)), [m for m in _months(db, p.id) if m[0] < this_month.strftime("%Y-%m")]
+        joined = _step(_joined(db, p.id, this_month))
+        done, rest = periods([v for v in _visits(db, p.id) if v[0] < this_month.strftime("%Y-%m")])
         return CompanyReportOut(company=p.company, practice=practice.name, starts_on=p.starts_on, ends_on=p.ends_on, sessions_each=p.sessions_each, people=p.people, joined_at_least=joined,
-                                sessions=sum(m[1] for m in months if m[2] >= SMALL_GROUP) if joined else None,
-                                months=[ReportMonth(month=m, sessions=n if who >= SMALL_GROUP else None) for m, n, who in months] if joined else [])
+                                sessions=sum(d.sessions for d in done) if joined else None,
+                                months=[*(ReportMonth(first_month=d.first, month=d.last, sessions=d.sessions) for d in done),
+                                        *([ReportMonth(first_month=rest.first, month=rest.last, sessions=None)] if rest else [])] if joined else [])
 
 
 # ---------- staff ----------

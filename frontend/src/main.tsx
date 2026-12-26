@@ -31,6 +31,7 @@ const OwnerAddress = lazy(() => import("@/pages/owner/Sections").then((m) => ({ 
 const OwnerEnquiries = lazy(() => import("@/pages/owner/Sections").then((m) => ({ default: m.OwnerEnquiries })));
 const JoinProgramme = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.JoinProgramme })));
 const CompanyReport = lazy(() => import("@/pages/Programme").then((m) => ({ default: m.CompanyReport })));
+const CompanyInvoice = lazy(() => import("@/pages/CompanyInvoice").then((m) => ({ default: m.CompanyInvoice })));
 const Launch = lazy(() => import("@/pages/owner/Launch"));
 const Match = lazy(() => import("@/pages/Match"));
 const ForPractices = lazy(() => import("@/pages/ForPractices"));
@@ -162,6 +163,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/owner/web-address" element={<OwnerAddress />} />
             <Route path="/owner/enquiries" element={<OwnerEnquiries />} />
             <Route path="/join/:code?" element={<JoinProgramme />} />
+            <Route path="/company-invoice" element={<CompanyInvoice />} />
             <Route path="/company-report" element={<CompanyReport />} />
             <Route path="/owner/setup/:id" element={<PracticeSetup />} />
             <Route path="/owner/launch/:id" element={<Launch />} />

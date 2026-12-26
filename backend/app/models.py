@@ -1002,6 +1002,37 @@ class Programme(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 
+class ProgrammeInvoice(Base):
+    """What a company owes for finished months of its programme (programme_billing.py). Paise."""
+    __tablename__ = "programme_invoices"
+    __table_args__ = (UniqueConstraint("practice_id", "number", name="uq_programme_invoice_number"),
+                      Index("uq_programme_invoice_live", "programme_id", "first_month", unique=True, postgresql_where=text("status <> 'void'")),
+                      CheckConstraint("subtotal > 0 AND tax >= 0 AND total = subtotal + tax", name="ck_programme_invoice_amounts"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    practice_id: Mapped[int] = mapped_column(ForeignKey("practices.id", ondelete="CASCADE"), nullable=False, index=True)
+    programme_id: Mapped[int] = mapped_column(ForeignKey("programmes.id", ondelete="CASCADE"), nullable=False, index=True)
+    number: Mapped[str] = mapped_column(String(32), nullable=False)
+    first_month: Mapped[str] = mapped_column(String(7), nullable=False)  # 2027-01
+    last_month: Mapped[str] = mapped_column(String(7), nullable=False)
+    sessions: Mapped[int] = mapped_column(Integer, nullable=False)
+    price: Mapped[int] = mapped_column(Integer, nullable=False)
+    subtotal: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tax_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    tax: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    issuer: Mapped[dict] = mapped_column(JSON, nullable=False)
+    bill_to: Mapped[dict] = mapped_column(JSON, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="due")  # due | reported | paid | void
+    due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    token: Mapped[str] = mapped_column(EncryptedText("programme_invoices.token"), nullable=False)  # the owner can copy the link again
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reference: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
 class ProgrammeMember(Base):
     __tablename__ = "programme_members"
     __table_args__ = (UniqueConstraint("programme_id", "client_id", name="uq_programme_member"), CheckConstraint("used >= 0", name="ck_programme_member_used"))

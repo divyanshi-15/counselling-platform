@@ -3238,6 +3238,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/programmes/{programme_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programme Invoices */
+        get: operations["programme_invoices_owner_programmes__programme_id__invoices_get"];
+        put?: never;
+        /** Bill Company */
+        post: operations["bill_company_owner_programmes__programme_id__invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/programme-invoices/{invoice_id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Company Money Arrived */
+        post: operations["company_money_arrived_owner_programme_invoices__invoice_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/programme-invoices/{invoice_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Company Invoice
+         * @description Its months can be billed again. Only the newest one, so no month is ever left out between two invoices.
+         */
+        post: operations["cancel_company_invoice_owner_programme_invoices__invoice_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Company Invoice */
+        post: operations["company_invoice_company_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company-invoice/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Company Says Paid */
+        post: operations["company_says_paid_company_invoice_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/activity": {
         parameters: {
             query?: never;
@@ -4777,6 +4866,34 @@ export interface components {
              */
             ends_at: string;
         };
+        /** BillIn */
+        BillIn: {
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Gstin
+             * @default
+             */
+            gstin: string;
+        };
+        /** BillTo */
+        BillTo: {
+            /** Company */
+            company: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Gstin
+             * @default
+             */
+            gstin: string;
+        };
         /** BillingDetails */
         "BillingDetails-Input": {
             /**
@@ -4804,6 +4921,11 @@ export interface components {
              * @default 0
              */
             tax_percent: number | string;
+            /**
+             * Bank Details
+             * @default
+             */
+            bank_details: string;
             /**
              * Invoice On Booking
              * @default false
@@ -4842,6 +4964,11 @@ export interface components {
              * @default 0
              */
             tax_percent: string;
+            /**
+             * Bank Details
+             * @default
+             */
+            bank_details: string;
             /**
              * Invoice On Booking
              * @default false
@@ -5375,6 +5502,61 @@ export interface components {
         CodeIn: {
             /** Code */
             code: string;
+        };
+        /** CompanyInvoiceOut */
+        CompanyInvoiceOut: {
+            /** Number */
+            number: string;
+            issuer: components["schemas"]["Issuer"];
+            bill_to: components["schemas"]["BillTo"];
+            /** First Month */
+            first_month: string;
+            /** Last Month */
+            last_month: string;
+            /** Sessions */
+            sessions: number;
+            /** Price */
+            price: number;
+            /** Subtotal */
+            subtotal: number;
+            /** Tax Percent */
+            tax_percent: number;
+            /** Tax */
+            tax: number;
+            /** Total */
+            total: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "reported" | "paid" | "void";
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Upi Id */
+            upi_id?: string | null;
+            /** Upi Link */
+            upi_link?: string | null;
+            /** Bank Details */
+            bank_details?: string | null;
+        };
+        /** CompanyPaidIn */
+        CompanyPaidIn: {
+            /** Token */
+            token: string;
+            /** Reference */
+            reference: string;
         };
         /** CompanyReportOut */
         CompanyReportOut: {
@@ -7566,6 +7748,18 @@ export interface components {
             /** Years Experience */
             years_experience?: number | null;
         };
+        /** ProgrammeBillingOut */
+        ProgrammeBillingOut: {
+            ready: components["schemas"]["ToBill"] | null;
+            /** Held */
+            held: number;
+            /** Address */
+            address: string;
+            /** Gstin */
+            gstin: string;
+            /** Items */
+            items: components["schemas"]["ProgrammeInvoiceOut"][];
+        };
         /** ProgrammeIn */
         ProgrammeIn: {
             /** Company */
@@ -7586,6 +7780,46 @@ export interface components {
              * Format: date
              */
             ends_on: string;
+        };
+        /** ProgrammeInvoiceOut */
+        ProgrammeInvoiceOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** First Month */
+            first_month: string;
+            /** Last Month */
+            last_month: string;
+            /** Sessions */
+            sessions: number;
+            /** Total */
+            total: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "reported" | "paid" | "void";
+            /** Method */
+            method?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Link */
+            link: string;
+            /** Can Cancel */
+            can_cancel: boolean;
         };
         /** ProgrammeOut */
         ProgrammeOut: {
@@ -7986,6 +8220,8 @@ export interface components {
         };
         /** ReportMonth */
         ReportMonth: {
+            /** First Month */
+            first_month: string;
             /** Month */
             month: string;
             /** Sessions */
@@ -8927,6 +9163,17 @@ export interface components {
             removed: number;
             /** Booked */
             booked: number;
+        };
+        /** ToBill */
+        ToBill: {
+            /** First Month */
+            first_month: string;
+            /** Last Month */
+            last_month: string;
+            /** Sessions */
+            sessions: number;
+            /** Amount */
+            amount: number;
         };
         /** TranscriptLine */
         TranscriptLine: {
@@ -15833,6 +16080,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskInvoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    programme_invoices_owner_programmes__programme_id__invoices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeBillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bill_company_owner_programmes__programme_id__invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeBillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_money_arrived_owner_programme_invoices__invoice_id__paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeBillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_company_invoice_owner_programme_invoices__invoice_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeBillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_invoice_company_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_says_paid_company_invoice_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyPaidIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInvoiceOut"];
                 };
             };
             /** @description Validation Error */

@@ -32,10 +32,11 @@ class BillingDetails(BaseModel):
     upi_id: str = Field(default="", max_length=80, pattern=r"^$|^[A-Za-z0-9._-]{2,60}@[A-Za-z][A-Za-z0-9]{1,18}$")
     gstin: str = Field(default="", pattern=r"^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$")
     tax_percent: Decimal = Field(default=Decimal(0), ge=0, le=28, decimal_places=2)
+    bank_details: str = Field(default="", max_length=300)  # companies pay by bank transfer; clients are never shown this
     invoice_on_booking: bool = False
     late_cancel_percent: int = Field(default=0, ge=0, le=100)  # 0: clients cannot cancel late themselves
 
-    @field_validator("legal_name", "address", "upi_id", "gstin", mode="before")
+    @field_validator("legal_name", "address", "upi_id", "gstin", "bank_details", mode="before")
     @classmethod
     def _strip(cls, v: object) -> object:
         return v.strip() if isinstance(v, str) else v

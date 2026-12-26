@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { fragmentToken } from "@/lib/invite";
 import { useFetch } from "@/lib/useFetch";
-import { monthLabel } from "@/lib/utils";
+import { monthRange } from "@/lib/utils";
 import type { Schemas } from "./client/common";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString([], { dateStyle: "medium" });
@@ -67,8 +67,8 @@ export function CompanyReport() {
       <PageHeader title={data.company} subtitle={`Counselling programme with ${data.practice}, ${day(data.starts_on)} to ${day(data.ends_on)}`} action={<Button className="print:hidden" variant="outline" onClick={() => window.print()}>Print</Button>} />
       {hidden ? <p className="rounded-2xl border bg-card p-6">Fewer than five people have joined so far. Numbers appear once at least five have, so nobody can be picked out.</p> : <>
         <dl className="grid gap-3 sm:grid-cols-2">{[["Staff who joined", `${data.joined_at_least} or more, of ${data.people} places`], ["Sessions held", data.sessions]].map(([k, v]) => <div key={k} className="rounded-2xl border bg-card p-4"><dt className="text-sm text-muted-foreground">{k}</dt><dd className="text-xl font-semibold">{v}</dd></div>)}</dl>
-        {data.months.length > 0 && <table className="w-full text-left text-sm"><thead><tr className="text-muted-foreground"><th className="py-2">Month</th><th>Sessions held</th></tr></thead><tbody>{data.months.map((m) => <tr key={m.month} className="border-t"><td className="py-2">{monthLabel(m.month)}</td><td>{m.sessions ?? "Hidden: fewer than five people"}</td></tr>)}</tbody></table>}</>}
-      <p className="text-sm text-muted-foreground">The total leaves out months with fewer than five people, so it can be lower than the number billed. Names, topics, scores and notes are never shared with an employer.</p>
+        {data.months.length > 0 && <table className="w-full text-left text-sm"><thead><tr className="text-muted-foreground"><th className="py-2">Month</th><th>Sessions held</th></tr></thead><tbody>{data.months.map((m) => <tr key={m.month} className="border-t"><td className="py-2">{monthRange(m.first_month, m.month)}</td><td>{m.sessions ?? "Hidden: fewer than five people"}</td></tr>)}</tbody></table>}</>}
+      <p className="text-sm text-muted-foreground">Months with fewer than five people are counted together with the next ones, so the total can be lower than the number of sessions held. Names, topics, scores and notes are never shared with an employer.</p>
     </div>
   );
 }

@@ -87,6 +87,7 @@ from backend.app.notifications import router as notifications_router
 from backend.app.packages import router as packages_router
 from backend.app.practice_setup import generate_unique_slug as _generate_unique_slug
 from backend.app.practice_setup import router as practice_setup_router
+from backend.app.programme_billing import router as programme_billing_router
 from backend.app.programmes import router as programmes_router
 from backend.app.reach import router as reach_router
 from backend.app.redis_client import redis_status
@@ -225,6 +226,7 @@ app.include_router(analytics_router)
 app.include_router(verification_router)
 app.include_router(admin_queue_router)
 app.include_router(front_desk_router)
+app.include_router(programme_billing_router)
 app.include_router(audit_router)
 app.include_router(practice_setup_router)
 app.include_router(launch_router)
