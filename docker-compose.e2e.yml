@@ -7,6 +7,7 @@ services:
       FAKE_LLM: "1"
       PAYMENTS_FAKE: "1"
       SAARTHI_SERVER_IP: 203.0.113.7
+      RATE_LIMIT_LOGIN_PER_MIN: "300"  # every story logs in from one address, more than 30 times a minute
       SMS_PROVIDER: console
       DEMO_MODE: "1"
       SCHEDULER_ENABLED: "0"
